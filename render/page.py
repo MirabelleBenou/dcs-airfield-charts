@@ -771,7 +771,7 @@ class GradLabel:
     x: float
     y: float                      # ligne de base
     s: str                        # '035-28'
-    anchor: str                   # 'start' : bord gauche (glisse en y) ; 'middle' : bords haut et bas (glisse en x)
+    anchor: str                   # 'start' : bord gauche (glisse en y) ; 'end' : bord droit (glisse en y) ; 'middle' : bords haut et bas (glisse en x)
 
 
 def grad_element(lab, x=None, y=None):
@@ -789,7 +789,7 @@ def place_graduations(labels, frame, obstacles):
         x, y, reason = lab.x, lab.y, None
         r = text_rect(x, y, lab.s, GRAD_SIZE, 'regular', lab.anchor)
         if r[0] < fx + GRAD_OUT_MM or r[2] > fx + fw - GRAD_OUT_MM or r[1] < fy + GRAD_OUT_MM or r[3] > fy + fh - GRAD_OUT_MM:
-            if lab.anchor == 'start':
+            if lab.anchor in ('start', 'end'):
                 lo, hi = fy + GRAD_IN_MM, fy + fh - GRAD_IN_MM
                 d = lo - r[1] if r[1] < lo else (hi - r[3] if r[3] > hi else 0.0)
                 y += d

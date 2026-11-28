@@ -136,7 +136,7 @@ def choose_corners(frame, north_wh, scale_wh, cover, park_xy):
 
 def graticule_specs(view, frame, proj):
     """Graduations lat/lon a la minute : [(trait (chaine SVG), libelle GradLabel ou None)] dans l'ordre d'ecriture (bord gauche,
-    bord droit sans libelle, haut, bas)."""
+    bord droit, haut, bas ; chaque trait porte son libelle, celui du bord droit ancre `end`, en miroir de celui du bord gauche)."""
     fx, fy, fw, fh = frame
     left, right, top, bot = edge_ticks(view, frame, proj)
     size = GRAD_SIZE
@@ -145,7 +145,7 @@ def graticule_specs(view, frame, proj):
     for y, lab in left:
         out.append((line(fx, y, fx + tl, y, INK, 0.3), GradLabel(fx + tl + 0.6, y + size * CAP_HEIGHT / 2, lab, 'start')))
     for y, lab in right:
-        out.append((line(fx + fw, y, fx + fw - tl, y, INK, 0.3), None))
+        out.append((line(fx + fw, y, fx + fw - tl, y, INK, 0.3), GradLabel(fx + fw - tl - 0.6, y + size * CAP_HEIGHT / 2, lab, 'end')))
     for x, lab in top:
         out.append((line(x, fy, x, fy + tl, INK, 0.3), GradLabel(x, fy + tl + 0.6 + size * CAP_HEIGHT, lab, 'middle')))
     for x, lab in bot:

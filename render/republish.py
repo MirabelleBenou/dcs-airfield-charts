@@ -559,7 +559,7 @@ def retouch_labels(svg_text, name, old_labels=None):
         m = _GRAD_TEXT.match(ln)
         if m:
             lab = page.GradLabel(float(m.group(1)), float(m.group(2)), m.group(5), m.group(4) or 'start')
-            if f(float(m.group(3))) != f(page.GRAD_SIZE) or lab.anchor not in ('start', 'middle') or page.grad_element(lab) != ln:
+            if f(float(m.group(3))) != f(page.GRAD_SIZE) or lab.anchor not in ('start', 'middle', 'end') or page.grad_element(lab) != ln:
                 raise RepublishError(f'{name} : libelle de graduation different de celui du moteur : {ln!r}')
             labels.append(lab)
             spans.append((st, en))

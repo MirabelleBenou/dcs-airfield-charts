@@ -34,6 +34,10 @@ Each version is a GitHub release, tagged `AC-V<major>.<minor>.<patch>`. A new ve
 
 - The area captured around an airfield was its taxiway network plus 400 m; it now also reaches 400 m past both ends of each of its runways. The position, heading, length and width of every runway now come from DCS itself, read in a mission, and are kept with the other game facts in `render/data/game/`. At Amman (Marka), runway 24 ended 563 m outside the old area: its threshold was missing from the map and the ILS approach to runway 24 could not be drawn. Five other Syrian airfields get a slightly larger area at their next capture. Charts already published do not change.
 
+**Latitude ticks on the right edge of the airfield chart are labelled too.**
+
+- The chart is drawn with the game's grid north up, so the parallels are slightly tilted: in the far east or west of a theatre (Frankfurt, for example) a parallel drops by about 20 mm from the left edge to the right edge of the frame. The ticks on the right edge were already exact but had no label, and were easy to read against the wrong parallel; they now carry their latitude, like the ticks on the left. Charts drawn from now on get them; pages already published keep theirs until they are redrawn.
+
 ## AC-V1.12.0 — 26 November 2026
 
 **A website to find, view and download the charts.**
