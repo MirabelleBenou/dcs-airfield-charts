@@ -45,7 +45,7 @@ STAND_FIELDS = ('name', 'crossroad_index', 'x', 'y', 'params.FOR_HELICOPTERS', '
 _INT = re.compile(r'^-?\d+$')
 _FLOAT = re.compile(r'^-?(\d+\.?\d*|\.\d+)([eE][-+]?\d+)?$')
 _RUNWAY = re.compile(r'^runways\.(\d+)\.(id|name|start|end)$')
-_BEACON = re.compile(r'^beacons\.(\d+)\.(beaconId|runwayId|runwaySide)$')
+_BEACON = re.compile(r'^beacons\.(\d+)\.(beaconId|runwayId|runwayName|runwaySide)$')
 _FREQ = re.compile(r'^frequencyList\.(\d+)\.1$')
 
 
@@ -226,7 +226,7 @@ def _beacons(a, where):
             raise GameDataError(f'{where} : balise {k} sans beaconId')
         rid = b.get('runwayId')
         out.append({'id': b['beaconId'], 'runway_id': None if rid is None else integer(rid, where, f'beacons.{k}.runwayId'),
-                    'side': b.get('runwaySide')})
+                    'side': b.get('runwaySide'), 'runway_name': b.get('runwayName')})
     return out
 
 

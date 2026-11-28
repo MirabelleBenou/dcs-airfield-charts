@@ -75,8 +75,8 @@ def test_nominal_two_slices(tmp_path, capsys):
     assert a2['name'] == 'Damasé' and a2['atc'] is None                # F sans frequencyList
     assert a1['atc'] == {'vhf_low_hz': 38950000, 'vhf_high_hz': 122200000, 'uhf_hz': 250500000, 'hf_hz': 4025000}
     assert a1['runways'] == [{'id': 1, 'name': '09-27', 'start': '09', 'end': '27'}]
-    assert a1['beacons'] == [{'id': 'airfield1_0', 'runway_id': 1, 'side': '27'},
-                             {'id': 'airfield1_1', 'runway_id': None, 'side': None}]
+    assert a1['beacons'] == [{'id': 'airfield1_0', 'runway_id': 1, 'side': '27', 'runway_name': None},
+                             {'id': 'airfield1_1', 'runway_id': None, 'side': None, 'runway_name': None}]
     assert [s['crossroad_index'] for s in a1['stands']] == [3, 5]       # tries par crossroad_index
     s3, s5 = a1['stands']
     assert s3 == {'name': 'B1', 'crossroad_index': 3, 'x': 11.125, 'z': -20.5, 'heli': False, 'plane': True,
@@ -89,6 +89,17 @@ def test_nominal_two_slices(tmp_path, capsys):
     out2 = tmp_path / 'Syria2.json'
     assert run(['airfields', '--theatre', 'Syria', '--out', str(out2), str(a), str(b)], capsys)[0] == 0
     assert out2.read_bytes() == raw                                    # deux passes, memes octets
+
+
+def test_beacon_keeps_runway_name(tmp_path, capsys):
+    extra = (';beacons.2.beaconId=airfield1_2;beacons.2.runwayId=2;beacons.2.runwayName=1#03R-21L;beacons.2.runwaySide=03')
+    p = response(tmp_path, 'r.txt', [V, 'N;1', airdrome(1, extra=extra)])
+    out = tmp_path / 'Syria.json'
+    assert run(['airfields', '--theatre', 'Syria', '--out', str(out), str(p)], capsys)[0] == 0
+    b0, b1, b2 = json.loads(out.read_text(encoding='utf-8'))['airdromes'][0]['beacons']
+    assert list(b2) == ['id', 'runway_id', 'side', 'runway_name']
+    assert b2 == {'id': 'airfield1_2', 'runway_id': 2, 'side': '03', 'runway_name': '1#03R-21L'}   # texte tel quel
+    assert b0['runway_name'] is None and b1['runway_name'] is None
 
 
 def test_unquote_escapes():
@@ -400,7 +411,7 @@ def test_loader_terrain():
 
 
 def test_loader_order_rules(tmp_path, monkeypatch):
-    """Pistes et balises dans l'ordre de pydcs (1..n-1, puis 0) ; une piste d'id -1 n'a ni id ni balise ; cap = chiffres de
+    """Pistes et balises dans l'ordre de pydcs (1..n-1, puis 0) ; une piste d'id -1 n'a pas d'id ; cap = chiffres de
     tete x 10 ; parkings par crossroad_index."""
     a = {'id': 5, 'name': 'B', 'x': 1, 'z': 2, 'atc': None,
          'runways': [{'id': 1, 'name': '09-27', 'start': '09', 'end': '27'},
@@ -424,7 +435,8 @@ def test_loader_order_rules(tmp_path, monkeypatch):
     assert [(r.id, r.main.name, r.opposite.name) for r in ap.runways] == [(None, '05L', '23R'), (3, '18', '36'), (1, '09', '27')]
     assert [(r.main.heading, r.opposite.heading) for r in ap.runways] == [(50, 230), (180, 360), (90, 270)]
     assert [b.id for b in ap.runways[2].opposite.beacons] == ['b1', 'b4', 'b0']
-    assert ap.runways[0].main.beacons == [] and ap.runways[2].main.beacons == []
+    assert [b.id for b in ap.runways[0].main.beacons] == ['b2']
+    assert ap.runways[2].main.beacons == []
     assert ap.atc_radio is None and (ap.position.x, ap.position.y) == (1.0, 2.0)
     s1, s2 = ap.parking_slots
     assert (s1.slot_name, s1.crossroad_idx, s1.helicopter, s1.airplanes, s1.length, s1.width, s1.height) == \

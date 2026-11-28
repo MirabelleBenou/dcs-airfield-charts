@@ -38,6 +38,10 @@ Each version is a GitHub release, tagged `AC-V<major>.<minor>.<patch>`. A new ve
 
 - The chart is drawn with the game's grid north up, so the parallels are slightly tilted: in the far east or west of a theatre (Frankfurt, for example) a parallel drops by about 20 mm from the left edge to the right edge of the frame. The ticks on the right edge were already exact but had no label, and were easy to read against the wrong parallel; they now carry their latitude, like the ticks on the left. Charts drawn from now on get them; pages already published keep theirs until they are redrawn.
 
+**Beacons are tied to their runway end as the DCS mission editor names it.**
+
+- In `downloads/navaids/`, 87 more beacons now give the runway end they serve (`runway`): 20 in Syria, 16 in the Caucasus and 51 in Cold War Germany, among them 20 ILS and PRMG localizers. The mission editor names each beacon's runway and end; they are now matched by that name. Before, the runway number it also gives was used: it was missing (Cold War Germany, two Syrian airfields), pointed to another runway (Beirut, Hatzor, Vaziani) or belonged to a runway numbered -1 (Gaziantep, Marka). No beacon changes runway; the charts do not change.
+
 ## AC-V1.12.0 — 26 November 2026
 
 **A website to find, view and download the charts.**

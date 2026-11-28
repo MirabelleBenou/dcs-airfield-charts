@@ -143,15 +143,50 @@ def pydcs_order(items):
     return list(items[1:]) + list(items[:1])
 
 
+def _num(name):
+    """Entier des chiffres de tete d'un nom de bout ('03R' -> 3, '7' -> 7) ; None sans chiffre de tete."""
+    m = _HEAD_DIGITS.match(name)
+    return int(m.group(1)) if m else None
+
+
+_BEACON_RUNWAY_NAME = re.compile(r'^\d+#')
+
+
+def beacon_end(runways, side, runway_name):
+    """Nom du bout de piste qu'une balise sert, d'apres le nom de piste (`runwayName`) et le bout (`runwaySide`) que
+    l'editeur de DCS donne ; None si l'on ne peut pas trancher. `runways` : les pistes du fichier (`id`, `name`, `start`,
+    `end`). `runway_id` ne sert pas : il ne designe pas toujours la bonne piste."""
+    if not side:
+        return None
+    candidates = runways
+    if runway_name is not None:
+        parts = _BEACON_RUNWAY_NAME.sub('', runway_name, count=1).split('-')
+        if len(parts) != 2 or not all(_HEAD_DIGITS.match(p) for p in parts):
+            return None
+        names = {parts[0], parts[1]}
+        candidates = [r for r in runways if {r['start'], r['end']} == names]
+        if not candidates:
+            nums = {_num(parts[0]), _num(parts[1])}
+            candidates = [r for r in runways if {_num(r['start']), _num(r['end'])} == nums]
+            if not candidates:
+                return None
+    ends = [e for r in candidates for e in (r['start'], r['end'])]
+    found = [e for e in ends if e == side]
+    if not found:
+        n = _num(side)
+        found = [e for e in ends if n is not None and _num(e) == n]
+    return found[0] if len(found) == 1 else None
+
+
 def _airport(a):
     beacons = pydcs_order(a['beacons'])
+    attached = [(b['id'], beacon_end(a['runways'], b['side'], b.get('runway_name'))) for b in beacons]
     runways = []
     for r in pydcs_order(a['runways']):
         rid = r['id']
 
-        def end(side, rid=rid):
-            # une piste d'id -1 n'a aucune balise (regle de pydcs)
-            bs = [] if rid == -1 else [Beacon(b['id']) for b in beacons if b['runway_id'] == rid and b['side'] == side]
+        def end(side):
+            bs = [Beacon(bid) for bid, e in attached if e == side]
             return RunwayEnd(side, heading(side), bs)
         runways.append(Runway(None if rid == -1 else rid, r['name'], end(r['start']), end(r['end'])))
     atc = a['atc']
