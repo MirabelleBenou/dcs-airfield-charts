@@ -576,8 +576,10 @@ def zone_base(theatre, ext, margin=None):
     m = MARGIN_ZONE_M if margin is None else margin
     zone = zone_of(ext, margin)
     path = GAME_DATA_DIR / f'{theatre}.json'
-    if not path.is_file():
-        return zone, None
+    if not path.is_file():      # nom du fichier sans tenir compte de la casse (comme find_rn4)
+        path = next((q for q in sorted(GAME_DATA_DIR.glob('*.json')) if q.stem.lower() == theatre.lower()), None)
+        if path is None:
+            return zone, None
     cx, cz = ext['center']
     best = None
     for a in json.loads(path.read_text(encoding='utf-8')).get('airdromes', []):

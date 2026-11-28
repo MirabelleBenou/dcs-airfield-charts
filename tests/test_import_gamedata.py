@@ -229,7 +229,7 @@ def test_hook_line_after_the_string(tmp_path, capsys):
 
 def test_refuses_other_header(tmp_path, capsys):
     p = tmp_path / 'r.txt'
-    p.write_bytes(('-- env mission, 2026-11-27 17:39:18\n' + quote('\n'.join([V, 'N;1', airdrome(1)])) + '\n').encode('utf-8'))
+    p.write_bytes(('-- env other, 2026-11-27 17:39:18\n' + quote('\n'.join([V, 'N;1', airdrome(1)])) + '\n').encode('utf-8'))
     refused(tmp_path, capsys, ['airfields', '--theatre', 'Syria', str(p)], "la ligne 1 n'est pas une en-tete")
 
 
@@ -602,6 +602,8 @@ def test_gui_header_still_refused_for_the_aircraft_command(tmp_path, capsys):
      'R sans position.z'),
     ([nom([b_line(1, 1, 'Abu'), b_line(2, 2, 'Damas'), run_line(1, length='long')])], {}, "length n'est pas un nombre"),
     ([nom([b_line(1, 1, 'Abu'), b_line(2, 2, 'Damas'), run_line(1, name='')])], {}, 'R sans Name'),
+    # meme id sur deux B
+    ([nom([b_line(1, 1, 'Abu'), b_line(2, 1, 'Abu')])], {}, 'id 1 en double dans la mission'),
     # nom different de celui de l'editeur pour un meme id
     ([nom([b_line(1, 1, 'Abou'), b_line(2, 2, 'Damas')])], {}, "'Abou' dans la mission, 'Abu' dans l'editeur"),
 ])

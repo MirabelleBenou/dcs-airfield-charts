@@ -98,6 +98,14 @@ def test_theatre_without_file(f10, game):
     assert f10.zone_base('T', ext) == (f10.zone_of(ext), None)
 
 
+def test_game_file_found_without_regard_to_case(f10, game):
+    game([_af(1, 'Base', 0, 0, [_rwy(0, 0, 3000)])], theatre='GermanyColdWar')
+    zone, info = f10.zone_base('germanycoldwar', _ext())
+    assert info['airdrome'] == 'Base' and info['widened'] is True
+    ext = _ext()
+    assert f10.zone_base('Other', ext) == (f10.zone_of(ext), None)
+
+
 def test_airdrome_beyond_4000_m(f10, game):
     ext = _ext()
     game([_af(1, 'Far', 4000.1, 0, [_rwy(4000.1, 0, 3000)])])
