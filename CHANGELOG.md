@@ -30,6 +30,10 @@ Each version is a GitHub release, tagged `AC-V<major>.<minor>.<patch>`. A new ve
 
 - All captures (charts, context, map tiles, taxiway signs) now read the size and place of the DCS window before and after each screenshot. If the window has moved or shrunk (seen on a two-screen PC, where Windows sometimes moves it to the other screen or narrows it), the screenshot is discarded, the window is put back where `fenetre_dcs` in `config.json` says, and the screenshot is taken again. Without `fenetre_dcs`, a window that no longer covers the primary screen stops the capture with a message. Each event is written to the log as a `FENETRE` line.
 
+**Captures now cover the whole length of every runway.**
+
+- The area captured around an airfield was its taxiway network plus 400 m; it now also reaches 400 m past both ends of each of its runways. The position, heading, length and width of every runway now come from DCS itself, read in a mission, and are kept with the other game facts in `render/data/game/`. At Amman (Marka), runway 24 ended 563 m outside the old area: its threshold was missing from the map and the ILS approach to runway 24 could not be drawn. Five other Syrian airfields get a slightly larger area at their next capture. Charts already published do not change.
+
 ## AC-V1.12.0 — 26 November 2026
 
 **A website to find, view and download the charts.**

@@ -1,5 +1,5 @@
 {"format":"dcs-airfields-v1","theatre":"Syria","dcs_version":"2.9.32.30490","source":"DCS World 2.9.32.30490 mission editor (Eagle Dynamics): airfields, runways, tower radios, beacons and parking stands; non-commercial use","airdromes":[
-{"id":1,"name":"Abu al-Duhur","x":76048.957031,"z":111344.925781,"atc":{"vhf_low_hz":38950000,"vhf_high_hz":122200000,"uhf_hz":250500000,"hf_hz":4025000},"runways":[{"id":-1,"name":"27-09","start":"27","end":"09"}],"beacons":[],"stands":[
+{"id":1,"name":"Abu al-Duhur","x":76048.957031,"z":111344.925781,"atc":{"vhf_low_hz":38950000,"vhf_high_hz":122200000,"uhf_hz":250500000,"hf_hz":4025000},"runways":[{"id":-1,"name":"27-09","start":"27","end":"09"}],"runway_geometry":[{"name":"27","x":76048.9609375,"z":111344.921875,"course":1.5036579370499,"length":2660.8304895587,"width":60}],"beacons":[],"stands":[
 {"name":"26","crossroad_index":2,"x":76271.684679983,"z":112805.5380375,"heli":true,"plane":true,"length":40,"width":40,"height":12},
 {"name":"25","crossroad_index":3,"x":76276.650781432,"z":112764.25817787,"heli":true,"plane":true,"length":36,"width":36,"height":15},
 {"name":"24","crossroad_index":4,"x":76279.27455726,"z":112725.42722994,"heli":true,"plane":true,"length":36,"width":36,"height":15},
@@ -37,7 +37,7 @@
 {"name":"29","crossroad_index":36,"x":76437.9453125,"z":113020.0859375,"heli":false,"plane":true,"length":18.449999,"width":13.049999,"height":8},
 {"name":"30","crossroad_index":37,"x":76293.3046875,"z":113035.640625,"heli":false,"plane":true,"length":18.449999,"width":13.049999,"height":8}
 ]},
-{"id":2,"name":"Adana Sakirpasa","x":219474.219224,"z":-48324.287805,"atc":{"vhf_low_hz":39700000,"vhf_high_hz":121100000,"uhf_hz":251250000,"hf_hz":4400000},"runways":[{"id":1,"name":"23-05","start":"23","end":"05"}],"beacons":[{"id":"airfield2_0","runway_id":1,"side":"05"},{"id":"airfield2_1","runway_id":1,"side":"05"},{"id":"airfield2_2","runway_id":null,"side":null},{"id":"airfield2_3","runway_id":null,"side":null}],"stands":[
+{"id":2,"name":"Adana Sakirpasa","x":219474.219224,"z":-48324.287805,"atc":{"vhf_low_hz":39700000,"vhf_high_hz":121100000,"uhf_hz":251250000,"hf_hz":4400000},"runways":[{"id":1,"name":"23-05","start":"23","end":"05"}],"runway_geometry":[{"name":"23","x":219474.21875,"z":-48324.2890625,"course":2.1675612926483,"length":2493.9069005754,"width":65}],"beacons":[{"id":"airfield2_0","runway_id":1,"side":"05"},{"id":"airfield2_1","runway_id":1,"side":"05"},{"id":"airfield2_2","runway_id":null,"side":null},{"id":"airfield2_3","runway_id":null,"side":null}],"stands":[
 {"name":"A02","crossroad_index":2,"x":219900.59375,"z":-46846.515625,"heli":true,"plane":true,"length":26,"width":24,"height":11},
 {"name":"A03","crossroad_index":3,"x":219859.38291152,"z":-46854.540545783,"heli":true,"plane":true,"length":41,"width":41.5,"height":18},
 {"name":"A04","crossroad_index":4,"x":219815.78441461,"z":-46864.704707304,"heli":true,"plane":true,"length":41,"width":41.5,"height":18},
@@ -78,7 +78,7 @@
 {"name":"D09","crossroad_index":39,"x":219518.03125,"z":-47376.15625,"heli":true,"plane":true,"length":41,"width":41.5,"height":18},
 {"name":"A06","crossroad_index":40,"x":219728.49835154,"z":-46884.325010072,"heli":true,"plane":true,"length":41,"width":41.5,"height":18}
 ]},
-{"id":3,"name":"Al Qusayr","x":-51906.964844,"z":60013.205078,"atc":{"vhf_low_hz":40250000,"vhf_high_hz":119200000,"uhf_hz":251800000,"hf_hz":4675000},"runways":[{"id":-1,"name":"28-10","start":"28","end":"10"}],"beacons":[],"stands":[
+{"id":3,"name":"Al Qusayr","x":-51906.964844,"z":60013.205078,"atc":{"vhf_low_hz":40250000,"vhf_high_hz":119200000,"uhf_hz":251800000,"hf_hz":4675000},"runways":[{"id":-1,"name":"28-10","start":"28","end":"10"}],"runway_geometry":[{"name":"28","x":-51906.96484375,"z":60013.203125,"course":1.3649760484695,"length":2616.8053377495,"width":60}],"beacons":[],"stands":[
 {"name":"12","crossroad_index":2,"x":-52056.5390625,"z":61770.86328125,"heli":false,"plane":true,"length":18.449999,"width":13.049999,"height":8},
 {"name":"19","crossroad_index":3,"x":-52566.94921875,"z":61464.7890625,"heli":true,"plane":true,"length":26,"width":24,"height":11},
 {"name":"20","crossroad_index":4,"x":-52500.484375,"z":61317.16796875,"heli":true,"plane":true,"length":26,"width":24,"height":11},
@@ -114,7 +114,7 @@
 {"name":"30","crossroad_index":34,"x":-52619.29296875,"z":60995.71484375,"heli":true,"plane":true,"length":26,"width":24,"height":11},
 {"name":"31","crossroad_index":35,"x":-52597.859375,"z":61015.2109375,"heli":true,"plane":true,"length":26,"width":24,"height":11}
 ]},
-{"id":4,"name":"An Nasiriyah","x":-124683.738281,"z":85510.820313,"atc":{"vhf_low_hz":40750000,"vhf_high_hz":122300000,"uhf_hz":252300000,"hf_hz":4925000},"runways":[{"id":-1,"name":"22-04","start":"22","end":"04"}],"beacons":[],"stands":[
+{"id":4,"name":"An Nasiriyah","x":-124683.738281,"z":85510.820313,"atc":{"vhf_low_hz":40750000,"vhf_high_hz":122300000,"uhf_hz":252300000,"hf_hz":4925000},"runways":[{"id":-1,"name":"22-04","start":"22","end":"04"}],"runway_geometry":[{"name":"22","x":-124683.734375,"z":85510.8203125,"course":2.3617589473724,"length":2490.8719184011,"width":60}],"beacons":[],"stands":[
 {"name":"16","crossroad_index":0,"x":-123598.528425,"z":86827.54997916,"heli":false,"plane":true,"length":21,"width":15,"height":8},
 {"name":"14","crossroad_index":1,"x":-123275.3125,"z":86664.0859375,"heli":false,"plane":true,"length":21,"width":15,"height":8},
 {"name":"15","crossroad_index":2,"x":-123568.15032084,"z":86826.044712508,"heli":false,"plane":true,"length":21,"width":15,"height":8},
@@ -136,7 +136,7 @@
 {"name":"04","crossroad_index":20,"x":-125131.63538496,"z":84655.385573636,"heli":false,"plane":true,"length":21,"width":15,"height":8},
 {"name":"09","crossroad_index":21,"x":-122956.109375,"z":86242.421875,"heli":false,"plane":true,"length":21,"width":15,"height":8}
 ]},
-{"id":5,"name":"Tha'lah","x":-258434.929688,"z":40368.673828,"atc":{"vhf_low_hz":41250000,"vhf_high_hz":118000000,"uhf_hz":252800000,"hf_hz":3925000},"runways":[{"id":1,"name":"05R-23L","start":"05R","end":"23L"}],"beacons":[],"stands":[
+{"id":5,"name":"Tha'lah","x":-258434.929688,"z":40368.673828,"atc":{"vhf_low_hz":41250000,"vhf_high_hz":118000000,"uhf_hz":252800000,"hf_hz":3925000},"runways":[{"id":1,"name":"05R-23L","start":"05R","end":"23L"}],"runway_geometry":[{"name":"5","x":-258434.921875,"z":40368.671875,"course":-1.0086425542831,"length":2446.0640501347,"width":60}],"beacons":[],"stands":[
 {"name":"H24","crossroad_index":0,"x":-257744.859375,"z":41773.9140625,"heli":true,"plane":false,"length":42,"width":34,"height":14},
 {"name":"H25","crossroad_index":1,"x":-257741.6875,"z":41840.6328125,"heli":true,"plane":false,"length":42,"width":34,"height":14},
 {"name":"H26","crossroad_index":2,"x":-257738.75,"z":41900.48828125,"heli":true,"plane":false,"length":42,"width":34,"height":14},
@@ -165,7 +165,7 @@
 {"name":"12","crossroad_index":25,"x":-257847.5625,"z":41656.109375,"heli":false,"plane":true,"length":21,"width":15,"height":8},
 {"name":"6","crossroad_index":26,"x":-257270.375,"z":41328.515625,"heli":false,"plane":true,"length":21,"width":15,"height":8}
 ]},
-{"id":6,"name":"Beirut-Rafic Hariri","x":-131531.777344,"z":-42725.0625,"atc":{"vhf_low_hz":41650000,"vhf_high_hz":118900000,"uhf_hz":253200000,"hf_hz":4325000},"runways":[{"id":1,"name":"34-16","start":"34","end":"16"},{"id":2,"name":"17-35","start":"17","end":"35"},{"id":3,"name":"21-03","start":"21","end":"03"}],"beacons":[{"id":"airfield6_0","runway_id":null,"side":null},{"id":"airfield6_1","runway_id":1,"side":"16"},{"id":"airfield6_2","runway_id":2,"side":"03"},{"id":"airfield6_3","runway_id":3,"side":"17"},{"id":"airfield6_4","runway_id":1,"side":"16"},{"id":"airfield6_5","runway_id":3,"side":"17"},{"id":"airfield6_6","runway_id":2,"side":"03"},{"id":"airfield6_7","runway_id":null,"side":null}],"stands":[
+{"id":6,"name":"Beirut-Rafic Hariri","x":-131531.777344,"z":-42725.0625,"atc":{"vhf_low_hz":41650000,"vhf_high_hz":118900000,"uhf_hz":253200000,"hf_hz":4325000},"runways":[{"id":1,"name":"34-16","start":"34","end":"16"},{"id":2,"name":"17-35","start":"17","end":"35"},{"id":3,"name":"21-03","start":"21","end":"03"}],"runway_geometry":[{"name":"34","x":-131531.78125,"z":-42725.0625,"course":0.19391629099846,"length":2884.4139017767,"width":65},{"name":"16","x":-131247.328125,"z":-42287.69140625,"course":-3.1218852996826,"length":2884.4139017767,"width":65},{"name":"17","x":-133072.671875,"z":-42023.97265625,"course":2.5335834026337,"length":2168.9443777699,"width":65}],"beacons":[{"id":"airfield6_0","runway_id":null,"side":null},{"id":"airfield6_1","runway_id":1,"side":"16"},{"id":"airfield6_2","runway_id":2,"side":"03"},{"id":"airfield6_3","runway_id":3,"side":"17"},{"id":"airfield6_4","runway_id":1,"side":"16"},{"id":"airfield6_5","runway_id":3,"side":"17"},{"id":"airfield6_6","runway_id":2,"side":"03"},{"id":"airfield6_7","runway_id":null,"side":null}],"stands":[
 {"name":"G24","crossroad_index":0,"x":-131341.1875,"z":-41978.546875,"heli":true,"plane":true,"length":40,"width":40,"height":12},
 {"name":"G22","crossroad_index":1,"x":-131443.28125,"z":-41976.93359375,"heli":true,"plane":true,"length":40,"width":40,"height":12},
 {"name":"G10","crossroad_index":2,"x":-131734.78125,"z":-41775.56640625,"heli":true,"plane":true,"length":41,"width":41.5,"height":18},
@@ -208,7 +208,7 @@
 {"name":"N8","crossroad_index":45,"x":-130463.9921875,"z":-42011.3359375,"heli":false,"plane":true,"length":26,"width":22,"height":11},
 {"name":"G15","crossroad_index":46,"x":-131700.921875,"z":-41863.859375,"heli":true,"plane":true,"length":41,"width":41.5,"height":18}
 ]},
-{"id":7,"name":"Damascus","x":-178652.320313,"z":52081.296875,"atc":{"vhf_low_hz":41700000,"vhf_high_hz":118500000,"uhf_hz":253250000,"hf_hz":4900000},"runways":[{"id":1,"name":"05L-23R","start":"05L","end":"23R"},{"id":2,"name":"05R-23L","start":"05R","end":"23L"}],"beacons":[{"id":"airfield7_0","runway_id":1,"side":"23R"},{"id":"airfield7_1","runway_id":1,"side":"23R"},{"id":"airfield7_2","runway_id":null,"side":null},{"id":"airfield7_3","runway_id":2,"side":"05R"},{"id":"airfield7_4","runway_id":null,"side":null},{"id":"airfield7_5","runway_id":null,"side":null},{"id":"airfield7_6","runway_id":2,"side":"05R"}],"stands":[
+{"id":7,"name":"Damascus","x":-178652.320313,"z":52081.296875,"atc":{"vhf_low_hz":41700000,"vhf_high_hz":118500000,"uhf_hz":253250000,"hf_hz":4900000},"runways":[{"id":1,"name":"05L-23R","start":"05L","end":"23R"},{"id":2,"name":"05R-23L","start":"05R","end":"23L"}],"runway_geometry":[{"name":"5","x":-178652.3125,"z":52081.296875,"course":-0.87273466587067,"length":3481.9720303268,"width":65},{"name":"23","x":-181976.40625,"z":51243.0078125,"course":-0.87258940935135,"length":3481.9720303268,"width":65}],"beacons":[{"id":"airfield7_0","runway_id":1,"side":"23R"},{"id":"airfield7_1","runway_id":1,"side":"23R"},{"id":"airfield7_2","runway_id":null,"side":null},{"id":"airfield7_3","runway_id":2,"side":"05R"},{"id":"airfield7_4","runway_id":null,"side":null},{"id":"airfield7_5","runway_id":null,"side":null},{"id":"airfield7_6","runway_id":2,"side":"05R"}],"stands":[
 {"name":"027","crossroad_index":0,"x":-182109.68730281,"z":50138.411195125,"heli":true,"plane":true,"length":26,"width":24,"height":11},
 {"name":"028","crossroad_index":1,"x":-182090.50745098,"z":50170.371308862,"heli":true,"plane":true,"length":26,"width":24,"height":11},
 {"name":"025","crossroad_index":2,"x":-182157.35917781,"z":50081.567445125,"heli":true,"plane":true,"length":26,"width":24,"height":11},
@@ -281,7 +281,7 @@
 {"name":"408","crossroad_index":73,"x":-180597.59375,"z":51963.85546875,"heli":true,"plane":true,"length":36,"width":36,"height":15},
 {"name":"410","crossroad_index":74,"x":-180626.328125,"z":51986.86328125,"heli":true,"plane":true,"length":26,"width":24,"height":11}
 ]},
-{"id":8,"name":"Marj as Sultan South","x":-171711.042484,"z":48237.622439,"atc":{"vhf_low_hz":41750000,"vhf_high_hz":122900000,"uhf_hz":253300000,"hf_hz":4950000},"runways":[{"id":-1,"name":"09-27","start":"09","end":"27"}],"beacons":[],"stands":[
+{"id":8,"name":"Marj as Sultan South","x":-171711.042484,"z":48237.622439,"atc":{"vhf_low_hz":41750000,"vhf_high_hz":122900000,"uhf_hz":253300000,"hf_hz":4950000},"runways":[{"id":-1,"name":"09-27","start":"09","end":"27"}],"runway_geometry":[{"name":"9","x":-171711.046875,"z":48237.62109375,"course":-1.5733543634415,"length":170.30158234784,"width":45}],"beacons":[],"stands":[
 {"name":"09","crossroad_index":2,"x":-171652.453125,"z":48101.5703125,"heli":true,"plane":false,"length":30,"width":23,"height":10},
 {"name":"02","crossroad_index":3,"x":-171651.875,"z":48367.8515625,"heli":true,"plane":false,"length":30,"width":23,"height":10},
 {"name":"01","crossroad_index":4,"x":-171771.4375,"z":48372.2265625,"heli":true,"plane":false,"length":30,"width":23,"height":10},
@@ -303,7 +303,7 @@
 {"name":"17","crossroad_index":20,"x":-171981.046875,"z":48210.8515625,"heli":true,"plane":false,"length":30,"width":23,"height":10},
 {"name":"16","crossroad_index":21,"x":-171953.5625,"z":48166.6171875,"heli":true,"plane":false,"length":30,"width":23,"height":10}
 ]},
-{"id":9,"name":"Al-Dumayr","x":-158713.454299,"z":73971.64764,"atc":{"vhf_low_hz":41800000,"vhf_high_hz":120300000,"uhf_hz":253350000,"hf_hz":4850000},"runways":[{"id":-1,"name":"24-06","start":"24","end":"06"}],"beacons":[],"stands":[
+{"id":9,"name":"Al-Dumayr","x":-158713.454299,"z":73971.64764,"atc":{"vhf_low_hz":41800000,"vhf_high_hz":120300000,"uhf_hz":253350000,"hf_hz":4850000},"runways":[{"id":-1,"name":"24-06","start":"24","end":"06"}],"runway_geometry":[{"name":"24","x":-158713.453125,"z":73971.6484375,"course":1.9961421489716,"length":2909.6903583724,"width":65}],"beacons":[],"stands":[
 {"name":"42","crossroad_index":0,"x":-158232.625,"z":75689.1953125,"heli":false,"plane":true,"length":21,"width":15,"height":8},
 {"name":"17","crossroad_index":2,"x":-158510.39200927,"z":73433.454503081,"heli":false,"plane":true,"length":21,"width":15,"height":8},
 {"name":"11","crossroad_index":3,"x":-158870.78125,"z":72584.0703125,"heli":false,"plane":true,"length":21,"width":15,"height":8},
@@ -372,7 +372,7 @@
 {"name":"13","crossroad_index":67,"x":-159440.78125,"z":72832.9453125,"heli":false,"plane":true,"length":21,"width":15,"height":8},
 {"name":"41","crossroad_index":68,"x":-157653.75041842,"z":75803.321212356,"heli":false,"plane":true,"length":21,"width":15,"height":8}
 ]},
-{"id":10,"name":"Eyn Shemer","x":-283529.25,"z":-92673.230469,"atc":{"vhf_low_hz":38450000,"vhf_high_hz":123400000,"uhf_hz":250050000,"hf_hz":3775000},"runways":[{"id":-1,"name":"09-27","start":"09","end":"27"}],"beacons":[],"stands":[
+{"id":10,"name":"Eyn Shemer","x":-283529.25,"z":-92673.230469,"atc":{"vhf_low_hz":38450000,"vhf_high_hz":123400000,"uhf_hz":250050000,"hf_hz":3775000},"runways":[{"id":-1,"name":"09-27","start":"09","end":"27"}],"runway_geometry":[{"name":"9","x":-283529.25,"z":-92673.234375,"course":-1.7436910867691,"length":1471.0137015833,"width":45}],"beacons":[],"stands":[
 {"name":"01","crossroad_index":1,"x":-283484.6875,"z":-92572.9921875,"heli":true,"plane":true,"length":41,"width":41.5,"height":18},
 {"name":"10","crossroad_index":2,"x":-283142.84375,"z":-93232.53125,"heli":true,"plane":true,"length":26,"width":24,"height":11},
 {"name":"03","crossroad_index":3,"x":-283482.875,"z":-92456.625,"heli":true,"plane":true,"length":26,"width":24,"height":11},
@@ -389,7 +389,7 @@
 {"name":"H01","crossroad_index":15,"x":-283992.8125,"z":-92122.78125,"heli":true,"plane":false,"length":42,"width":34,"height":14},
 {"name":"09","crossroad_index":16,"x":-283263.46875,"z":-93215.7421875,"heli":true,"plane":true,"length":26,"width":24,"height":11}
 ]},
-{"id":11,"name":"Gaziantep","x":210333.625365,"z":147313.672429,"atc":{"vhf_low_hz":38500000,"vhf_high_hz":120100000,"uhf_hz":250100000,"hf_hz":3800000},"runways":[{"id":-1,"name":"10-28","start":"10","end":"28"}],"beacons":[{"id":"airfield11_0","runway_id":1,"side":"28"},{"id":"airfield11_1","runway_id":1,"side":"28"},{"id":"airfield11_2","runway_id":null,"side":null},{"id":"airfield11_3","runway_id":null,"side":null}],"stands":[
+{"id":11,"name":"Gaziantep","x":210333.625365,"z":147313.672429,"atc":{"vhf_low_hz":38500000,"vhf_high_hz":120100000,"uhf_hz":250100000,"hf_hz":3800000},"runways":[{"id":-1,"name":"10-28","start":"10","end":"28"}],"runway_geometry":[{"name":"10","x":210333.625,"z":147313.671875,"course":-1.8498369455338,"length":2894.1304851674,"width":60}],"beacons":[{"id":"airfield11_0","runway_id":1,"side":"28"},{"id":"airfield11_1","runway_id":1,"side":"28"},{"id":"airfield11_2","runway_id":null,"side":null},{"id":"airfield11_3","runway_id":null,"side":null}],"stands":[
 {"name":"11","crossroad_index":1,"x":210292.98140818,"z":146535.95530092,"heli":true,"plane":false,"length":42,"width":34,"height":14},
 {"name":"12","crossroad_index":2,"x":210303.97923268,"z":146497.81427984,"heli":true,"plane":false,"length":42,"width":34,"height":14},
 {"name":"04","crossroad_index":3,"x":210091.69474545,"z":146991.82531605,"heli":true,"plane":true,"length":60,"width":52,"height":18},
@@ -403,7 +403,7 @@
 {"name":"09","crossroad_index":11,"x":210147.87270434,"z":146794.82001544,"heli":true,"plane":true,"length":60,"width":52,"height":18},
 {"name":"08","crossroad_index":12,"x":210150.109375,"z":146837.703125,"heli":true,"plane":true,"length":26,"width":24,"height":11}
 ]},
-{"id":12,"name":"H4","x":-279366.758024,"z":207219.267431,"atc":{"vhf_low_hz":38550000,"vhf_high_hz":122600000,"uhf_hz":250150000,"hf_hz":3825000},"runways":[{"id":-1,"name":"28-10","start":"28","end":"10"}],"beacons":[],"stands":[
+{"id":12,"name":"H4","x":-279366.758024,"z":207219.267431,"atc":{"vhf_low_hz":38550000,"vhf_high_hz":122600000,"uhf_hz":250150000,"hf_hz":3825000},"runways":[{"id":-1,"name":"28-10","start":"28","end":"10"}],"runway_geometry":[{"name":"28","x":-279366.75,"z":207219.265625,"course":1.3418755531311,"length":2188.2791934455,"width":45}],"beacons":[],"stands":[
 {"name":"01","crossroad_index":0,"x":-279252.4375,"z":206049.046875,"heli":false,"plane":true,"length":21,"width":15,"height":8},
 {"name":"03","crossroad_index":1,"x":-279193.1875,"z":205773.265625,"heli":false,"plane":true,"length":21,"width":15,"height":8},
 {"name":"04","crossroad_index":2,"x":-278882.15625,"z":205852.390625,"heli":false,"plane":true,"length":21,"width":15,"height":8},
@@ -423,7 +423,7 @@
 {"name":"17","crossroad_index":17,"x":-279736.21875,"z":207961.0625,"heli":true,"plane":false,"length":30,"width":23,"height":10},
 {"name":"06","crossroad_index":18,"x":-278954.28125,"z":206120.71875,"heli":false,"plane":true,"length":21,"width":15,"height":8}
 ]},
-{"id":13,"name":"Haifa","x":-242620.8125,"z":-87704.417969,"atc":{"vhf_low_hz":38600000,"vhf_high_hz":127800000,"uhf_hz":250200000,"hf_hz":3850000},"runways":[{"id":1,"name":"34-16","start":"34","end":"16"}],"beacons":[],"stands":[
+{"id":13,"name":"Haifa","x":-242620.8125,"z":-87704.417969,"atc":{"vhf_low_hz":38600000,"vhf_high_hz":127800000,"uhf_hz":250200000,"hf_hz":3850000},"runways":[{"id":1,"name":"34-16","start":"34","end":"16"}],"runway_geometry":[{"name":"34","x":-242620.8125,"z":-87704.421875,"course":0.30623117089272,"length":991.63428231668,"width":45}],"beacons":[],"stands":[
 {"name":"G5","crossroad_index":0,"x":-242230.96875,"z":-87918.015625,"heli":true,"plane":true,"length":26,"width":22,"height":11},
 {"name":"G4","crossroad_index":1,"x":-242256.46875,"z":-87909.8984375,"heli":true,"plane":true,"length":26,"width":22,"height":11},
 {"name":"G2","crossroad_index":2,"x":-242303.03125,"z":-87894.484375,"heli":true,"plane":true,"length":26,"width":22,"height":11},
@@ -441,7 +441,7 @@
 {"name":"Z7","crossroad_index":16,"x":-242328.328125,"z":-87283.953125,"heli":true,"plane":true,"length":26,"width":22,"height":11},
 {"name":"G3","crossroad_index":17,"x":-242279.71875,"z":-87902.2734375,"heli":true,"plane":true,"length":26,"width":22,"height":11}
 ]},
-{"id":14,"name":"Hama","x":8662.594238,"z":74333.1875,"atc":{"vhf_low_hz":38650000,"vhf_high_hz":118050000,"uhf_hz":250250000,"hf_hz":3875000},"runways":[{"id":-1,"name":"27-09","start":"27","end":"09"}],"beacons":[],"stands":[
+{"id":14,"name":"Hama","x":8662.594238,"z":74333.1875,"atc":{"vhf_low_hz":38650000,"vhf_high_hz":118050000,"uhf_hz":250250000,"hf_hz":3875000},"runways":[{"id":-1,"name":"27-09","start":"27","end":"09"}],"runway_geometry":[{"name":"27","x":8662.59375,"z":74333.1875,"course":1.3938513994217,"length":2425.480362806,"width":60}],"beacons":[],"stands":[
 {"name":"08","crossroad_index":2,"x":8969.19140625,"z":73061.1796875,"heli":true,"plane":true,"length":21,"width":15,"height":8},
 {"name":"09","crossroad_index":3,"x":8987.0947265625,"z":73065.3359375,"heli":true,"plane":true,"length":21,"width":15,"height":8},
 {"name":"10","crossroad_index":4,"x":9003.8330078125,"z":73069.734375,"heli":true,"plane":true,"length":21,"width":15,"height":8},
@@ -489,7 +489,7 @@
 {"name":"45","crossroad_index":46,"x":8520.6149129591,"z":75601.607851616,"heli":true,"plane":true,"length":21,"width":15,"height":8},
 {"name":"46","crossroad_index":47,"x":8503.1652804099,"z":75597.994353716,"heli":true,"plane":true,"length":21,"width":15,"height":8}
 ]},
-{"id":15,"name":"Hatay","x":147687.484375,"z":39418.742188,"atc":{"vhf_low_hz":38700000,"vhf_high_hz":128500000,"uhf_hz":250300000,"hf_hz":3900000},"runways":[{"id":-1,"name":"22-04","start":"22","end":"04"}],"beacons":[{"id":"airfield15_0","runway_id":null,"side":null},{"id":"airfield15_1","runway_id":1,"side":"04"},{"id":"airfield15_2","runway_id":1,"side":"04"},{"id":"airfield15_3","runway_id":null,"side":null}],"stands":[
+{"id":15,"name":"Hatay","x":147687.484375,"z":39418.742188,"atc":{"vhf_low_hz":38700000,"vhf_high_hz":128500000,"uhf_hz":250300000,"hf_hz":3900000},"runways":[{"id":-1,"name":"22-04","start":"22","end":"04"}],"runway_geometry":[{"name":"22","x":147687.484375,"z":39418.7421875,"course":2.3682391643524,"length":2759.2866155862,"width":60}],"beacons":[{"id":"airfield15_0","runway_id":null,"side":null},{"id":"airfield15_1","runway_id":1,"side":"04"},{"id":"airfield15_2","runway_id":1,"side":"04"},{"id":"airfield15_3","runway_id":null,"side":null}],"stands":[
 {"name":"04","crossroad_index":2,"x":147685.390625,"z":38910.453125,"heli":true,"plane":true,"length":26,"width":24,"height":11},
 {"name":"06","crossroad_index":3,"x":147745.34375,"z":38967.5625,"heli":true,"plane":true,"length":26,"width":24,"height":11},
 {"name":"03","crossroad_index":4,"x":147655.046875,"z":38881.921875,"heli":true,"plane":true,"length":41,"width":41.5,"height":18},
@@ -501,7 +501,7 @@
 {"name":"07","crossroad_index":10,"x":147775.15625,"z":38996.359375,"heli":true,"plane":true,"length":41,"width":41.5,"height":18},
 {"name":"08","crossroad_index":11,"x":147805.625,"z":39025.6796875,"heli":true,"plane":true,"length":26,"width":24,"height":11}
 ]},
-{"id":16,"name":"Incirlik","x":221207.773438,"z":-35240.347656,"atc":{"vhf_low_hz":38750000,"vhf_high_hz":122100000,"uhf_hz":360100000,"hf_hz":3925000},"runways":[{"id":1,"name":"05-23","start":"05","end":"23"}],"beacons":[{"id":"airfield16_0","runway_id":null,"side":null},{"id":"airfield16_1","runway_id":1,"side":"05"},{"id":"airfield16_2","runway_id":1,"side":"05"},{"id":"airfield16_3","runway_id":1,"side":"23"},{"id":"airfield16_4","runway_id":1,"side":"23"}],"stands":[
+{"id":16,"name":"Incirlik","x":221207.773438,"z":-35240.347656,"atc":{"vhf_low_hz":38750000,"vhf_high_hz":122100000,"uhf_hz":360100000,"hf_hz":3925000},"runways":[{"id":1,"name":"05-23","start":"05","end":"23"}],"runway_geometry":[{"name":"5","x":221207.78125,"z":-35240.34765625,"course":-0.95981055498123,"length":2945.2074148751,"width":65}],"beacons":[{"id":"airfield16_0","runway_id":null,"side":null},{"id":"airfield16_1","runway_id":1,"side":"05"},{"id":"airfield16_2","runway_id":1,"side":"05"},{"id":"airfield16_3","runway_id":1,"side":"23"},{"id":"airfield16_4","runway_id":1,"side":"23"}],"stands":[
 {"name":"49","crossroad_index":0,"x":221610.19207214,"z":-35769.237346894,"heli":true,"plane":true,"length":26,"width":22,"height":11},
 {"name":"48","crossroad_index":1,"x":221591.0682356,"z":-35795.452383189,"heli":true,"plane":true,"length":26,"width":22,"height":11},
 {"name":"28","crossroad_index":2,"x":220781.8302372,"z":-36704.158362204,"heli":true,"plane":true,"length":26,"width":22,"height":11},
@@ -629,7 +629,7 @@
 {"name":"125","crossroad_index":126,"x":220697.234375,"z":-34954.21484375,"heli":false,"plane":true,"length":26,"width":24,"height":11},
 {"name":"126","crossroad_index":127,"x":220739.34375,"z":-34893.79296875,"heli":false,"plane":true,"length":26,"width":24,"height":11}
 ]},
-{"id":17,"name":"Jirah","x":115350.483441,"z":187069.20336,"atc":{"vhf_low_hz":38800000,"vhf_high_hz":118100000,"uhf_hz":250350000,"hf_hz":3950000},"runways":[{"id":-1,"name":"10-28","start":"10","end":"28"}],"beacons":[],"stands":[
+{"id":17,"name":"Jirah","x":115350.483441,"z":187069.20336,"atc":{"vhf_low_hz":38800000,"vhf_high_hz":118100000,"uhf_hz":250350000,"hf_hz":3950000},"runways":[{"id":-1,"name":"10-28","start":"10","end":"28"}],"runway_geometry":[{"name":"10","x":115350.484375,"z":187069.203125,"course":-1.7584216594696,"length":2869.3701072041,"width":65}],"beacons":[],"stands":[
 {"name":"25","crossroad_index":0,"x":114840.78125,"z":188132.8125,"heli":true,"plane":true,"length":21,"width":15,"height":8},
 {"name":"18","crossroad_index":1,"x":115237.09864806,"z":188509.82785079,"heli":true,"plane":true,"length":26,"width":22,"height":11},
 {"name":"15","crossroad_index":2,"x":115251.04978944,"z":188435.65652421,"heli":true,"plane":true,"length":26,"width":22,"height":11},
@@ -660,7 +660,7 @@
 {"name":"01","crossroad_index":29,"x":115488.72413042,"z":187471.1654883,"heli":false,"plane":true,"length":21,"width":15,"height":8},
 {"name":"11","crossroad_index":30,"x":115269.38572694,"z":188336.73464921,"heli":true,"plane":true,"length":26,"width":22,"height":11}
 ]},
-{"id":18,"name":"Khalkhalah","x":-217201.976563,"z":53275.345703,"atc":{"vhf_low_hz":38850000,"vhf_high_hz":122500000,"uhf_hz":250400000,"hf_hz":3975000},"runways":[{"id":2,"name":"15-33","start":"15","end":"33"},{"id":1,"name":"07-25","start":"07","end":"25"}],"beacons":[],"stands":[
+{"id":18,"name":"Khalkhalah","x":-217201.976563,"z":53275.345703,"atc":{"vhf_low_hz":38850000,"vhf_high_hz":122500000,"uhf_hz":250400000,"hf_hz":3975000},"runways":[{"id":2,"name":"15-33","start":"15","end":"33"},{"id":1,"name":"07-25","start":"07","end":"25"}],"runway_geometry":[{"name":"15","x":-217201.96875,"z":53275.34375,"course":-2.6401906013489,"length":2513.9247517306,"width":45},{"name":"33","x":-218620.25,"z":56161.07421875,"course":-1.3296043872833,"length":2513.9247517306,"width":45}],"beacons":[],"stands":[
 {"name":"H10","crossroad_index":0,"x":-217622.046875,"z":56589.1796875,"heli":true,"plane":false,"length":42,"width":34,"height":14},
 {"name":"H11","crossroad_index":1,"x":-217564.34375,"z":56810,"heli":true,"plane":false,"length":42,"width":34,"height":14},
 {"name":"H08","crossroad_index":2,"x":-217996.234375,"z":56259.5703125,"heli":true,"plane":false,"length":42,"width":34,"height":14},
@@ -717,7 +717,7 @@
 {"name":"30","crossroad_index":53,"x":-217858.8125,"z":57466.6875,"heli":false,"plane":true,"length":21,"width":15,"height":8},
 {"name":"31","crossroad_index":54,"x":-217847.171875,"z":57492.3515625,"heli":false,"plane":true,"length":21,"width":15,"height":8}
 ]},
-{"id":19,"name":"King Hussein Air College","x":-296592.405413,"z":24944.355658,"atc":{"vhf_low_hz":38900000,"vhf_high_hz":118300000,"uhf_hz":250450000,"hf_hz":4000000},"runways":[{"id":-1,"name":"31-13","start":"31","end":"13"}],"beacons":[],"stands":[
+{"id":19,"name":"King Hussein Air College","x":-296592.405413,"z":24944.355658,"atc":{"vhf_low_hz":38900000,"vhf_high_hz":118300000,"uhf_hz":250450000,"hf_hz":4000000},"runways":[{"id":-1,"name":"31-13","start":"31","end":"13"}],"runway_geometry":[{"name":"31","x":-296592.40625,"z":24944.35546875,"course":0.83701819181442,"length":2619.8689853351,"width":60}],"beacons":[],"stands":[
 {"name":"44","crossroad_index":2,"x":-296640.80960449,"z":24183.058325481,"heli":true,"plane":true,"length":21,"width":15,"height":8},
 {"name":"41","crossroad_index":3,"x":-296678.90585077,"z":24226.843733705,"heli":true,"plane":true,"length":21,"width":15,"height":8},
 {"name":"43","crossroad_index":4,"x":-296652.95668629,"z":24196.812040901,"heli":true,"plane":true,"length":21,"width":15,"height":8},
@@ -771,14 +771,14 @@
 {"name":"20","crossroad_index":52,"x":-297119.25181292,"z":26136.364902449,"heli":true,"plane":true,"length":41,"width":41.5,"height":18},
 {"name":"19","crossroad_index":53,"x":-295451.09918875,"z":24286.377999792,"heli":true,"plane":true,"length":41,"width":41.5,"height":18}
 ]},
-{"id":20,"name":"Kiryat Shmona","x":-199486.164063,"z":-34500.691406,"atc":{"vhf_low_hz":39000000,"vhf_high_hz":118400000,"uhf_hz":250550000,"hf_hz":4050000},"runways":[{"id":-1,"name":"03-21","start":"03","end":"21"}],"beacons":[],"stands":[
+{"id":20,"name":"Kiryat Shmona","x":-199486.164063,"z":-34500.691406,"atc":{"vhf_low_hz":39000000,"vhf_high_hz":118400000,"uhf_hz":250550000,"hf_hz":4050000},"runways":[{"id":-1,"name":"03-21","start":"03","end":"21"}],"runway_geometry":[{"name":"3","x":-199486.15625,"z":-34500.69140625,"course":-0.66723501682281,"length":993.29099291741,"width":45}],"beacons":[],"stands":[
 {"name":"03","crossroad_index":0,"x":-199732.59635582,"z":-34827.335558484,"heli":true,"plane":true,"length":21,"width":15,"height":8},
 {"name":"01","crossroad_index":1,"x":-199697.39911786,"z":-34795.046338193,"heli":true,"plane":true,"length":26,"width":24,"height":11},
 {"name":"02","crossroad_index":2,"x":-199716.51126095,"z":-34812.609113838,"heli":true,"plane":true,"length":21,"width":15,"height":8},
 {"name":"04","crossroad_index":3,"x":-199754.34243356,"z":-34844.651769012,"heli":true,"plane":true,"length":26,"width":24,"height":11},
 {"name":"05","crossroad_index":4,"x":-199866.359375,"z":-35206.71484375,"heli":true,"plane":false,"length":42,"width":34,"height":14}
 ]},
-{"id":21,"name":"Bassel Al-Assad","x":42236.566406,"z":5836.231689,"atc":{"vhf_low_hz":39050000,"vhf_high_hz":118100000,"uhf_hz":250600000,"hf_hz":4075000},"runways":[{"id":1,"name":"17L-35R","start":"17L","end":"35R"},{"id":2,"name":"17R-35L","start":"17R","end":"35L"}],"beacons":[{"id":"airfield21_0","runway_id":2,"side":"17R"},{"id":"airfield21_1","runway_id":2,"side":"17R"},{"id":"airfield21_2","runway_id":null,"side":null},{"id":"airfield21_3","runway_id":null,"side":null},{"id":"airfield21_4","runway_id":null,"side":null},{"id":"airfield21_5","runway_id":null,"side":null},{"id":"airfield21_6","runway_id":1,"side":"35R"},{"id":"airfield21_7","runway_id":1,"side":"35R"}],"stands":[
+{"id":21,"name":"Bassel Al-Assad","x":42236.566406,"z":5836.231689,"atc":{"vhf_low_hz":39050000,"vhf_high_hz":118100000,"uhf_hz":250600000,"hf_hz":4075000},"runways":[{"id":1,"name":"17L-35R","start":"17L","end":"35R"},{"id":2,"name":"17R-35L","start":"17R","end":"35L"}],"runway_geometry":[{"name":"17","x":42236.56640625,"z":5836.2314453125,"course":-3.1165561676025,"length":2001.9321689577,"width":65},{"name":"35","x":41909.9296875,"z":5655.2192382812,"course":-3.1160960197449,"length":2001.9321689577,"width":65}],"beacons":[{"id":"airfield21_0","runway_id":2,"side":"17R"},{"id":"airfield21_1","runway_id":2,"side":"17R"},{"id":"airfield21_2","runway_id":null,"side":null},{"id":"airfield21_3","runway_id":null,"side":null},{"id":"airfield21_4","runway_id":null,"side":null},{"id":"airfield21_5","runway_id":null,"side":null},{"id":"airfield21_6","runway_id":1,"side":"35R"},{"id":"airfield21_7","runway_id":1,"side":"35R"}],"stands":[
 {"name":"27","crossroad_index":0,"x":43250.796875,"z":5899.3505859375,"heli":true,"plane":true,"length":26,"width":24,"height":11},
 {"name":"46","crossroad_index":1,"x":43002.00390625,"z":6219.2875976562,"heli":true,"plane":false,"length":42,"width":34,"height":14},
 {"name":"45","crossroad_index":2,"x":42998.89453125,"z":6141.4541015625,"heli":true,"plane":false,"length":42,"width":34,"height":14},
@@ -834,7 +834,7 @@
 {"name":"07","crossroad_index":54,"x":42927.9296875,"z":5406.8852539062,"heli":false,"plane":true,"length":24,"width":15,"height":8},
 {"name":"07A","crossroad_index":55,"x":42907.26953125,"z":5407.6674804688,"heli":false,"plane":true,"length":24,"width":15,"height":8}
 ]},
-{"id":22,"name":"Marj as Sultan North","x":-170244.028992,"z":47506.718825,"atc":{"vhf_low_hz":39300000,"vhf_high_hz":122700000,"uhf_hz":250850000,"hf_hz":4200000},"runways":[{"id":-1,"name":"08-26","start":"08","end":"26"}],"beacons":[],"stands":[
+{"id":22,"name":"Marj as Sultan North","x":-170244.028992,"z":47506.718825,"atc":{"vhf_low_hz":39300000,"vhf_high_hz":122700000,"uhf_hz":250850000,"hf_hz":4200000},"runways":[{"id":-1,"name":"08-26","start":"08","end":"26"}],"runway_geometry":[{"name":"8","x":-170244.03125,"z":47506.71875,"course":-1.4054170846939,"length":144.99440540382,"width":45}],"beacons":[],"stands":[
 {"name":"14","crossroad_index":1,"x":-170310.00453579,"z":47426.078873266,"heli":true,"plane":false,"length":30,"width":23,"height":10},
 {"name":"10","crossroad_index":2,"x":-170282.3996441,"z":47602.275949383,"heli":true,"plane":false,"length":42,"width":34,"height":14},
 {"name":"01","crossroad_index":3,"x":-170234.984375,"z":47371.68359375,"heli":true,"plane":false,"length":42,"width":34,"height":14},
@@ -850,7 +850,7 @@
 {"name":"11","crossroad_index":13,"x":-170287.89516079,"z":47557.676529516,"heli":true,"plane":false,"length":30,"width":23,"height":10},
 {"name":"08","crossroad_index":14,"x":-170091.03603447,"z":47529.609375,"heli":true,"plane":false,"length":42,"width":34,"height":14}
 ]},
-{"id":23,"name":"Marj Ruhayyil","x":-193677.15625,"z":45844.763672,"atc":{"vhf_low_hz":39350000,"vhf_high_hz":120800000,"uhf_hz":250900000,"hf_hz":4225000},"runways":[{"id":1,"name":"06L-24R","start":"06L","end":"24R"}],"beacons":[],"stands":[
+{"id":23,"name":"Marj Ruhayyil","x":-193677.15625,"z":45844.763672,"atc":{"vhf_low_hz":39350000,"vhf_high_hz":120800000,"uhf_hz":250900000,"hf_hz":4225000},"runways":[{"id":1,"name":"06L-24R","start":"06L","end":"24R"}],"runway_geometry":[{"name":"6","x":-193677.15625,"z":45844.765625,"course":-1.1141411066055,"length":2309.3661346224,"width":65}],"beacons":[],"stands":[
 {"name":"11","crossroad_index":0,"x":-194252.21875,"z":44232.859375,"heli":false,"plane":true,"length":21,"width":15,"height":8},
 {"name":"10","crossroad_index":1,"x":-194282.171875,"z":44230.5859375,"heli":false,"plane":true,"length":21,"width":15,"height":8},
 {"name":"09","crossroad_index":2,"x":-194587.84375,"z":44375.6875,"heli":false,"plane":true,"length":21,"width":15,"height":8},
@@ -905,7 +905,7 @@
 {"name":"H19","crossroad_index":53,"x":-192323.75,"z":46823.234375,"heli":true,"plane":false,"length":30,"width":23,"height":10},
 {"name":"H20","crossroad_index":54,"x":-192397.734375,"z":46858.17578125,"heli":true,"plane":false,"length":30,"width":23,"height":10}
 ]},
-{"id":24,"name":"Megiddo","x":-266965.0625,"z":-71068.835938,"atc":{"vhf_low_hz":39400000,"vhf_high_hz":119900000,"uhf_hz":250950000,"hf_hz":4250000},"runways":[{"id":-1,"name":"09-27","start":"09","end":"27"}],"beacons":[],"stands":[
+{"id":24,"name":"Megiddo","x":-266965.0625,"z":-71068.835938,"atc":{"vhf_low_hz":39400000,"vhf_high_hz":119900000,"uhf_hz":250950000,"hf_hz":4250000},"runways":[{"id":-1,"name":"09-27","start":"09","end":"27"}],"runway_geometry":[{"name":"9","x":-266965.0625,"z":-71068.8359375,"course":-1.6303478479385,"length":1858.7480167299,"width":60}],"beacons":[],"stands":[
 {"name":"25","crossroad_index":0,"x":-266610.71875,"z":-70120.5625,"heli":true,"plane":true,"length":26,"width":24,"height":11},
 {"name":"24","crossroad_index":1,"x":-266648.78860529,"z":-70108.405812713,"heli":true,"plane":true,"length":26,"width":24,"height":11},
 {"name":"14","crossroad_index":2,"x":-267191.78125,"z":-70296.1484375,"heli":true,"plane":true,"length":26,"width":24,"height":11},
@@ -933,7 +933,7 @@
 {"name":"01","crossroad_index":26,"x":-266966.9375,"z":-72310.21875,"heli":false,"plane":true,"length":18.449999,"width":13.049999,"height":8},
 {"name":"09","crossroad_index":27,"x":-267308.81360741,"z":-70483.504355277,"heli":true,"plane":true,"length":41,"width":41.5,"height":18}
 ]},
-{"id":25,"name":"Mezzeh","x":-172160.453125,"z":24865.682617,"atc":{"vhf_low_hz":39450000,"vhf_high_hz":120700000,"uhf_hz":251000000,"hf_hz":4275000},"runways":[{"id":-1,"name":"24-06","start":"24","end":"06"}],"beacons":[{"id":"airfield25_0","runway_id":null,"side":null}],"stands":[
+{"id":25,"name":"Mezzeh","x":-172160.453125,"z":24865.682617,"atc":{"vhf_low_hz":39450000,"vhf_high_hz":120700000,"uhf_hz":251000000,"hf_hz":4275000},"runways":[{"id":-1,"name":"24-06","start":"24","end":"06"}],"runway_geometry":[{"name":"24","x":-172160.453125,"z":24865.68359375,"course":2.066207408905,"length":2292.8516582439,"width":60}],"beacons":[{"id":"airfield25_0","runway_id":null,"side":null}],"stands":[
 {"name":"14","crossroad_index":0,"x":-171953.078125,"z":25448.814453125,"heli":true,"plane":false,"length":30,"width":23,"height":10},
 {"name":"15","crossroad_index":1,"x":-171989.59375,"z":25521.22265625,"heli":true,"plane":false,"length":30,"width":23,"height":10},
 {"name":"16","crossroad_index":2,"x":-172004.625,"z":25550.388671875,"heli":true,"plane":false,"length":30,"width":23,"height":10},
@@ -975,7 +975,7 @@
 {"name":"H11","crossroad_index":40,"x":-172430.765625,"z":24968.0546875,"heli":true,"plane":false,"length":30,"width":23,"height":10},
 {"name":"H12","crossroad_index":41,"x":-172490.828125,"z":24998.720703125,"heli":true,"plane":false,"length":30,"width":23,"height":10}
 ]},
-{"id":26,"name":"Minakh","x":163697.53125,"z":107430.609375,"atc":{"vhf_low_hz":39500000,"vhf_high_hz":120600000,"uhf_hz":251050000,"hf_hz":4300000},"runways":[{"id":1,"name":"10-28","start":"10","end":"28"},{"id":2,"name":"04-22","start":"04","end":"22"}],"beacons":[],"stands":[
+{"id":26,"name":"Minakh","x":163697.53125,"z":107430.609375,"atc":{"vhf_low_hz":39500000,"vhf_high_hz":120600000,"uhf_hz":251050000,"hf_hz":4300000},"runways":[{"id":1,"name":"10-28","start":"10","end":"28"},{"id":2,"name":"04-22","start":"04","end":"22"}],"runway_geometry":[{"name":"10","x":163697.53125,"z":107430.609375,"course":-1.7755016088486,"length":1416.9279027673,"width":65},{"name":"28","x":163876.6875,"z":107092.0546875,"course":-0.73824679851532,"length":1416.9279027673,"width":65}],"beacons":[],"stands":[
 {"name":"07","crossroad_index":4,"x":163438.11076447,"z":107156.81856339,"heli":true,"plane":true,"length":41,"width":41.5,"height":18},
 {"name":"06","crossroad_index":5,"x":163441.79715572,"z":107192.0582448,"heli":true,"plane":true,"length":26,"width":22,"height":11},
 {"name":"05","crossroad_index":6,"x":163442.15092896,"z":107217.23478638,"heli":true,"plane":true,"length":26,"width":22,"height":11},
@@ -997,7 +997,7 @@
 {"name":"14","crossroad_index":22,"x":164255.453125,"z":107237.40625,"heli":true,"plane":false,"length":42,"width":34,"height":14},
 {"name":"15","crossroad_index":23,"x":164248.9375,"z":107324.34375,"heli":true,"plane":false,"length":42,"width":34,"height":14}
 ]},
-{"id":27,"name":"Aleppo","x":125576.863281,"z":123125.304688,"atc":{"vhf_low_hz":39550000,"vhf_high_hz":119100000,"uhf_hz":251100000,"hf_hz":4325000},"runways":[{"id":-1,"name":"27-09","start":"27","end":"09"}],"beacons":[{"id":"airfield27_0","runway_id":null,"side":null},{"id":"airfield27_1","runway_id":null,"side":null},{"id":"airfield27_2","runway_id":null,"side":null}],"stands":[
+{"id":27,"name":"Aleppo","x":125576.863281,"z":123125.304688,"atc":{"vhf_low_hz":39550000,"vhf_high_hz":119100000,"uhf_hz":251100000,"hf_hz":4325000},"runways":[{"id":-1,"name":"27-09","start":"27","end":"09"}],"runway_geometry":[{"name":"27","x":125576.859375,"z":123125.3046875,"course":1.4364244937897,"length":2539.6271435266,"width":65}],"beacons":[{"id":"airfield27_0","runway_id":null,"side":null},{"id":"airfield27_1","runway_id":null,"side":null},{"id":"airfield27_2","runway_id":null,"side":null}],"stands":[
 {"name":"03","crossroad_index":0,"x":125937.7890625,"z":123365.9921875,"heli":true,"plane":true,"length":26,"width":24,"height":11},
 {"name":"H04","crossroad_index":1,"x":125318.32396954,"z":122730.73241458,"heli":true,"plane":false,"length":42,"width":34,"height":14},
 {"name":"09","crossroad_index":2,"x":125262.703125,"z":124155,"heli":false,"plane":true,"length":21,"width":15,"height":8},
@@ -1022,7 +1022,7 @@
 {"name":"15","crossroad_index":23,"x":126003.78939612,"z":122585.93053248,"heli":true,"plane":true,"length":61,"width":61,"height":20},
 {"name":"13","crossroad_index":24,"x":125211.1640625,"z":124628.28125,"heli":false,"plane":true,"length":21,"width":15,"height":8}
 ]},
-{"id":28,"name":"Palmyra","x":-55703.245459,"z":220125.654988,"atc":{"vhf_low_hz":39600000,"vhf_high_hz":121900000,"uhf_hz":251150000,"hf_hz":4350000},"runways":[{"id":1,"name":"26-08","start":"26","end":"08"}],"beacons":[{"id":"airfield28_0","runway_id":null,"side":null},{"id":"airfield28_1","runway_id":null,"side":null}],"stands":[
+{"id":28,"name":"Palmyra","x":-55703.245459,"z":220125.654988,"atc":{"vhf_low_hz":39600000,"vhf_high_hz":121900000,"uhf_hz":251150000,"hf_hz":4350000},"runways":[{"id":1,"name":"26-08","start":"26","end":"08"}],"runway_geometry":[{"name":"26","x":-55703.24609375,"z":220125.65625,"course":1.6658263206482,"length":2771.7052546388,"width":60}],"beacons":[{"id":"airfield28_0","runway_id":null,"side":null},{"id":"airfield28_1","runway_id":null,"side":null}],"stands":[
 {"name":"08","crossroad_index":0,"x":-55393.78515625,"z":219402.1875,"heli":true,"plane":true,"length":41,"width":41.5,"height":18},
 {"name":"05","crossroad_index":1,"x":-55406.62890625,"z":219267.640625,"heli":true,"plane":true,"length":41,"width":41.5,"height":18},
 {"name":"06","crossroad_index":2,"x":-55401.72265625,"z":219312.625,"heli":true,"plane":true,"length":41,"width":41.5,"height":18},
@@ -1046,7 +1046,7 @@
 {"name":"11","crossroad_index":20,"x":-55069.3671875,"z":220724.3125,"heli":false,"plane":true,"length":18.449999,"width":13.049999,"height":8},
 {"name":"12","crossroad_index":21,"x":-55214.57421875,"z":221011.34375,"heli":false,"plane":true,"length":18.449999,"width":13.049999,"height":8}
 ]},
-{"id":29,"name":"Qabr as Sitt","x":-174598.3671,"z":37220.91243,"atc":{"vhf_low_hz":39650000,"vhf_high_hz":122600000,"uhf_hz":251200000,"hf_hz":4375000},"runways":[{"id":1,"name":"05-23","start":"05","end":"23"}],"beacons":[],"stands":[
+{"id":29,"name":"Qabr as Sitt","x":-174598.3671,"z":37220.91243,"atc":{"vhf_low_hz":39650000,"vhf_high_hz":122600000,"uhf_hz":251200000,"hf_hz":4375000},"runways":[{"id":1,"name":"05-23","start":"05","end":"23"}],"runway_geometry":[{"name":"5","x":-174598.359375,"z":37220.9140625,"course":-1.027134180069,"length":151.48522555866,"width":45}],"beacons":[],"stands":[
 {"name":"03","crossroad_index":0,"x":-174493.796875,"z":37202.12109375,"heli":true,"plane":false,"length":30,"width":23,"height":10},
 {"name":"19","crossroad_index":2,"x":-174683.109375,"z":37353.74609375,"heli":true,"plane":false,"length":30,"width":23,"height":10},
 {"name":"12","crossroad_index":3,"x":-174685.25,"z":36926.73046875,"heli":true,"plane":false,"length":30,"width":23,"height":10},
@@ -1068,7 +1068,7 @@
 {"name":"18","crossroad_index":20,"x":-174626.328125,"z":37320.60546875,"heli":true,"plane":false,"length":30,"width":23,"height":10},
 {"name":"04","crossroad_index":21,"x":-174572.13917197,"z":37409.456082461,"heli":true,"plane":false,"length":30,"width":23,"height":10}
 ]},
-{"id":30,"name":"Ramat David","x":-259121.195313,"z":-75104.90625,"atc":{"vhf_low_hz":39750000,"vhf_high_hz":118600000,"uhf_hz":251300000,"hf_hz":4425000},"runways":[{"id":1,"name":"33-15","start":"33","end":"15"},{"id":2,"name":"11-29","start":"11","end":"29"},{"id":3,"name":"09-27","start":"09","end":"27"}],"beacons":[{"id":"airfield30_0","runway_id":null,"side":null},{"id":"airfield30_1","runway_id":null,"side":null},{"id":"airfield30_2","runway_id":1,"side":"33"},{"id":"airfield30_3","runway_id":1,"side":"33"}],"stands":[
+{"id":30,"name":"Ramat David","x":-259121.195313,"z":-75104.90625,"atc":{"vhf_low_hz":39750000,"vhf_high_hz":118600000,"uhf_hz":251300000,"hf_hz":4425000},"runways":[{"id":1,"name":"33-15","start":"33","end":"15"},{"id":2,"name":"11-29","start":"11","end":"29"},{"id":3,"name":"09-27","start":"09","end":"27"}],"runway_geometry":[{"name":"33","x":-259121.1875,"z":-75104.90625,"course":0.58273905515671,"length":2320.4947872574,"width":45},{"name":"15","x":-259866.953125,"z":-76042.828125,"course":-1.9251000881195,"length":2320.4947872574,"width":45},{"name":"11","x":-259103.140625,"z":-75851.203125,"course":-1.5477079153061,"length":2296.0830835255,"width":45}],"beacons":[{"id":"airfield30_0","runway_id":null,"side":null},{"id":"airfield30_1","runway_id":null,"side":null},{"id":"airfield30_2","runway_id":1,"side":"33"},{"id":"airfield30_3","runway_id":1,"side":"33"}],"stands":[
 {"name":"59","crossroad_index":0,"x":-258763.921875,"z":-74992.4921875,"heli":true,"plane":true,"length":26,"width":24,"height":11},
 {"name":"54","crossroad_index":1,"x":-258797.125,"z":-74842.953125,"heli":true,"plane":true,"length":26,"width":22,"height":11},
 {"name":"08","crossroad_index":2,"x":-258925.328125,"z":-75696.2265625,"heli":false,"plane":true,"length":21,"width":15,"height":8},
@@ -1156,7 +1156,7 @@
 {"name":"72","crossroad_index":90,"x":-258262.67410859,"z":-76098.271980678,"heli":true,"plane":true,"length":18.5,"width":12.5,"height":5.5},
 {"name":"73","crossroad_index":91,"x":-258252.52327947,"z":-76108.781242414,"heli":true,"plane":true,"length":18.5,"width":12.5,"height":5.5}
 ]},
-{"id":31,"name":"Kuweires","x":125810.890625,"z":155253.8125,"atc":{"vhf_low_hz":39800000,"vhf_high_hz":120500000,"uhf_hz":251350000,"hf_hz":4450000},"runways":[{"id":-1,"name":"10-28","start":"10","end":"28"}],"beacons":[],"stands":[
+{"id":31,"name":"Kuweires","x":125810.890625,"z":155253.8125,"atc":{"vhf_low_hz":39800000,"vhf_high_hz":120500000,"uhf_hz":251350000,"hf_hz":4450000},"runways":[{"id":-1,"name":"10-28","start":"10","end":"28"}],"runway_geometry":[{"name":"10","x":125810.890625,"z":155253.8125,"course":-1.7628113031387,"length":2030.8548898045,"width":60}],"beacons":[],"stands":[
 {"name":"31","crossroad_index":2,"x":125533.8359375,"z":154375.15625,"heli":true,"plane":true,"length":26,"width":22,"height":11},
 {"name":"30","crossroad_index":3,"x":125528.4296875,"z":154402.171875,"heli":true,"plane":true,"length":26,"width":22,"height":11},
 {"name":"29","crossroad_index":4,"x":125523.1640625,"z":154429.421875,"heli":true,"plane":true,"length":26,"width":22,"height":11},
@@ -1195,7 +1195,7 @@
 {"name":"02","crossroad_index":37,"x":126242.4140625,"z":154137.96875,"heli":false,"plane":true,"length":18.449999,"width":13.049999,"height":8},
 {"name":"01","crossroad_index":38,"x":126275.84375,"z":154017.4375,"heli":false,"plane":true,"length":18.449999,"width":13.049999,"height":8}
 ]},
-{"id":32,"name":"Rayak","x":-130132.492188,"z":4053.336304,"atc":{"vhf_low_hz":39850000,"vhf_high_hz":124400000,"uhf_hz":251400000,"hf_hz":4475000},"runways":[{"id":-1,"name":"04-22","start":"04","end":"22"}],"beacons":[],"stands":[
+{"id":32,"name":"Rayak","x":-130132.492188,"z":4053.336304,"atc":{"vhf_low_hz":39850000,"vhf_high_hz":124400000,"uhf_hz":251400000,"hf_hz":4475000},"runways":[{"id":-1,"name":"04-22","start":"04","end":"22"}],"runway_geometry":[{"name":"4","x":-130132.4921875,"z":4053.3364257812,"course":-0.81871491670609,"length":2651.5559597628,"width":60}],"beacons":[],"stands":[
 {"name":"06","crossroad_index":2,"x":-129373.9453125,"z":5490.4599609375,"heli":true,"plane":true,"length":26,"width":22,"height":11},
 {"name":"08","crossroad_index":3,"x":-129356.2734375,"z":5509.322265625,"heli":true,"plane":true,"length":26,"width":22,"height":11},
 {"name":"10","crossroad_index":4,"x":-129338.859375,"z":5527.9926757812,"heli":true,"plane":true,"length":26,"width":22,"height":11},
@@ -1209,7 +1209,7 @@
 {"name":"04","crossroad_index":12,"x":-129412.0078125,"z":5439.1123046875,"heli":true,"plane":true,"length":40,"width":40,"height":12},
 {"name":"01","crossroad_index":13,"x":-129482.35112466,"z":5336.5209595751,"heli":true,"plane":true,"length":40,"width":40,"height":12}
 ]},
-{"id":33,"name":"Rene Mouawad","x":-48306.007813,"z":8690.693604,"atc":{"vhf_low_hz":39900000,"vhf_high_hz":121000000,"uhf_hz":251450000,"hf_hz":4500000},"runways":[{"id":-1,"name":"06-24","start":"06","end":"24"}],"beacons":[],"stands":[
+{"id":33,"name":"Rene Mouawad","x":-48306.007813,"z":8690.693604,"atc":{"vhf_low_hz":39900000,"vhf_high_hz":121000000,"uhf_hz":251450000,"hf_hz":4500000},"runways":[{"id":-1,"name":"06-24","start":"06","end":"24"}],"runway_geometry":[{"name":"6","x":-48306.0078125,"z":8690.693359375,"course":-1.1087709665298,"length":2625.6965138289,"width":65}],"beacons":[],"stands":[
 {"name":"05","crossroad_index":2,"x":-47957.611680274,"z":8694.9139479809,"heli":true,"plane":true,"length":41,"width":41.5,"height":18},
 {"name":"04","crossroad_index":3,"x":-47977.249772882,"z":8655.3576402803,"heli":true,"plane":true,"length":41,"width":41.5,"height":18},
 {"name":"08","crossroad_index":4,"x":-47898.8030556,"z":8813.579784753,"heli":true,"plane":true,"length":41,"width":41.5,"height":18},
@@ -1224,7 +1224,7 @@
 {"name":"13","crossroad_index":13,"x":-47528.072939409,"z":9967.7753203718,"heli":false,"plane":true,"length":21,"width":15,"height":8},
 {"name":"12","crossroad_index":14,"x":-47367.125,"z":9996.330078125,"heli":false,"plane":true,"length":21,"width":15,"height":8}
 ]},
-{"id":34,"name":"Rosh Pina","x":-225277.734375,"z":-37687.537109,"atc":{"vhf_low_hz":39950000,"vhf_high_hz":118450000,"uhf_hz":251500000,"hf_hz":4525000},"runways":[{"id":-1,"name":"33-15","start":"33","end":"15"}],"beacons":[{"id":"airfield34_0","runway_id":null,"side":null}],"stands":[
+{"id":34,"name":"Rosh Pina","x":-225277.734375,"z":-37687.537109,"atc":{"vhf_low_hz":39950000,"vhf_high_hz":118450000,"uhf_hz":251500000,"hf_hz":4525000},"runways":[{"id":-1,"name":"33-15","start":"33","end":"15"}],"runway_geometry":[{"name":"33","x":-225277.734375,"z":-37687.5390625,"course":0.48650708794594,"length":826.45650812868,"width":45}],"beacons":[{"id":"airfield34_0","runway_id":null,"side":null}],"stands":[
 {"name":"12","crossroad_index":0,"x":-225408.34375,"z":-37271.875,"heli":true,"plane":false,"length":42,"width":34,"height":14},
 {"name":"03","crossroad_index":1,"x":-225793.734375,"z":-37523.3125,"heli":true,"plane":true,"length":21,"width":15,"height":8},
 {"name":"01","crossroad_index":2,"x":-225771.515625,"z":-37487.59375,"heli":true,"plane":true,"length":21,"width":15,"height":8},
@@ -1238,7 +1238,7 @@
 {"name":"08","crossroad_index":12,"x":-225636.96875,"z":-37317.171875,"heli":true,"plane":true,"length":26,"width":24,"height":11},
 {"name":"09","crossroad_index":13,"x":-225907.34375,"z":-37448.21875,"heli":true,"plane":true,"length":36,"width":36,"height":15}
 ]},
-{"id":35,"name":"Sayqal","x":-151781.375,"z":117529.734375,"atc":{"vhf_low_hz":40000000,"vhf_high_hz":120400000,"uhf_hz":251550000,"hf_hz":4550000},"runways":[{"id":1,"name":"08-26","start":"08","end":"26"}],"beacons":[],"stands":[
+{"id":35,"name":"Sayqal","x":-151781.375,"z":117529.734375,"atc":{"vhf_low_hz":40000000,"vhf_high_hz":120400000,"uhf_hz":251550000,"hf_hz":4550000},"runways":[{"id":1,"name":"08-26","start":"08","end":"26"}],"runway_geometry":[{"name":"8","x":-151781.375,"z":117529.734375,"course":-1.5826061964035,"length":2418.6059121907,"width":60}],"beacons":[],"stands":[
 {"name":"48","crossroad_index":0,"x":-150951.09375,"z":118565.484375,"heli":true,"plane":true,"length":26,"width":24,"height":11},
 {"name":"53","crossroad_index":1,"x":-150832.671875,"z":118476.2890625,"heli":true,"plane":true,"length":26,"width":24,"height":11},
 {"name":"44","crossroad_index":2,"x":-151048.81463219,"z":118638.71496446,"heli":true,"plane":true,"length":41,"width":41.5,"height":18},
@@ -1299,7 +1299,7 @@
 {"name":"29","crossroad_index":57,"x":-152064.046875,"z":119173.4375,"heli":false,"plane":true,"length":21,"width":15,"height":8},
 {"name":"05","crossroad_index":58,"x":-151514.6875,"z":115949.1328125,"heli":false,"plane":true,"length":21,"width":15,"height":8}
 ]},
-{"id":36,"name":"Shayrat","x":-61368.212891,"z":90675.136719,"atc":{"vhf_low_hz":40050000,"vhf_high_hz":120200000,"uhf_hz":251600000,"hf_hz":4575000},"runways":[{"id":1,"name":"11-29","start":"11","end":"29"}],"beacons":[],"stands":[
+{"id":36,"name":"Shayrat","x":-61368.212891,"z":90675.136719,"atc":{"vhf_low_hz":40050000,"vhf_high_hz":120200000,"uhf_hz":251600000,"hf_hz":4575000},"runways":[{"id":1,"name":"11-29","start":"11","end":"29"}],"runway_geometry":[{"name":"11","x":-61368.2109375,"z":90675.140625,"course":-1.9558004140854,"length":2607.055663396,"width":65}],"beacons":[],"stands":[
 {"name":"42","crossroad_index":0,"x":-61822.36328125,"z":92178.6328125,"heli":true,"plane":true,"length":41,"width":41.5,"height":18},
 {"name":"39","crossroad_index":1,"x":-61765.4140625,"z":92098.09375,"heli":true,"plane":true,"length":41,"width":41.5,"height":18},
 {"name":"24","crossroad_index":2,"x":-60233.19921875,"z":89906.71875,"heli":true,"plane":true,"length":41,"width":41.5,"height":18},
@@ -1358,7 +1358,7 @@
 {"name":"03","crossroad_index":55,"x":-61198.26171875,"z":89045.03125,"heli":false,"plane":true,"length":21,"width":15,"height":8},
 {"name":"36","crossroad_index":56,"x":-61538.53125,"z":92088.1328125,"heli":false,"plane":true,"length":21,"width":15,"height":8}
 ]},
-{"id":37,"name":"Tabqa","x":76964.6875,"z":243605.210938,"atc":{"vhf_low_hz":40100000,"vhf_high_hz":118500000,"uhf_hz":251650000,"hf_hz":4600000},"runways":[{"id":-1,"name":"09-27","start":"09","end":"27"}],"beacons":[],"stands":[
+{"id":37,"name":"Tabqa","x":76964.6875,"z":243605.210938,"atc":{"vhf_low_hz":40100000,"vhf_high_hz":118500000,"uhf_hz":251650000,"hf_hz":4600000},"runways":[{"id":-1,"name":"09-27","start":"09","end":"27"}],"runway_geometry":[{"name":"9","x":76964.6875,"z":243605.21875,"course":-1.6254259347916,"length":2754.3119955531,"width":60}],"beacons":[],"stands":[
 {"name":"13","crossroad_index":0,"x":77222.4375,"z":244747.03125,"heli":false,"plane":true,"length":21,"width":15,"height":8},
 {"name":"21","crossroad_index":1,"x":77359.6015625,"z":245047.59375,"heli":false,"plane":true,"length":21,"width":15,"height":8},
 {"name":"12","crossroad_index":2,"x":77244.8515625,"z":244727.234375,"heli":false,"plane":true,"length":21,"width":15,"height":8},
@@ -1389,7 +1389,7 @@
 {"name":"18","crossroad_index":29,"x":77162.012855968,"z":244984.90051474,"heli":true,"plane":true,"length":26,"width":22,"height":11},
 {"name":"19","crossroad_index":30,"x":77161.007021348,"z":245010.1431965,"heli":true,"plane":true,"length":26,"width":22,"height":11}
 ]},
-{"id":38,"name":"Taftanaz","x":103485.980469,"z":82766.671875,"atc":{"vhf_low_hz":40150000,"vhf_high_hz":122800000,"uhf_hz":251700000,"hf_hz":4625000},"runways":[{"id":-1,"name":"28-10","start":"28","end":"10"}],"beacons":[],"stands":[
+{"id":38,"name":"Taftanaz","x":103485.980469,"z":82766.671875,"atc":{"vhf_low_hz":40150000,"vhf_high_hz":122800000,"uhf_hz":251700000,"hf_hz":4625000},"runways":[{"id":-1,"name":"28-10","start":"28","end":"10"}],"runway_geometry":[{"name":"28","x":103485.984375,"z":82766.671875,"course":1.3816496133804,"length":824.50183916206,"width":60}],"beacons":[],"stands":[
 {"name":"17","crossroad_index":0,"x":103153.3359375,"z":82645.1796875,"heli":true,"plane":false,"length":30,"width":23,"height":10},
 {"name":"18","crossroad_index":1,"x":103122.875,"z":82555.2109375,"heli":true,"plane":false,"length":30,"width":23,"height":10},
 {"name":"19","crossroad_index":2,"x":103196.78125,"z":82495.859375,"heli":true,"plane":false,"length":30,"width":23,"height":10},
@@ -1439,7 +1439,7 @@
 {"name":"47","crossroad_index":46,"x":103649.9453125,"z":82860.078125,"heli":true,"plane":false,"length":30,"width":23,"height":10},
 {"name":"46","crossroad_index":47,"x":103681.734375,"z":82764.34375,"heli":true,"plane":false,"length":30,"width":23,"height":10}
 ]},
-{"id":39,"name":"Tiyas","x":-58907.53125,"z":157071.484375,"atc":{"vhf_low_hz":40200000,"vhf_high_hz":120500000,"uhf_hz":251750000,"hf_hz":4650000},"runways":[{"id":-1,"name":"09-27","start":"09","end":"27"}],"beacons":[],"stands":[
+{"id":39,"name":"Tiyas","x":-58907.53125,"z":157071.484375,"atc":{"vhf_low_hz":40200000,"vhf_high_hz":120500000,"uhf_hz":251750000,"hf_hz":4650000},"runways":[{"id":-1,"name":"09-27","start":"09","end":"27"}],"runway_geometry":[{"name":"9","x":-58907.53125,"z":157071.484375,"course":-1.570943236351,"length":2871.2812809929,"width":60}],"beacons":[],"stands":[
 {"name":"39","crossroad_index":0,"x":-60013.5078125,"z":158770.078125,"heli":false,"plane":true,"length":18.449999,"width":13.049999,"height":8},
 {"name":"01","crossroad_index":1,"x":-57997.5,"z":154854.375,"heli":false,"plane":true,"length":18.449999,"width":13.049999,"height":8},
 {"name":"43","crossroad_index":2,"x":-60542.9140625,"z":159139.984375,"heli":false,"plane":true,"length":18.449999,"width":13.049999,"height":8},
@@ -1523,7 +1523,7 @@
 {"name":"21","crossroad_index":82,"x":-59515.265481188,"z":155221.98437566,"heli":false,"plane":true,"length":18.449999,"width":13.049999,"height":8},
 {"name":"24","crossroad_index":83,"x":-59640.075294103,"z":155499.62222593,"heli":false,"plane":true,"length":18.449999,"width":13.049999,"height":8}
 ]},
-{"id":40,"name":"Wujah Al Hajar","x":-81524.375,"z":-22832.533203,"atc":{"vhf_low_hz":40300000,"vhf_high_hz":120500000,"uhf_hz":251850000,"hf_hz":4700000},"runways":[{"id":-1,"name":"20-02","start":"20","end":"02"}],"beacons":[{"id":"airfield40_0","runway_id":null,"side":null}],"stands":[
+{"id":40,"name":"Wujah Al Hajar","x":-81524.375,"z":-22832.533203,"atc":{"vhf_low_hz":40300000,"vhf_high_hz":120500000,"uhf_hz":251850000,"hf_hz":4700000},"runways":[{"id":-1,"name":"20-02","start":"20","end":"02"}],"runway_geometry":[{"name":"20","x":-81524.375,"z":-22832.533203125,"course":2.6300756931305,"length":1437.8305250116,"width":45}],"beacons":[{"id":"airfield40_0","runway_id":null,"side":null}],"stands":[
 {"name":"04","crossroad_index":0,"x":-81061.453125,"z":-22970.05078125,"heli":true,"plane":true,"length":26,"width":24,"height":11},
 {"name":"01","crossroad_index":1,"x":-81145.108149116,"z":-22963.7440216,"heli":true,"plane":true,"length":26,"width":24,"height":11},
 {"name":"02","crossroad_index":2,"x":-81132.4885273,"z":-22987.625568982,"heli":true,"plane":true,"length":21,"width":15,"height":8},
@@ -1531,7 +1531,7 @@
 {"name":"05","crossroad_index":4,"x":-81073.328125,"z":-22949.078125,"heli":true,"plane":true,"length":21,"width":15,"height":8},
 {"name":"06","crossroad_index":5,"x":-81086.0234375,"z":-22926.443359375,"heli":true,"plane":true,"length":26,"width":24,"height":11}
 ]},
-{"id":41,"name":"Gazipasa","x":158144.617188,"z":-319392.546875,"atc":{"vhf_low_hz":40350000,"vhf_high_hz":119250000,"uhf_hz":251900000,"hf_hz":4725000},"runways":[{"id":1,"name":"08-26","start":"08","end":"26"}],"beacons":[{"id":"airfield41_0","runway_id":1,"side":"08"},{"id":"airfield41_1","runway_id":1,"side":"08"},{"id":"airfield41_2","runway_id":null,"side":null},{"id":"airfield41_3","runway_id":null,"side":null}],"stands":[
+{"id":41,"name":"Gazipasa","x":158144.617188,"z":-319392.546875,"atc":{"vhf_low_hz":40350000,"vhf_high_hz":119250000,"uhf_hz":251900000,"hf_hz":4725000},"runways":[{"id":1,"name":"08-26","start":"08","end":"26"}],"runway_geometry":[{"name":"8","x":158144.609375,"z":-319392.53125,"course":-1.4948745965958,"length":2098.6896881633,"width":45}],"beacons":[{"id":"airfield41_0","runway_id":1,"side":"08"},{"id":"airfield41_1","runway_id":1,"side":"08"},{"id":"airfield41_2","runway_id":null,"side":null},{"id":"airfield41_3","runway_id":null,"side":null}],"stands":[
 {"name":"06","crossroad_index":2,"x":158006.0625,"z":-318795.21875,"heli":true,"plane":true,"length":40,"width":40,"height":12},
 {"name":"04","crossroad_index":3,"x":158000.46875,"z":-318877.40625,"heli":true,"plane":true,"length":40,"width":40,"height":12},
 {"name":"02","crossroad_index":4,"x":157993.921875,"z":-318959.53125,"heli":true,"plane":true,"length":40,"width":40,"height":12},
@@ -1539,7 +1539,7 @@
 {"name":"05","crossroad_index":6,"x":158003.1875,"z":-318836.125,"heli":true,"plane":true,"length":26,"width":24,"height":11},
 {"name":"01","crossroad_index":7,"x":158016.9375,"z":-319061.53125,"heli":true,"plane":true,"length":40,"width":40,"height":12}
 ]},
-{"id":42,"name":"Deir ez-Zor","x":25465.162934,"z":389747.046042,"atc":{"vhf_low_hz":40400000,"vhf_high_hz":118100000,"uhf_hz":251950000,"hf_hz":4750000},"runways":[{"id":-1,"name":"10-28","start":"10","end":"28"}],"beacons":[{"id":"airfield42_0","runway_id":null,"side":null},{"id":"airfield42_1","runway_id":null,"side":null}],"stands":[
+{"id":42,"name":"Deir ez-Zor","x":25465.162934,"z":389747.046042,"atc":{"vhf_low_hz":40400000,"vhf_high_hz":118100000,"uhf_hz":251950000,"hf_hz":4750000},"runways":[{"id":-1,"name":"10-28","start":"10","end":"28"}],"runway_geometry":[{"name":"10","x":25465.162109375,"z":389747.03125,"course":-1.9045978784561,"length":2846.4175461026,"width":60}],"beacons":[{"id":"airfield42_0","runway_id":null,"side":null},{"id":"airfield42_1","runway_id":null,"side":null}],"stands":[
 {"name":"17","crossroad_index":0,"x":26161.202661455,"z":388408.2170284,"heli":false,"plane":true,"length":18.449999,"width":13.049999,"height":8},
 {"name":"06","crossroad_index":1,"x":25198.46484375,"z":391117.0625,"heli":true,"plane":true,"length":18.449999,"width":13.049999,"height":8},
 {"name":"02","crossroad_index":2,"x":25636.1015625,"z":390525.875,"heli":true,"plane":true,"length":41,"width":41.5,"height":18},
@@ -1558,7 +1558,7 @@
 {"name":"13","crossroad_index":16,"x":25206.867572048,"z":391276.21192669,"heli":false,"plane":true,"length":18.449999,"width":13.049999,"height":8},
 {"name":"09","crossroad_index":17,"x":25182.332428505,"z":391163.71191381,"heli":true,"plane":true,"length":18.449999,"width":13.049999,"height":8}
 ]},
-{"id":44,"name":"Akrotiri","x":-35778.628906,"z":-268906.125,"atc":{"vhf_low_hz":40450000,"vhf_high_hz":128000000,"uhf_hz":252000000,"hf_hz":4775000},"runways":[{"id":1,"name":"10-28","start":"10","end":"28"}],"beacons":[{"id":"airfield44_0","runway_id":1,"side":"28"},{"id":"airfield44_1","runway_id":1,"side":"28"},{"id":"airfield44_2","runway_id":null,"side":null},{"id":"airfield44_3","runway_id":null,"side":null}],"stands":[
+{"id":44,"name":"Akrotiri","x":-35778.628906,"z":-268906.125,"atc":{"vhf_low_hz":40450000,"vhf_high_hz":128000000,"uhf_hz":252000000,"hf_hz":4775000},"runways":[{"id":1,"name":"10-28","start":"10","end":"28"}],"runway_geometry":[{"name":"10","x":-35778.62890625,"z":-268906.125,"course":-1.9386183023453,"length":2522.6042919244,"width":65}],"beacons":[{"id":"airfield44_0","runway_id":1,"side":"28"},{"id":"airfield44_1","runway_id":1,"side":"28"},{"id":"airfield44_2","runway_id":null,"side":null},{"id":"airfield44_3","runway_id":null,"side":null}],"stands":[
 {"name":"C1","crossroad_index":2,"x":-36358.76953125,"z":-268523,"heli":true,"plane":true,"length":40,"width":40,"height":12},
 {"name":"C2","crossroad_index":3,"x":-36311.9140625,"z":-268418.15625,"heli":true,"plane":true,"length":40,"width":40,"height":12},
 {"name":"C3","crossroad_index":4,"x":-36463.01171875,"z":-268475.6875,"heli":true,"plane":true,"length":40,"width":40,"height":12},
@@ -1605,11 +1605,11 @@
 {"name":"A2","crossroad_index":45,"x":-35565.3203125,"z":-270496.90625,"heli":true,"plane":true,"length":61,"width":61,"height":20},
 {"name":"G1","crossroad_index":46,"x":-36525.8671875,"z":-267610.25,"heli":true,"plane":true,"length":26,"width":24,"height":11}
 ]},
-{"id":45,"name":"Kingsfield","x":7596.761963,"z":-199426.492188,"atc":{"vhf_low_hz":40500000,"vhf_high_hz":121000000,"uhf_hz":252050000,"hf_hz":4800000},"runways":[{"id":-1,"name":"24-06","start":"24","end":"06"}],"beacons":[],"stands":[
+{"id":45,"name":"Kingsfield","x":7596.761963,"z":-199426.492188,"atc":{"vhf_low_hz":40500000,"vhf_high_hz":121000000,"uhf_hz":252050000,"hf_hz":4800000},"runways":[{"id":-1,"name":"24-06","start":"24","end":"06"}],"runway_geometry":[{"name":"24","x":7596.76171875,"z":-199426.5,"course":2.0272414684296,"length":935.50710200262,"width":45}],"beacons":[],"stands":[
 {"name":"02","crossroad_index":2,"x":7760.2595443036,"z":-198874.52124089,"heli":false,"plane":true,"length":18.449999,"width":13.049999,"height":8},
 {"name":"01","crossroad_index":3,"x":7775.0039815814,"z":-198916.77351947,"heli":true,"plane":true,"length":26,"width":24,"height":11}
 ]},
-{"id":46,"name":"Paphos","x":-18696.34668,"z":-314208.375,"atc":{"vhf_low_hz":40550000,"vhf_high_hz":119900000,"uhf_hz":252100000,"hf_hz":4825000},"runways":[{"id":1,"name":"11-29","start":"11","end":"29"}],"beacons":[{"id":"airfield46_0","runway_id":null,"side":null},{"id":"airfield46_1","runway_id":1,"side":"29"},{"id":"airfield46_2","runway_id":1,"side":"29"},{"id":"airfield46_3","runway_id":null,"side":null},{"id":"airfield46_4","runway_id":null,"side":null},{"id":"airfield46_5","runway_id":null,"side":null}],"stands":[
+{"id":46,"name":"Paphos","x":-18696.34668,"z":-314208.375,"atc":{"vhf_low_hz":40550000,"vhf_high_hz":119900000,"uhf_hz":252100000,"hf_hz":4825000},"runways":[{"id":1,"name":"11-29","start":"11","end":"29"}],"runway_geometry":[{"name":"11","x":-18696.34765625,"z":-314208.375,"course":-1.9891277551651,"length":2568.0749095265,"width":60}],"beacons":[{"id":"airfield46_0","runway_id":null,"side":null},{"id":"airfield46_1","runway_id":1,"side":"29"},{"id":"airfield46_2","runway_id":1,"side":"29"},{"id":"airfield46_3","runway_id":null,"side":null},{"id":"airfield46_4","runway_id":null,"side":null},{"id":"airfield46_5","runway_id":null,"side":null}],"stands":[
 {"name":"20","crossroad_index":2,"x":-18519.71875,"z":-313559.09375,"heli":true,"plane":false,"length":42,"width":34,"height":14},
 {"name":"21","crossroad_index":3,"x":-18484.078125,"z":-313542.875,"heli":true,"plane":false,"length":42,"width":34,"height":14},
 {"name":"22","crossroad_index":4,"x":-18448.640625,"z":-313526.8125,"heli":true,"plane":false,"length":42,"width":34,"height":14},
@@ -1654,7 +1654,7 @@
 {"name":"44","crossroad_index":43,"x":-18950.462055015,"z":-312715.01645556,"heli":true,"plane":true,"length":26,"width":22,"height":11},
 {"name":"45","crossroad_index":44,"x":-18914.673828125,"z":-312700.5625,"heli":true,"plane":true,"length":26,"width":22,"height":11}
 ]},
-{"id":47,"name":"Larnaca","x":-7674.737061,"z":-208843.625,"atc":{"vhf_low_hz":40600000,"vhf_high_hz":121200000,"uhf_hz":252150000,"hf_hz":4850000},"runways":[{"id":1,"name":"04-22","start":"04","end":"22"}],"beacons":[{"id":"airfield47_0","runway_id":1,"side":"22"},{"id":"airfield47_1","runway_id":null,"side":null},{"id":"airfield47_2","runway_id":1,"side":"22"},{"id":"airfield47_3","runway_id":null,"side":null}],"stands":[
+{"id":47,"name":"Larnaca","x":-7674.737061,"z":-208843.625,"atc":{"vhf_low_hz":40600000,"vhf_high_hz":121200000,"uhf_hz":252150000,"hf_hz":4850000},"runways":[{"id":1,"name":"04-22","start":"04","end":"22"}],"runway_geometry":[{"name":"4","x":-7674.7373046875,"z":-208843.625,"course":-0.84113758802414,"length":2441.2176575811,"width":60}],"beacons":[{"id":"airfield47_0","runway_id":1,"side":"22"},{"id":"airfield47_1","runway_id":null,"side":null},{"id":"airfield47_2","runway_id":1,"side":"22"},{"id":"airfield47_3","runway_id":null,"side":null}],"stands":[
 {"name":"42","crossroad_index":2,"x":-7843.2055664062,"z":-210062.46875,"heli":true,"plane":true,"length":41,"width":41.5,"height":18},
 {"name":"44","crossroad_index":3,"x":-7895.5390625,"z":-210020,"heli":true,"plane":true,"length":41,"width":41.5,"height":18},
 {"name":"45","crossroad_index":4,"x":-7938.2109375,"z":-209982.21875,"heli":true,"plane":true,"length":41,"width":41.5,"height":18},
@@ -1701,7 +1701,7 @@
 {"name":"67","crossroad_index":45,"x":-6416.0255037334,"z":-208382.6222308,"heli":true,"plane":true,"length":26,"width":22,"height":11},
 {"name":"68","crossroad_index":46,"x":-6399.0373501031,"z":-208363.41488626,"heli":true,"plane":true,"length":26,"width":22,"height":11}
 ]},
-{"id":48,"name":"Lakatamia","x":19561.164063,"z":-234985.75,"atc":{"vhf_low_hz":40650000,"vhf_high_hz":120200000,"uhf_hz":252200000,"hf_hz":4875000},"runways":[{"id":-1,"name":"17-35","start":"17","end":"35"}],"beacons":[],"stands":[
+{"id":48,"name":"Lakatamia","x":19561.164063,"z":-234985.75,"atc":{"vhf_low_hz":40650000,"vhf_high_hz":120200000,"uhf_hz":252200000,"hf_hz":4875000},"runways":[{"id":-1,"name":"17-35","start":"17","end":"35"}],"runway_geometry":[{"name":"17","x":19561.1640625,"z":-234985.75,"course":-3.0474326610565,"length":374.91471167571,"width":45}],"beacons":[],"stands":[
 {"name":"H5","crossroad_index":0,"x":19757.101018731,"z":-234856.62559328,"heli":true,"plane":false,"length":42,"width":34,"height":14},
 {"name":"H6","crossroad_index":1,"x":19774.132053436,"z":-234895.68993797,"heli":true,"plane":false,"length":30,"width":23,"height":10},
 {"name":"H7","crossroad_index":2,"x":19790.629812727,"z":-234934.90686505,"heli":true,"plane":false,"length":30,"width":23,"height":10},
@@ -1711,7 +1711,7 @@
 {"name":"H1","crossroad_index":6,"x":19730.321693852,"z":-234967.38141694,"heli":true,"plane":false,"length":30,"width":23,"height":10},
 {"name":"H3","crossroad_index":7,"x":19710.439453125,"z":-234915.296875,"heli":true,"plane":false,"length":30,"width":23,"height":10}
 ]},
-{"id":49,"name":"Ercan","x":23583.947266,"z":-217287.304688,"atc":{"vhf_low_hz":40700000,"vhf_high_hz":120200000,"uhf_hz":252250000,"hf_hz":4900000},"runways":[{"id":1,"name":"11-29","start":"11","end":"29"}],"beacons":[{"id":"airfield49_0","runway_id":1,"side":"29"},{"id":"airfield49_1","runway_id":1,"side":"29"},{"id":"airfield49_2","runway_id":null,"side":null}],"stands":[
+{"id":49,"name":"Ercan","x":23583.947266,"z":-217287.304688,"atc":{"vhf_low_hz":40700000,"vhf_high_hz":120200000,"uhf_hz":252250000,"hf_hz":4900000},"runways":[{"id":1,"name":"11-29","start":"11","end":"29"}],"runway_geometry":[{"name":"11","x":23583.947265625,"z":-217287.3125,"course":-2.0030124187469,"length":2854.4492040602,"width":65}],"beacons":[{"id":"airfield49_0","runway_id":1,"side":"29"},{"id":"airfield49_1","runway_id":1,"side":"29"},{"id":"airfield49_2","runway_id":null,"side":null}],"stands":[
 {"name":"28","crossroad_index":0,"x":23569.2109375,"z":-217957.46875,"heli":true,"plane":true,"length":41,"width":41.5,"height":18},
 {"name":"06","crossroad_index":1,"x":24437.859375,"z":-218042.25,"heli":true,"plane":true,"length":41,"width":41.5,"height":18},
 {"name":"25","crossroad_index":2,"x":23645.3984375,"z":-218121.96875,"heli":true,"plane":true,"length":41,"width":41.5,"height":18},
@@ -1742,19 +1742,19 @@
 {"name":"22","crossroad_index":29,"x":23710.54296875,"z":-218260.03125,"heli":true,"plane":true,"length":36,"width":36,"height":15},
 {"name":"26","crossroad_index":30,"x":23618.765625,"z":-218067.109375,"heli":true,"plane":true,"length":41,"width":41.5,"height":18}
 ]},
-{"id":50,"name":"Gecitkale","x":32144.729634,"z":-197767.51907,"atc":{"vhf_low_hz":40800000,"vhf_high_hz":120000000,"uhf_hz":252350000,"hf_hz":4950000},"runways":[{"id":-1,"name":"09-27","start":"09","end":"27"}],"beacons":[{"id":"airfield50_0","runway_id":null,"side":null},{"id":"airfield50_1","runway_id":null,"side":null}],"stands":[
+{"id":50,"name":"Gecitkale","x":32144.729634,"z":-197767.51907,"atc":{"vhf_low_hz":40800000,"vhf_high_hz":120000000,"uhf_hz":252350000,"hf_hz":4950000},"runways":[{"id":-1,"name":"09-27","start":"09","end":"27"}],"runway_geometry":[{"name":"9","x":32144.728515625,"z":-197767.515625,"course":-1.6351820230484,"length":2485.9565146089,"width":60}],"beacons":[{"id":"airfield50_0","runway_id":null,"side":null},{"id":"airfield50_1","runway_id":null,"side":null}],"stands":[
 {"name":"01","crossroad_index":2,"x":31788.727221935,"z":-196741.07792781,"heli":true,"plane":true,"length":41,"width":41.5,"height":18},
 {"name":"02","crossroad_index":3,"x":31782.904725402,"z":-196670.25006573,"heli":true,"plane":true,"length":60,"width":52,"height":18},
 {"name":"03","crossroad_index":4,"x":31778.895009085,"z":-196592.03361997,"heli":true,"plane":true,"length":60,"width":52,"height":18}
 ]},
-{"id":51,"name":"Pinarbashi","x":38639.882813,"z":-238774.6875,"atc":{"vhf_low_hz":40850000,"vhf_high_hz":121000000,"uhf_hz":252400000,"hf_hz":4750000},"runways":[{"id":-1,"name":"16-34","start":"16","end":"34"}],"beacons":[],"stands":[
+{"id":51,"name":"Pinarbashi","x":38639.882813,"z":-238774.6875,"atc":{"vhf_low_hz":40850000,"vhf_high_hz":121000000,"uhf_hz":252400000,"hf_hz":4750000},"runways":[{"id":-1,"name":"16-34","start":"16","end":"34"}],"runway_geometry":[{"name":"16","x":38639.8828125,"z":-238774.6875,"course":-2.9217302799225,"length":1025.4987948897,"width":20}],"beacons":[],"stands":[
 {"name":"02","crossroad_index":2,"x":39076.5546875,"z":-238808.8125,"heli":true,"plane":true,"length":21,"width":15,"height":8},
 {"name":"04","crossroad_index":3,"x":39123.921875,"z":-238819.453125,"heli":true,"plane":true,"length":21,"width":15,"height":8},
 {"name":"03","crossroad_index":4,"x":39100.58203125,"z":-238814.203125,"heli":true,"plane":true,"length":21,"width":15,"height":8},
 {"name":"01","crossroad_index":5,"x":39061.0546875,"z":-238777.578125,"heli":false,"plane":true,"length":18.449999,"width":13.049999,"height":8},
 {"name":"05","crossroad_index":6,"x":39259.328125,"z":-238818.265625,"heli":false,"plane":true,"length":18.449999,"width":13.049999,"height":8}
 ]},
-{"id":52,"name":"Naqoura","x":-209938.1875,"z":-78642.609375,"atc":{"vhf_low_hz":40900000,"vhf_high_hz":122000000,"uhf_hz":252450000,"hf_hz":3800000},"runways":[],"beacons":[],"stands":[
+{"id":52,"name":"Naqoura","x":-209938.1875,"z":-78642.609375,"atc":{"vhf_low_hz":40900000,"vhf_high_hz":122000000,"uhf_hz":252450000,"hf_hz":3800000},"runways":[],"runway_geometry":[],"beacons":[],"stands":[
 {"name":"H01","crossroad_index":0,"x":-209818.171875,"z":-78489.2578125,"heli":true,"plane":false,"length":42,"width":34,"height":14},
 {"name":"H02","crossroad_index":1,"x":-209946.015625,"z":-78453.2109375,"heli":true,"plane":false,"length":42,"width":34,"height":14},
 {"name":"H04","crossroad_index":2,"x":-209981.640625,"z":-78541.1796875,"heli":true,"plane":false,"length":42,"width":34,"height":14},
@@ -1765,7 +1765,7 @@
 {"name":"H07","crossroad_index":7,"x":-209930.640625,"z":-78770.2109375,"heli":true,"plane":false,"length":42,"width":34,"height":14},
 {"name":"H09","crossroad_index":8,"x":-209957.484375,"z":-78831.2421875,"heli":true,"plane":false,"length":42,"width":34,"height":14}
 ]},
-{"id":53,"name":"H3","x":-235405.664063,"z":352522.65625,"atc":{"vhf_low_hz":40950000,"vhf_high_hz":122000000,"uhf_hz":252500000,"hf_hz":4725000},"runways":[{"id":1,"name":"11-29","start":"11","end":"29"},{"id":2,"name":"06-24","start":"06","end":"24"}],"beacons":[],"stands":[
+{"id":53,"name":"H3","x":-235405.664063,"z":352522.65625,"atc":{"vhf_low_hz":40950000,"vhf_high_hz":122000000,"uhf_hz":252500000,"hf_hz":4725000},"runways":[{"id":1,"name":"11-29","start":"11","end":"29"},{"id":2,"name":"06-24","start":"06","end":"24"}],"runway_geometry":[{"name":"11","x":-235405.65625,"z":352522.65625,"course":-1.9476326704025,"length":2692.0147467838,"width":60},{"name":"29","x":-236904.875,"z":352721.4375,"course":-1.1260675191879,"length":2692.0147467838,"width":60}],"beacons":[],"stands":[
 {"name":"44","crossroad_index":2,"x":-236204.984375,"z":353533.625,"heli":true,"plane":true,"length":26,"width":24,"height":11},
 {"name":"45","crossroad_index":3,"x":-236060.953125,"z":353596.59375,"heli":true,"plane":true,"length":26,"width":24,"height":11},
 {"name":"43","crossroad_index":4,"x":-236117.78125,"z":353860.93830397,"heli":false,"plane":true,"length":18.449999,"width":13.049999,"height":8},
@@ -1835,7 +1835,7 @@
 {"name":"27","crossroad_index":70,"x":-235333.5625,"z":353579.5,"heli":true,"plane":true,"length":26,"width":24,"height":11},
 {"name":"28","crossroad_index":71,"x":-235360.3125,"z":353568.4375,"heli":true,"plane":true,"length":26,"width":24,"height":11}
 ]},
-{"id":54,"name":"H3 Northwest","x":-220000.35156,"z":338483.561903,"atc":{"vhf_low_hz":41000000,"vhf_high_hz":122100000,"uhf_hz":252550000,"hf_hz":4825000},"runways":[{"id":1,"name":"30-12","start":"30","end":"12"}],"beacons":[],"stands":[
+{"id":54,"name":"H3 Northwest","x":-220000.35156,"z":338483.561903,"atc":{"vhf_low_hz":41000000,"vhf_high_hz":122100000,"uhf_hz":252550000,"hf_hz":4825000},"runways":[{"id":1,"name":"30-12","start":"30","end":"12"}],"runway_geometry":[{"name":"30","x":-220000.34375,"z":338483.5625,"course":1.0184904336929,"length":2248.4281189562,"width":65}],"beacons":[],"stands":[
 {"name":"13","crossroad_index":2,"x":-220596.01725509,"z":338732.40531432,"heli":true,"plane":true,"length":41,"width":41.5,"height":18},
 {"name":"15","crossroad_index":3,"x":-220565.3125,"z":338684.21875,"heli":true,"plane":true,"length":26,"width":24,"height":11},
 {"name":"17","crossroad_index":4,"x":-220551.28599691,"z":338660.9056963,"heli":true,"plane":true,"length":26,"width":24,"height":11},
@@ -1866,7 +1866,7 @@
 {"name":"06","crossroad_index":29,"x":-220334.34375,"z":339750.84375,"heli":true,"plane":true,"length":21,"width":15,"height":8},
 {"name":"05","crossroad_index":30,"x":-220336.09375,"z":339583.21875,"heli":true,"plane":true,"length":21,"width":15,"height":8}
 ]},
-{"id":55,"name":"H3 Southwest","x":-256870.779619,"z":339238.230883,"atc":{"vhf_low_hz":41050000,"vhf_high_hz":122400000,"uhf_hz":252600000,"hf_hz":4775000},"runways":[{"id":1,"name":"30-12","start":"30","end":"12"}],"beacons":[],"stands":[
+{"id":55,"name":"H3 Southwest","x":-256870.779619,"z":339238.230883,"atc":{"vhf_low_hz":41050000,"vhf_high_hz":122400000,"uhf_hz":252600000,"hf_hz":4775000},"runways":[{"id":1,"name":"30-12","start":"30","end":"12"}],"runway_geometry":[{"name":"30","x":-256870.78125,"z":339238.21875,"course":1.0352771282196,"length":2155.8285263091,"width":50}],"beacons":[],"stands":[
 {"name":"03","crossroad_index":0,"x":-255994.578125,"z":338088.15625,"heli":false,"plane":true,"length":21,"width":15,"height":8},
 {"name":"28","crossroad_index":1,"x":-257758.9375,"z":340235.125,"heli":false,"plane":true,"length":21,"width":15,"height":8},
 {"name":"26","crossroad_index":2,"x":-257467.59375,"z":340538.65625,"heli":false,"plane":true,"length":21,"width":15,"height":8},
@@ -1899,7 +1899,7 @@
 {"name":"31","crossroad_index":31,"x":-256926.06300435,"z":339931.97137278,"heli":true,"plane":true,"length":41,"width":41.5,"height":18},
 {"name":"06","crossroad_index":32,"x":-256946.97548238,"z":339963.59633756,"heli":true,"plane":true,"length":26,"width":24,"height":11}
 ]},
-{"id":56,"name":"Zarqa","x":-333007.158135,"z":13037.710339,"atc":{"vhf_low_hz":40550000,"vhf_high_hz":119900000,"uhf_hz":252100000,"hf_hz":4825000},"runways":[{"id":1,"name":"10-28","start":"10","end":"28"}],"beacons":[],"stands":[
+{"id":56,"name":"Zarqa","x":-333007.158135,"z":13037.710339,"atc":{"vhf_low_hz":40550000,"vhf_high_hz":119900000,"uhf_hz":252100000,"hf_hz":4825000},"runways":[{"id":1,"name":"10-28","start":"10","end":"28"}],"runway_geometry":[{"name":"10","x":-333007.15625,"z":13037.709960938,"course":-1.8784700632095,"length":1808.5509201684,"width":65}],"beacons":[],"stands":[
 {"name":"10","crossroad_index":0,"x":-333271.53125,"z":13267.15234375,"heli":true,"plane":true,"length":61,"width":61,"height":20},
 {"name":"8","crossroad_index":1,"x":-333164.84375,"z":12715.59765625,"heli":false,"plane":true,"length":26,"width":24,"height":11},
 {"name":"2","crossroad_index":2,"x":-333033.0625,"z":12626.473632812,"heli":true,"plane":false,"length":42,"width":34,"height":14},
@@ -1915,7 +1915,7 @@
 {"name":"7","crossroad_index":14,"x":-333154.46875,"z":12890.138671875,"heli":false,"plane":true,"length":21,"width":15,"height":8},
 {"name":"8","crossroad_index":15,"x":-333162,"z":12913.287109375,"heli":false,"plane":true,"length":21,"width":15,"height":8}
 ]},
-{"id":57,"name":"Ruwayshid","x":-294533.859375,"z":295074.640625,"atc":{"vhf_low_hz":41100000,"vhf_high_hz":122100000,"uhf_hz":252650000,"hf_hz":4400000},"runways":[{"id":-1,"name":"27-09","start":"27","end":"09"}],"beacons":[],"stands":[
+{"id":57,"name":"Ruwayshid","x":-294533.859375,"z":295074.640625,"atc":{"vhf_low_hz":41100000,"vhf_high_hz":122100000,"uhf_hz":252650000,"hf_hz":4400000},"runways":[{"id":-1,"name":"27-09","start":"27","end":"09"}],"runway_geometry":[{"name":"27","x":-294533.875,"z":295074.625,"course":1.4717938899994,"length":2217.2640112376,"width":60}],"beacons":[],"stands":[
 {"name":"03","crossroad_index":0,"x":-294232.71875,"z":293663.8125,"heli":false,"plane":true,"length":21,"width":15,"height":8},
 {"name":"05","crossroad_index":1,"x":-294395.71875,"z":296409.0625,"heli":false,"plane":true,"length":21,"width":15,"height":8},
 {"name":"02","crossroad_index":2,"x":-294550.21875,"z":293628.875,"heli":false,"plane":true,"length":21,"width":15,"height":8},
@@ -1941,7 +1941,7 @@
 {"name":"10","crossroad_index":24,"x":-295095.1875,"z":295277.21875,"heli":true,"plane":true,"length":26,"width":24,"height":11},
 {"name":"09","crossroad_index":25,"x":-295091.03125,"z":295237.5,"heli":true,"plane":true,"length":26,"width":24,"height":11}
 ]},
-{"id":58,"name":"Sanliurfa","x":264719.125,"z":273812.4375,"atc":{"vhf_low_hz":41150000,"vhf_high_hz":118400000,"uhf_hz":252700000,"hf_hz":4150000},"runways":[{"id":-1,"name":"22-04","start":"22","end":"04"}],"beacons":[{"id":"airfield58_0","runway_id":null,"side":null},{"id":"airfield58_1","runway_id":null,"side":null},{"id":"airfield58_2","runway_id":null,"side":"04"},{"id":"airfield58_3","runway_id":null,"side":"04"}],"stands":[
+{"id":58,"name":"Sanliurfa","x":264719.125,"z":273812.4375,"atc":{"vhf_low_hz":41150000,"vhf_high_hz":118400000,"uhf_hz":252700000,"hf_hz":4150000},"runways":[{"id":-1,"name":"22-04","start":"22","end":"04"}],"runway_geometry":[{"name":"22","x":264719.125,"z":273812.4375,"course":2.4065136909485,"length":3755.3360556181,"width":60}],"beacons":[{"id":"airfield58_0","runway_id":null,"side":null},{"id":"airfield58_1","runway_id":null,"side":null},{"id":"airfield58_2","runway_id":null,"side":"04"},{"id":"airfield58_3","runway_id":null,"side":"04"}],"stands":[
 {"name":"03","crossroad_index":0,"x":264257.1139012,"z":274104.38323455,"heli":true,"plane":true,"length":40,"width":40,"height":12},
 {"name":"02","crossroad_index":1,"x":264224.7880478,"z":274075.39126774,"heli":true,"plane":true,"length":40,"width":40,"height":12},
 {"name":"01","crossroad_index":2,"x":264193.11898774,"z":274031.42177725,"heli":true,"plane":true,"length":60,"width":52,"height":18},
@@ -1954,7 +1954,7 @@
 {"name":"05","crossroad_index":9,"x":264321.19591808,"z":274163.97244661,"heli":true,"plane":true,"length":40,"width":40,"height":12},
 {"name":"08","crossroad_index":12,"x":264416.45122735,"z":274252.52918335,"heli":true,"plane":true,"length":40,"width":40,"height":12}
 ]},
-{"id":59,"name":"Kharab Ishk","x":164820.140625,"z":245880.46875,"atc":{"vhf_low_hz":41200000,"vhf_high_hz":122200000,"uhf_hz":252750000,"hf_hz":4175000},"runways":[],"beacons":[],"stands":[
+{"id":59,"name":"Kharab Ishk","x":164820.140625,"z":245880.46875,"atc":{"vhf_low_hz":41200000,"vhf_high_hz":122200000,"uhf_hz":252750000,"hf_hz":4175000},"runways":[],"runway_geometry":[],"beacons":[],"stands":[
 {"name":"05","crossroad_index":0,"x":164830.796875,"z":246057.25,"heli":true,"plane":false,"length":42,"width":34,"height":14},
 {"name":"04","crossroad_index":1,"x":164866.21875,"z":246043.609375,"heli":true,"plane":false,"length":42,"width":34,"height":14},
 {"name":"01","crossroad_index":2,"x":164928.34375,"z":246065.1875,"heli":true,"plane":false,"length":30,"width":23,"height":10},
@@ -1967,18 +1967,18 @@
 {"name":"10","crossroad_index":9,"x":164755.83561733,"z":245652.76039633,"heli":true,"plane":false,"length":42,"width":34,"height":14},
 {"name":"11","crossroad_index":10,"x":164715.10897693,"z":245651.61403031,"heli":true,"plane":false,"length":42,"width":34,"height":14}
 ]},
-{"id":60,"name":"Tal Siman","x":133191.875,"z":276361.453125,"atc":{"vhf_low_hz":41300000,"vhf_high_hz":121900000,"uhf_hz":252850000,"hf_hz":4100000},"runways":[{"id":1,"name":"10-28","start":"10","end":"28"}],"beacons":[],"stands":[
+{"id":60,"name":"Tal Siman","x":133191.875,"z":276361.453125,"atc":{"vhf_low_hz":41300000,"vhf_high_hz":121900000,"uhf_hz":252850000,"hf_hz":4100000},"runways":[{"id":1,"name":"10-28","start":"10","end":"28"}],"runway_geometry":[{"name":"10","x":133191.875,"z":276361.4375,"course":-1.7924419641495,"length":797.4772580053,"width":45}],"beacons":[],"stands":[
 {"name":"01","crossroad_index":2,"x":133192.08597208,"z":276637.3125,"heli":true,"plane":true,"length":36,"width":36,"height":15},
 {"name":"02","crossroad_index":3,"x":133185.90625,"z":276691.5,"heli":true,"plane":true,"length":21,"width":15,"height":8},
 {"name":"03","crossroad_index":4,"x":133169.171875,"z":276687.5,"heli":true,"plane":true,"length":21,"width":15,"height":8},
 {"name":"04","crossroad_index":5,"x":133152.140625,"z":276683.5625,"heli":true,"plane":true,"length":21,"width":15,"height":8}
 ]},
-{"id":61,"name":"H4 Emergency","x":-295962.15625,"z":168207.601563,"atc":{"vhf_low_hz":40000000,"vhf_high_hz":118500000,"uhf_hz":250000000,"hf_hz":4500000},"runways":[{"id":1,"name":"10-28","start":"10","end":"28"}],"beacons":[],"stands":[
+{"id":61,"name":"H4 Emergency","x":-295962.15625,"z":168207.601563,"atc":{"vhf_low_hz":40000000,"vhf_high_hz":118500000,"uhf_hz":250000000,"hf_hz":4500000},"runways":[{"id":1,"name":"10-28","start":"10","end":"28"}],"runway_geometry":[{"name":"10","x":-295962.15625,"z":168207.59375,"course":-1.5851112604141,"length":1240.0801646254,"width":60}],"beacons":[],"stands":[
 {"name":"02","crossroad_index":0,"x":-296019.34375,"z":168374.625,"heli":true,"plane":true,"length":41,"width":41.5,"height":18},
 {"name":"03","crossroad_index":1,"x":-296028.71875,"z":168956.53125,"heli":true,"plane":true,"length":41,"width":41.5,"height":18},
 {"name":"01","crossroad_index":2,"x":-296007.21875,"z":167394.53125,"heli":true,"plane":true,"length":41,"width":41.5,"height":18}
 ]},
-{"id":62,"name":"Nevatim","x":-420310.71875,"z":-97221.183594,"atc":{"vhf_low_hz":38900000,"vhf_high_hz":132400000,"uhf_hz":225000000,"hf_hz":3800000},"runways":[{"id":2,"name":"26L-08R","start":"26L","end":"08R"},{"id":3,"name":"25-07","start":"25","end":"07"},{"id":1,"name":"26R-08L","start":"26R","end":"08L"}],"beacons":[{"id":"airfield62_0","runway_id":null,"side":null},{"id":"airfield62_1","runway_id":1,"side":"08L"},{"id":"airfield62_2","runway_id":3,"side":"25"},{"id":"airfield62_3","runway_id":3,"side":"07"},{"id":"airfield62_4","runway_id":1,"side":"26R"},{"id":"airfield62_5","runway_id":null,"side":null}],"stands":[
+{"id":62,"name":"Nevatim","x":-420310.71875,"z":-97221.183594,"atc":{"vhf_low_hz":38900000,"vhf_high_hz":132400000,"uhf_hz":225000000,"hf_hz":3800000},"runways":[{"id":2,"name":"26L-08R","start":"26L","end":"08R"},{"id":3,"name":"25-07","start":"25","end":"07"},{"id":1,"name":"26R-08L","start":"26R","end":"08L"}],"runway_geometry":[{"name":"26","x":-420310.71875,"z":-97221.1796875,"course":1.7658964395523,"length":3280.9411787802,"width":60},{"name":"8","x":-422326.1875,"z":-96315.578125,"course":1.7644449472427,"length":3280.9411787802,"width":60},{"name":"25","x":-420039.78125,"z":-97648.6171875,"course":1.7655979394913,"length":3722.2383522734,"width":60}],"beacons":[{"id":"airfield62_0","runway_id":null,"side":null},{"id":"airfield62_1","runway_id":1,"side":"08L"},{"id":"airfield62_2","runway_id":3,"side":"25"},{"id":"airfield62_3","runway_id":3,"side":"07"},{"id":"airfield62_4","runway_id":1,"side":"26R"},{"id":"airfield62_5","runway_id":null,"side":null}],"stands":[
 {"name":"13","crossroad_index":0,"x":-422587.0625,"z":-95287.7578125,"heli":true,"plane":true,"length":41,"width":41.5,"height":18},
 {"name":"1","crossroad_index":1,"x":-422821.09375,"z":-96159.1015625,"heli":false,"plane":true,"length":40,"width":40,"height":12},
 {"name":"113","crossroad_index":2,"x":-421052.0625,"z":-96675.140625,"heli":false,"plane":true,"length":21,"width":15,"height":8},
@@ -2130,11 +2130,11 @@
 {"name":"36","crossroad_index":154,"x":-421158.00882735,"z":-94516.489264799,"heli":true,"plane":true,"length":18.5,"width":12.5,"height":5.5},
 {"name":"137","crossroad_index":155,"x":-420840.875,"z":-98515.8515625,"heli":true,"plane":true,"length":20,"width":18,"height":8}
 ]},
-{"id":63,"name":"At Tanf","x":-172365.28125,"z":247031.90625,"atc":{"vhf_low_hz":41350000,"vhf_high_hz":121100000,"uhf_hz":252900000,"hf_hz":4875000},"runways":[],"beacons":[],"stands":[
+{"id":63,"name":"At Tanf","x":-172365.28125,"z":247031.90625,"atc":{"vhf_low_hz":41350000,"vhf_high_hz":121100000,"uhf_hz":252900000,"hf_hz":4875000},"runways":[],"runway_geometry":[],"beacons":[],"stands":[
 {"name":"02","crossroad_index":0,"x":-172390.890625,"z":247005.34375,"heli":true,"plane":false,"length":42,"width":34,"height":14},
 {"name":"01","crossroad_index":1,"x":-172339.65625,"z":247058.453125,"heli":true,"plane":false,"length":42,"width":34,"height":14}
 ]},
-{"id":64,"name":"Prince Hassan","x":-320113.40625,"z":108294.582031,"atc":{"vhf_low_hz":41400000,"vhf_high_hz":122600000,"uhf_hz":252950000,"hf_hz":4300000},"runways":[{"id":-1,"name":"13-31","start":"13","end":"31"}],"beacons":[{"id":"airfield64_0","runway_id":null,"side":"31"},{"id":"airfield64_1","runway_id":null,"side":null},{"id":"airfield64_2","runway_id":null,"side":"31"}],"stands":[
+{"id":64,"name":"Prince Hassan","x":-320113.40625,"z":108294.582031,"atc":{"vhf_low_hz":41400000,"vhf_high_hz":122600000,"uhf_hz":252950000,"hf_hz":4300000},"runways":[{"id":-1,"name":"13-31","start":"13","end":"31"}],"runway_geometry":[{"name":"13","x":-320113.40625,"z":108294.578125,"course":-2.3005228042603,"length":2838.9407494124,"width":60}],"beacons":[{"id":"airfield64_0","runway_id":null,"side":"31"},{"id":"airfield64_1","runway_id":null,"side":null},{"id":"airfield64_2","runway_id":null,"side":"31"}],"stands":[
 {"name":"47","crossroad_index":0,"x":-319908.3125,"z":108459.1875,"heli":true,"plane":true,"length":15.25,"width":10.25,"height":8},
 {"name":"24","crossroad_index":1,"x":-320730.64496491,"z":109516.51983456,"heli":true,"plane":true,"length":18.5,"width":12.5,"height":5.5},
 {"name":"01","crossroad_index":2,"x":-321251.65625,"z":109399.09375,"heli":true,"plane":true,"length":21,"width":15,"height":8},
@@ -2211,7 +2211,7 @@
 {"name":"55","crossroad_index":75,"x":-319713.5625,"z":108318.3828125,"heli":false,"plane":true,"length":42,"width":34,"height":14},
 {"name":"69","crossroad_index":76,"x":-318983.3125,"z":107260.9375,"heli":true,"plane":true,"length":15.25,"width":10.25,"height":8}
 ]},
-{"id":65,"name":"King Abdullah II","x":-335450.1875,"z":20534.525391,"atc":{"vhf_low_hz":41450000,"vhf_high_hz":118400000,"uhf_hz":253000000,"hf_hz":3900000},"runways":[{"id":-1,"name":"31-13","start":"31","end":"13"}],"beacons":[{"id":"airfield65_0","runway_id":1,"side":"31"},{"id":"airfield65_1","runway_id":1,"side":"31"}],"stands":[
+{"id":65,"name":"King Abdullah II","x":-335450.1875,"z":20534.525391,"atc":{"vhf_low_hz":41450000,"vhf_high_hz":118400000,"uhf_hz":253000000,"hf_hz":3900000},"runways":[{"id":-1,"name":"31-13","start":"31","end":"13"}],"runway_geometry":[{"name":"31","x":-335450.1875,"z":20534.525390625,"course":0.84224569797516,"length":2146.9853922703,"width":45}],"beacons":[{"id":"airfield65_0","runway_id":1,"side":"31"},{"id":"airfield65_1","runway_id":1,"side":"31"}],"stands":[
 {"name":"56","crossroad_index":0,"x":-336101.03125,"z":20353.390625,"heli":true,"plane":false,"length":30,"width":23,"height":10},
 {"name":"106","crossroad_index":1,"x":-336341.0625,"z":20706.451171875,"heli":true,"plane":false,"length":18,"width":15,"height":8},
 {"name":"89","crossroad_index":2,"x":-336253.09375,"z":20604.505859375,"heli":true,"plane":false,"length":30,"width":23,"height":10},
@@ -2330,7 +2330,7 @@
 {"name":"37","crossroad_index":117,"x":-335615.57939208,"z":20254.35900718,"heli":true,"plane":false,"length":30,"width":23,"height":10},
 {"name":"112","crossroad_index":118,"x":-336541.28125,"z":20640.794921875,"heli":false,"plane":true,"length":26,"width":24,"height":11}
 ]},
-{"id":66,"name":"Herzliya","x":-311947.078125,"z":-109710.855469,"atc":{"vhf_low_hz":41500000,"vhf_high_hz":122200000,"uhf_hz":253050000,"hf_hz":4600000},"runways":[{"id":-1,"name":"28-10","start":"28","end":"10"}],"beacons":[],"stands":[
+{"id":66,"name":"Herzliya","x":-311947.078125,"z":-109710.855469,"atc":{"vhf_low_hz":41500000,"vhf_high_hz":122200000,"uhf_hz":253050000,"hf_hz":4600000},"runways":[{"id":-1,"name":"28-10","start":"28","end":"10"}],"runway_geometry":[{"name":"28","x":-311947.0625,"z":-109710.859375,"course":1.2064303159714,"length":1253.923266468,"width":30}],"beacons":[],"stands":[
 {"name":"36","crossroad_index":0,"x":-311989.53125,"z":-109793.7890625,"heli":true,"plane":true,"length":21,"width":15,"height":8},
 {"name":"01","crossroad_index":1,"x":-311594.09375,"z":-110581.8125,"heli":true,"plane":false,"length":30,"width":23,"height":10},
 {"name":"34","crossroad_index":2,"x":-311975.46875,"z":-109838.21875,"heli":true,"plane":true,"length":21,"width":15,"height":8},
@@ -2381,7 +2381,7 @@
 {"name":"16","crossroad_index":49,"x":-311859.96875,"z":-110496.671875,"heli":true,"plane":true,"length":21,"width":15,"height":8},
 {"name":"23","crossroad_index":50,"x":-311815.09375,"z":-110242.0078125,"heli":true,"plane":true,"length":21,"width":15,"height":8}
 ]},
-{"id":67,"name":"Marka","x":-338495.234375,"z":-1486.426577,"atc":{"vhf_low_hz":41550000,"vhf_high_hz":118100000,"uhf_hz":253100000,"hf_hz":3950000},"runways":[{"id":-1,"name":"24-06","start":"24","end":"06"}],"beacons":[{"id":"airfield67_0","runway_id":1,"side":"24"},{"id":"airfield67_1","runway_id":1,"side":"24"}],"stands":[
+{"id":67,"name":"Marka","x":-338495.234375,"z":-1486.426577,"atc":{"vhf_low_hz":41550000,"vhf_high_hz":118100000,"uhf_hz":253100000,"hf_hz":3950000},"runways":[{"id":-1,"name":"24-06","start":"24","end":"06"}],"runway_geometry":[{"name":"24","x":-338495.25,"z":-1486.4265136719,"course":1.9930849075317,"length":3176.7250427275,"width":65}],"beacons":[{"id":"airfield67_0","runway_id":1,"side":"24"},{"id":"airfield67_1","runway_id":1,"side":"24"}],"stands":[
 {"name":"67","crossroad_index":0,"x":-338420.84375,"z":-1904.3911132812,"heli":true,"plane":true,"length":15.25,"width":10.25,"height":8},
 {"name":"53","crossroad_index":1,"x":-338417.09375,"z":-2113.7124023438,"heli":true,"plane":true,"length":26,"width":22,"height":11},
 {"name":"45","crossroad_index":2,"x":-338256.78125,"z":-2208.7158203125,"heli":true,"plane":true,"length":41,"width":41.5,"height":18},
@@ -2461,7 +2461,7 @@
 {"name":"23","crossroad_index":76,"x":-338788.40625,"z":-2679.0661621094,"heli":true,"plane":false,"length":30,"width":23,"height":10},
 {"name":"21","crossroad_index":77,"x":-338810,"z":-2727.9050292969,"heli":true,"plane":false,"length":30,"width":23,"height":10}
 ]},
-{"id":68,"name":"Muwaffaq Salti","x":-357496.34375,"z":72548.183594,"atc":{"vhf_low_hz":41600000,"vhf_high_hz":120500000,"uhf_hz":253150000,"hf_hz":4450000},"runways":[{"id":2,"name":"26-08","start":"26","end":"08"},{"id":1,"name":"31-13","start":"31","end":"13"}],"beacons":[{"id":"airfield68_0","runway_id":1,"side":"31"},{"id":"airfield68_1","runway_id":2,"side":"26"},{"id":"airfield68_2","runway_id":1,"side":"31"},{"id":"airfield68_3","runway_id":2,"side":"26"}],"stands":[
+{"id":68,"name":"Muwaffaq Salti","x":-357496.34375,"z":72548.183594,"atc":{"vhf_low_hz":41600000,"vhf_high_hz":120500000,"uhf_hz":253150000,"hf_hz":4450000},"runways":[{"id":2,"name":"26-08","start":"26","end":"08"},{"id":1,"name":"31-13","start":"31","end":"13"}],"runway_geometry":[{"name":"26","x":-357496.34375,"z":72548.1875,"course":1.7251306772232,"length":2315.8621208643,"width":60},{"name":"8","x":-355773.5,"z":73070.375,"course":0.83521050214767,"length":2315.8621208643,"width":60}],"beacons":[{"id":"airfield68_0","runway_id":1,"side":"31"},{"id":"airfield68_1","runway_id":2,"side":"26"},{"id":"airfield68_2","runway_id":1,"side":"31"},{"id":"airfield68_3","runway_id":2,"side":"26"}],"stands":[
 {"name":"93","crossroad_index":0,"x":-356000.3125,"z":74456.1796875,"heli":true,"plane":true,"length":20,"width":14,"height":6},
 {"name":"72","crossroad_index":1,"x":-356006.59375,"z":73982.1171875,"heli":true,"plane":true,"length":20,"width":14,"height":6},
 {"name":"107","crossroad_index":2,"x":-356597.1875,"z":74240.4609375,"heli":true,"plane":true,"length":21,"width":15,"height":8},
@@ -2593,31 +2593,31 @@
 {"name":"105","crossroad_index":132,"x":-356444.96875,"z":74616.0625,"heli":true,"plane":true,"length":20,"width":14,"height":6},
 {"name":"106","crossroad_index":133,"x":-356483.84375,"z":74579.765625,"heli":true,"plane":true,"length":20,"width":14,"height":6}
 ]},
-{"id":69,"name":"HC01","x":-1909.417969,"z":-210324.59375,"atc":null,"runways":[],"beacons":[],"stands":[
+{"id":69,"name":"HC01","x":-1909.417969,"z":-210324.59375,"atc":null,"runways":[],"runway_geometry":[],"beacons":[],"stands":[
 {"name":"01","crossroad_index":0,"x":-1907.6511230469,"z":-210375.984375,"heli":true,"plane":false,"length":42,"width":34,"height":14},
 {"name":"02","crossroad_index":1,"x":-1909.1923828125,"z":-210324.578125,"heli":true,"plane":false,"length":42,"width":34,"height":14},
 {"name":"03","crossroad_index":2,"x":-1911.1475830078,"z":-210273.265625,"heli":true,"plane":false,"length":42,"width":34,"height":14}
 ]},
-{"id":70,"name":"HC02","x":-11651.873047,"z":-222381.390625,"atc":null,"runways":[],"beacons":[],"stands":[
+{"id":70,"name":"HC02","x":-11651.873047,"z":-222381.390625,"atc":null,"runways":[],"runway_geometry":[],"beacons":[],"stands":[
 {"name":"02","crossroad_index":0,"x":-11651.609375,"z":-222381.703125,"heli":true,"plane":false,"length":42,"width":34,"height":14},
 {"name":"03","crossroad_index":1,"x":-11649.276367188,"z":-222342.40625,"heli":true,"plane":false,"length":42,"width":34,"height":14},
 {"name":"01","crossroad_index":2,"x":-11654.470703125,"z":-222420.375,"heli":true,"plane":false,"length":42,"width":34,"height":14}
 ]},
-{"id":71,"name":"HC03","x":42759.042969,"z":-236540.65625,"atc":null,"runways":[],"beacons":[],"stands":[
+{"id":71,"name":"HC03","x":42759.042969,"z":-236540.65625,"atc":null,"runways":[],"runway_geometry":[],"beacons":[],"stands":[
 {"name":"01","crossroad_index":0,"x":42759.04296875,"z":-236540.65625,"heli":true,"plane":false,"length":42,"width":34,"height":14}
 ]},
-{"id":72,"name":"HC04","x":36725.941406,"z":-218077.875,"atc":null,"runways":[],"beacons":[],"stands":[
+{"id":72,"name":"HC04","x":36725.941406,"z":-218077.875,"atc":null,"runways":[],"runway_geometry":[],"beacons":[],"stands":[
 {"name":"01","crossroad_index":0,"x":36736.1953125,"z":-218096.421875,"heli":true,"plane":false,"length":42,"width":34,"height":14},
 {"name":"02","crossroad_index":1,"x":36715.6875,"z":-218059.34375,"heli":true,"plane":false,"length":42,"width":34,"height":14}
 ]},
-{"id":73,"name":"HC05","x":15571.533203,"z":-183557.703125,"atc":null,"runways":[],"beacons":[],"stands":[
+{"id":73,"name":"HC05","x":15571.533203,"z":-183557.703125,"atc":null,"runways":[],"runway_geometry":[],"beacons":[],"stands":[
 {"name":"01","crossroad_index":0,"x":15586.24609375,"z":-183568.9375,"heli":true,"plane":false,"length":42,"width":34,"height":14},
 {"name":"02","crossroad_index":1,"x":15556.821289062,"z":-183546.46875,"heli":true,"plane":false,"length":42,"width":34,"height":14}
 ]},
-{"id":74,"name":"HC06","x":14422.808594,"z":-182572.46875,"atc":null,"runways":[],"beacons":[],"stands":[
+{"id":74,"name":"HC06","x":14422.808594,"z":-182572.46875,"atc":null,"runways":[],"runway_geometry":[],"beacons":[],"stands":[
 {"name":"01","crossroad_index":0,"x":14422.80859375,"z":-182572.46875,"heli":true,"plane":false,"length":42,"width":34,"height":14}
 ]},
-{"id":75,"name":"Kahramanmaras","x":276714.765625,"z":101896.460938,"atc":{"vhf_low_hz":38400000,"vhf_high_hz":118750000,"uhf_hz":225000000,"hf_hz":3750000},"runways":[{"id":1,"name":"25-07","start":"25","end":"07"}],"beacons":[],"stands":[
+{"id":75,"name":"Kahramanmaras","x":276714.765625,"z":101896.460938,"atc":{"vhf_low_hz":38400000,"vhf_high_hz":118750000,"uhf_hz":225000000,"hf_hz":3750000},"runways":[{"id":1,"name":"25-07","start":"25","end":"07"}],"runway_geometry":[{"name":"25","x":276714.78125,"z":101896.4609375,"course":1.8128402233124,"length":1808.2130490232,"width":45}],"beacons":[],"stands":[
 {"name":"01","crossroad_index":1,"x":276548.5625,"z":102384.9453125,"heli":true,"plane":true,"length":26,"width":24,"height":11},
 {"name":"03","crossroad_index":2,"x":276567.03125,"z":102464.3515625,"heli":true,"plane":true,"length":26,"width":24,"height":11},
 {"name":"06","crossroad_index":3,"x":276843.03125,"z":103099.6328125,"heli":true,"plane":false,"length":30,"width":23,"height":10},
@@ -2626,7 +2626,7 @@
 {"name":"02","crossroad_index":7,"x":276557.875,"z":102424.40625,"heli":true,"plane":true,"length":26,"width":24,"height":11},
 {"name":"08","crossroad_index":8,"x":276867.5,"z":103154.8125,"heli":true,"plane":false,"length":30,"width":23,"height":10}
 ]},
-{"id":76,"name":"HI08","x":-227518.71875,"z":-39695.945313,"atc":null,"runways":[],"beacons":[],"stands":[
+{"id":76,"name":"HI08","x":-227518.71875,"z":-39695.945313,"atc":null,"runways":[],"runway_geometry":[],"beacons":[],"stands":[
 {"name":"05","crossroad_index":0,"x":-227537.6875,"z":-39542.29296875,"heli":true,"plane":false,"length":42,"width":34,"height":14},
 {"name":"04","crossroad_index":1,"x":-227499.875,"z":-39620.703125,"heli":true,"plane":false,"length":42,"width":34,"height":14},
 {"name":"07","crossroad_index":2,"x":-227537.21875,"z":-39738.67578125,"heli":true,"plane":false,"length":42,"width":34,"height":14},
@@ -2635,22 +2635,22 @@
 {"name":"02","crossroad_index":5,"x":-227476.078125,"z":-39806.13671875,"heli":true,"plane":false,"length":42,"width":34,"height":14},
 {"name":"03","crossroad_index":6,"x":-227459.28125,"z":-39697.78125,"heli":true,"plane":false,"length":42,"width":34,"height":14}
 ]},
-{"id":77,"name":"HI09","x":-225166.0625,"z":-42928.195313,"atc":null,"runways":[],"beacons":[],"stands":[
+{"id":77,"name":"HI09","x":-225166.0625,"z":-42928.195313,"atc":null,"runways":[],"runway_geometry":[],"beacons":[],"stands":[
 {"name":"03","crossroad_index":0,"x":-225271.0625,"z":-42889.04296875,"heli":true,"plane":false,"length":42,"width":34,"height":14},
 {"name":"02","crossroad_index":1,"x":-225128.390625,"z":-42942.56640625,"heli":true,"plane":false,"length":42,"width":34,"height":14},
 {"name":"01","crossroad_index":2,"x":-225059.8125,"z":-42968.06640625,"heli":true,"plane":false,"length":42,"width":34,"height":14}
 ]},
-{"id":79,"name":"HI01","x":-236859.625,"z":-24173.347656,"atc":null,"runways":[],"beacons":[],"stands":[
+{"id":79,"name":"HI01","x":-236859.625,"z":-24173.347656,"atc":null,"runways":[],"runway_geometry":[],"beacons":[],"stands":[
 {"name":"01","crossroad_index":0,"x":-236859.765625,"z":-24195.58203125,"heli":true,"plane":false,"length":42,"width":34,"height":14},
 {"name":"02","crossroad_index":1,"x":-236859.484375,"z":-24151.11328125,"heli":true,"plane":false,"length":42,"width":34,"height":14}
 ]},
-{"id":80,"name":"HI02","x":-230260.71875,"z":-38038.21875,"atc":null,"runways":[],"beacons":[],"stands":[
+{"id":80,"name":"HI02","x":-230260.71875,"z":-38038.21875,"atc":null,"runways":[],"runway_geometry":[],"beacons":[],"stands":[
 {"name":"01","crossroad_index":0,"x":-230227.828125,"z":-38224.078125,"heli":true,"plane":false,"length":42,"width":34,"height":14},
 {"name":"02","crossroad_index":1,"x":-230246.234375,"z":-38131.32421875,"heli":true,"plane":false,"length":42,"width":34,"height":14},
 {"name":"03","crossroad_index":2,"x":-230275.8125,"z":-37945.20703125,"heli":true,"plane":false,"length":42,"width":34,"height":14},
 {"name":"04","crossroad_index":3,"x":-230293.625,"z":-37852.33203125,"heli":true,"plane":false,"length":42,"width":34,"height":14}
 ]},
-{"id":81,"name":"Hatzerim","x":-415657.87613,"z":-130890.758171,"atc":{"vhf_low_hz":41950000,"vhf_high_hz":128200000,"uhf_hz":259000000,"hf_hz":4975000},"runways":[{"id":1,"name":"10L-28R","start":"10L","end":"28R"},{"id":1,"name":"10R-28L","start":"10R","end":"28L"}],"beacons":[{"id":"airfield81_0","runway_id":null,"side":null}],"stands":[
+{"id":81,"name":"Hatzerim","x":-415657.87613,"z":-130890.758171,"atc":{"vhf_low_hz":41950000,"vhf_high_hz":128200000,"uhf_hz":259000000,"hf_hz":4975000},"runways":[{"id":1,"name":"10L-28R","start":"10L","end":"28R"},{"id":1,"name":"10R-28L","start":"10R","end":"28L"}],"runway_geometry":[{"name":"10","x":-415657.875,"z":-130890.7578125,"course":-1.872808098793,"length":2109.8676557875,"width":65},{"name":"28","x":-416851.46875,"z":-130125.4453125,"course":-1.8729158639908,"length":2109.8676557875,"width":65}],"beacons":[{"id":"airfield81_0","runway_id":null,"side":null}],"stands":[
 {"name":"95","crossroad_index":0,"x":-415335.4375,"z":-130512.0234375,"heli":true,"plane":true,"length":26,"width":24,"height":11},
 {"name":"117","crossroad_index":1,"x":-415703.5584461,"z":-129951.01945464,"heli":true,"plane":true,"length":15.25,"width":10.25,"height":8},
 {"name":"54","crossroad_index":2,"x":-415169.05438601,"z":-131272.44115501,"heli":true,"plane":true,"length":15.25,"width":10.25,"height":8},
@@ -2843,33 +2843,33 @@
 {"name":"185","crossroad_index":193,"x":-417012.15310145,"z":-128849.73332394,"heli":true,"plane":true,"length":18.5,"width":12.5,"height":5.5},
 {"name":"51","crossroad_index":194,"x":-415212.0625,"z":-131285.984375,"heli":true,"plane":true,"length":15.25,"width":10.25,"height":8}
 ]},
-{"id":82,"name":"HI03","x":-244391.609375,"z":-54174.597656,"atc":null,"runways":[],"beacons":[],"stands":[
+{"id":82,"name":"HI03","x":-244391.609375,"z":-54174.597656,"atc":null,"runways":[],"runway_geometry":[],"beacons":[],"stands":[
 {"name":"03","crossroad_index":0,"x":-244392.59375,"z":-54156.80078125,"heli":true,"plane":false,"length":42,"width":34,"height":14},
 {"name":"02","crossroad_index":1,"x":-244390.9375,"z":-54193.578125,"heli":true,"plane":false,"length":42,"width":34,"height":14},
 {"name":"01","crossroad_index":2,"x":-244389.109375,"z":-54231.0234375,"heli":true,"plane":false,"length":42,"width":34,"height":14},
 {"name":"04","crossroad_index":3,"x":-244394.109375,"z":-54118.171875,"heli":true,"plane":false,"length":42,"width":34,"height":14}
 ]},
-{"id":83,"name":"HI05","x":-244187.40625,"z":-51945.539063,"atc":null,"runways":[],"beacons":[],"stands":[
+{"id":83,"name":"HI05","x":-244187.40625,"z":-51945.539063,"atc":null,"runways":[],"runway_geometry":[],"beacons":[],"stands":[
 {"name":"01","crossroad_index":0,"x":-244187.40625,"z":-51945.5390625,"heli":true,"plane":false,"length":42,"width":34,"height":14}
 ]},
-{"id":84,"name":"HI06","x":-265064.4375,"z":-95176.210938,"atc":null,"runways":[],"beacons":[],"stands":[
+{"id":84,"name":"HI06","x":-265064.4375,"z":-95176.210938,"atc":null,"runways":[],"runway_geometry":[],"beacons":[],"stands":[
 {"name":"01","crossroad_index":0,"x":-265064.4375,"z":-95176.2109375,"heli":true,"plane":false,"length":42,"width":34,"height":14}
 ]},
-{"id":85,"name":"HI07","x":-242563.15625,"z":-50868.386719,"atc":null,"runways":[],"beacons":[],"stands":[
+{"id":85,"name":"HI07","x":-242563.15625,"z":-50868.386719,"atc":null,"runways":[],"runway_geometry":[],"beacons":[],"stands":[
 {"name":"01","crossroad_index":0,"x":-242510.75,"z":-50873.1640625,"heli":true,"plane":false,"length":42,"width":34,"height":14},
 {"name":"02","crossroad_index":1,"x":-242615.5625,"z":-50863.609375,"heli":true,"plane":false,"length":42,"width":34,"height":14}
 ]},
-{"id":86,"name":"HI11","x":-223660.78125,"z":-45746.117188,"atc":null,"runways":[],"beacons":[],"stands":[
+{"id":86,"name":"HI11","x":-223660.78125,"z":-45746.117188,"atc":null,"runways":[],"runway_geometry":[],"beacons":[],"stands":[
 {"name":"01","crossroad_index":0,"x":-223641.25,"z":-45782.57421875,"heli":true,"plane":false,"length":42,"width":34,"height":14},
 {"name":"02","crossroad_index":1,"x":-223680.609375,"z":-45709.51953125,"heli":true,"plane":false,"length":42,"width":34,"height":14}
 ]},
-{"id":87,"name":"HI12","x":-221855.96875,"z":-25060.3125,"atc":null,"runways":[],"beacons":[],"stands":[
+{"id":87,"name":"HI12","x":-221855.96875,"z":-25060.3125,"atc":null,"runways":[],"runway_geometry":[],"beacons":[],"stands":[
 {"name":"01","crossroad_index":0,"x":-221830.890625,"z":-25093.271484375,"heli":true,"plane":false,"length":42,"width":34,"height":14},
 {"name":"03","crossroad_index":1,"x":-221883.734375,"z":-25092.14453125,"heli":true,"plane":false,"length":42,"width":34,"height":14},
 {"name":"02","crossroad_index":2,"x":-221828.34375,"z":-25029.392578125,"heli":true,"plane":false,"length":42,"width":34,"height":14},
 {"name":"04","crossroad_index":3,"x":-221880.875,"z":-25027.453125,"heli":true,"plane":false,"length":42,"width":34,"height":14}
 ]},
-{"id":88,"name":"Kedem","x":-413182.5625,"z":-132437.320313,"atc":{"vhf_low_hz":41900000,"vhf_high_hz":119000000,"uhf_hz":256000000,"hf_hz":3750000},"runways":[{"id":1,"name":"10-28","start":"10","end":"28"}],"beacons":[],"stands":[
+{"id":88,"name":"Kedem","x":-413182.5625,"z":-132437.320313,"atc":{"vhf_low_hz":41900000,"vhf_high_hz":119000000,"uhf_hz":256000000,"hf_hz":3750000},"runways":[{"id":1,"name":"10-28","start":"10","end":"28"}],"runway_geometry":[{"name":"10","x":-413182.5625,"z":-132437.3125,"course":-1.861461520195,"length":1457.8128597156,"width":65}],"beacons":[],"stands":[
 {"name":"05","crossroad_index":0,"x":-413597.375,"z":-131785.421875,"heli":true,"plane":true,"length":21,"width":15,"height":8},
 {"name":"39","crossroad_index":1,"x":-413013.125,"z":-131898.921875,"heli":true,"plane":false,"length":20,"width":17,"height":8},
 {"name":"54","crossroad_index":2,"x":-413035.21875,"z":-131277.671875,"heli":true,"plane":false,"length":42,"width":34,"height":14},
@@ -2953,11 +2953,11 @@
 {"name":"46","crossroad_index":82,"x":-413058.15625,"z":-131750.265625,"heli":true,"plane":false,"length":20,"width":17,"height":8},
 {"name":"79","crossroad_index":83,"x":-413151.03125,"z":-131204.484375,"heli":true,"plane":false,"length":20,"width":17,"height":8}
 ]},
-{"id":89,"name":"HS02","x":34650.914063,"z":16892.472656,"atc":null,"runways":[],"beacons":[],"stands":[
+{"id":89,"name":"HS02","x":34650.914063,"z":16892.472656,"atc":null,"runways":[],"runway_geometry":[],"beacons":[],"stands":[
 {"name":"01","crossroad_index":0,"x":34647.21875,"z":16871.43359375,"heli":true,"plane":false,"length":42,"width":34,"height":14},
 {"name":"02","crossroad_index":1,"x":34654.609375,"z":16913.509765625,"heli":true,"plane":false,"length":42,"width":34,"height":14}
 ]},
-{"id":90,"name":"Chukurova","x":210326.890625,"z":-67503.113281,"atc":{"vhf_low_hz":38400000,"vhf_high_hz":120800000,"uhf_hz":245000000,"hf_hz":4250000},"runways":[{"id":1,"name":"21R-03L","start":"21R","end":"03L"},{"id":2,"name":"21L-03R","start":"21L","end":"03R"}],"beacons":[{"id":"airfield90_0","runway_id":1,"side":"03"},{"id":"airfield90_1","runway_id":2,"side":"21L"},{"id":"airfield90_2","runway_id":2,"side":"03R"},{"id":"airfield90_3","runway_id":null,"side":null},{"id":"airfield90_4","runway_id":null,"side":null},{"id":"airfield90_5","runway_id":2,"side":"21"}],"stands":[
+{"id":90,"name":"Chukurova","x":210326.890625,"z":-67503.113281,"atc":{"vhf_low_hz":38400000,"vhf_high_hz":120800000,"uhf_hz":245000000,"hf_hz":4250000},"runways":[{"id":1,"name":"21R-03L","start":"21R","end":"03L"},{"id":2,"name":"21L-03R","start":"21L","end":"03R"}],"runway_geometry":[{"name":"21","x":210326.890625,"z":-67503.1171875,"course":2.5523393154144,"length":3418.2859563902,"width":60},{"name":"3","x":210207.515625,"z":-67327.5,"course":2.5515477657318,"length":3418.2859563902,"width":60}],"beacons":[{"id":"airfield90_0","runway_id":1,"side":"03"},{"id":"airfield90_1","runway_id":2,"side":"21L"},{"id":"airfield90_2","runway_id":2,"side":"03R"},{"id":"airfield90_3","runway_id":null,"side":null},{"id":"airfield90_4","runway_id":null,"side":null},{"id":"airfield90_5","runway_id":2,"side":"21"}],"stands":[
 {"name":"34","crossroad_index":0,"x":210536.5,"z":-67727.3125,"heli":true,"plane":true,"length":36,"width":36,"height":15},
 {"name":"28","crossroad_index":1,"x":211867.46875,"z":-66964.5390625,"heli":true,"plane":true,"length":26,"width":24,"height":11},
 {"name":"13","crossroad_index":2,"x":211266.0625,"z":-67421,"heli":true,"plane":true,"length":36,"width":36,"height":15},
@@ -3019,7 +3019,7 @@
 {"name":"29","crossroad_index":61,"x":211889.84375,"z":-66948.53125,"heli":true,"plane":true,"length":26,"width":24,"height":11},
 {"name":"07","crossroad_index":63,"x":210942.125,"z":-67640.3125,"heli":true,"plane":true,"length":41,"width":41.5,"height":18}
 ]},
-{"id":91,"name":"Teyman","x":-410555.633056,"z":-124473.588689,"atc":{"vhf_low_hz":42000000,"vhf_high_hz":123500000,"uhf_hz":255000000,"hf_hz":3850000},"runways":[{"id":1,"name":"32-14","start":"32","end":"14"}],"beacons":[{"id":"airfield91_0","runway_id":null,"side":null}],"stands":[
+{"id":91,"name":"Teyman","x":-410555.633056,"z":-124473.588689,"atc":{"vhf_low_hz":42000000,"vhf_high_hz":123500000,"uhf_hz":255000000,"hf_hz":3850000},"runways":[{"id":1,"name":"32-14","start":"32","end":"14"}],"runway_geometry":[{"name":"32","x":-410555.625,"z":-124473.5859375,"course":0.71164381504059,"length":954.6186647189,"width":30}],"beacons":[{"id":"airfield91_0","runway_id":null,"side":null}],"stands":[
 {"name":"01","crossroad_index":0,"x":-410367.84375,"z":-124521.40625,"heli":true,"plane":true,"length":21,"width":15,"height":8},
 {"name":"11","crossroad_index":1,"x":-410748.1875,"z":-124220.703125,"heli":true,"plane":true,"length":21,"width":15,"height":8},
 {"name":"09","crossroad_index":2,"x":-410621.91021917,"z":-124321.64110214,"heli":true,"plane":true,"length":21,"width":15,"height":8},
@@ -3038,44 +3038,44 @@
 {"name":"07","crossroad_index":17,"x":-410585.3869075,"z":-124355.16543414,"heli":true,"plane":true,"length":21,"width":15,"height":8},
 {"name":"06","crossroad_index":18,"x":-410518.59375,"z":-124379.6015625,"heli":true,"plane":true,"length":21,"width":15,"height":8}
 ]},
-{"id":92,"name":"HS05","x":81444.421875,"z":167560.6875,"atc":null,"runways":[],"beacons":[],"stands":[
+{"id":92,"name":"HS05","x":81444.421875,"z":167560.6875,"atc":null,"runways":[],"runway_geometry":[],"beacons":[],"stands":[
 {"name":"02","crossroad_index":0,"x":81443.2578125,"z":167533.828125,"heli":true,"plane":false,"length":42,"width":34,"height":14},
 {"name":"01","crossroad_index":1,"x":81440.7734375,"z":167475.796875,"heli":true,"plane":false,"length":42,"width":34,"height":14},
 {"name":"03","crossroad_index":2,"x":81445.6796875,"z":167590.171875,"heli":true,"plane":false,"length":42,"width":34,"height":14},
 {"name":"04","crossroad_index":3,"x":81448.0703125,"z":167645.59375,"heli":true,"plane":false,"length":42,"width":34,"height":14}
 ]},
-{"id":93,"name":"HS06","x":-193853.15625,"z":11337.087891,"atc":null,"runways":[],"beacons":[],"stands":[
+{"id":93,"name":"HS06","x":-193853.15625,"z":11337.087891,"atc":null,"runways":[],"runway_geometry":[],"beacons":[],"stands":[
 {"name":"02","crossroad_index":0,"x":-193852.5625,"z":11337.865234375,"heli":true,"plane":false,"length":42,"width":34,"height":14},
 {"name":"01","crossroad_index":1,"x":-193903.0625,"z":11304.533203125,"heli":true,"plane":false,"length":42,"width":34,"height":14},
 {"name":"03","crossroad_index":2,"x":-193803.234375,"z":11369.643554688,"heli":true,"plane":false,"length":42,"width":34,"height":14}
 ]},
-{"id":94,"name":"HS08","x":-43893.3125,"z":75999.921875,"atc":null,"runways":[],"beacons":[],"stands":[
+{"id":94,"name":"HS08","x":-43893.3125,"z":75999.921875,"atc":null,"runways":[],"runway_geometry":[],"beacons":[],"stands":[
 {"name":"02","crossroad_index":0,"x":-43895.01171875,"z":75999.75,"heli":true,"plane":false,"length":42,"width":34,"height":14},
 {"name":"03","crossroad_index":1,"x":-43967.84765625,"z":75999.3359375,"heli":true,"plane":false,"length":42,"width":34,"height":14},
 {"name":"01","crossroad_index":2,"x":-43818.7734375,"z":76000.5,"heli":true,"plane":false,"length":42,"width":34,"height":14}
 ]},
-{"id":95,"name":"HS09","x":112046.929688,"z":133579.46875,"atc":null,"runways":[],"beacons":[],"stands":[
+{"id":95,"name":"HS09","x":112046.929688,"z":133579.46875,"atc":null,"runways":[],"runway_geometry":[],"beacons":[],"stands":[
 {"name":"06","crossroad_index":0,"x":112054.6875,"z":133602.359375,"heli":true,"plane":false,"length":42,"width":34,"height":14},
 {"name":"05","crossroad_index":1,"x":112039.1796875,"z":133556.578125,"heli":true,"plane":false,"length":42,"width":34,"height":14}
 ]},
-{"id":96,"name":"HS10","x":110991.648438,"z":132585.96875,"atc":null,"runways":[],"beacons":[],"stands":[
+{"id":96,"name":"HS10","x":110991.648438,"z":132585.96875,"atc":null,"runways":[],"runway_geometry":[],"beacons":[],"stands":[
 {"name":"01","crossroad_index":0,"x":110979.9375,"z":132553.6875,"heli":true,"plane":false,"length":42,"width":34,"height":14},
 {"name":"02","crossroad_index":1,"x":111027.421875,"z":132561.265625,"heli":true,"plane":false,"length":42,"width":34,"height":14},
 {"name":"03","crossroad_index":2,"x":111002.53125,"z":132618.359375,"heli":true,"plane":false,"length":42,"width":34,"height":14},
 {"name":"04","crossroad_index":3,"x":110955.703125,"z":132611.171875,"heli":true,"plane":false,"length":42,"width":34,"height":14}
 ]},
-{"id":97,"name":"HS11","x":-182424.109375,"z":29107.121094,"atc":null,"runways":[],"beacons":[],"stands":[
+{"id":97,"name":"HS11","x":-182424.109375,"z":29107.121094,"atc":null,"runways":[],"runway_geometry":[],"beacons":[],"stands":[
 {"name":"02","crossroad_index":0,"x":-182433.203125,"z":29135.24609375,"heli":true,"plane":false,"length":42,"width":34,"height":14},
 {"name":"01","crossroad_index":1,"x":-182415.140625,"z":29079.076171875,"heli":true,"plane":false,"length":42,"width":34,"height":14}
 ]},
-{"id":98,"name":"HS19","x":-179190.84375,"z":30290.609375,"atc":null,"runways":[],"beacons":[],"stands":[
+{"id":98,"name":"HS19","x":-179190.84375,"z":30290.609375,"atc":null,"runways":[],"runway_geometry":[],"beacons":[],"stands":[
 {"name":"02","crossroad_index":0,"x":-179144.5,"z":30343.560546875,"heli":true,"plane":false,"length":42,"width":34,"height":14},
 {"name":"01","crossroad_index":1,"x":-179130.796875,"z":30275.9609375,"heli":true,"plane":false,"length":42,"width":34,"height":14},
 {"name":"04","crossroad_index":2,"x":-179236.109375,"z":30289.560546875,"heli":true,"plane":false,"length":42,"width":34,"height":14},
 {"name":"03","crossroad_index":3,"x":-179224.78125,"z":30234.65234375,"heli":true,"plane":false,"length":42,"width":34,"height":14},
 {"name":"05","crossroad_index":4,"x":-179247.609375,"z":30346.576171875,"heli":true,"plane":false,"length":42,"width":34,"height":14}
 ]},
-{"id":99,"name":"HS18","x":-49713.671875,"z":214312.96875,"atc":null,"runways":[],"beacons":[],"stands":[
+{"id":99,"name":"HS18","x":-49713.671875,"z":214312.96875,"atc":null,"runways":[],"runway_geometry":[],"beacons":[],"stands":[
 {"name":"06","crossroad_index":0,"x":-49787.78125,"z":214389,"heli":true,"plane":false,"length":42,"width":34,"height":14},
 {"name":"05","crossroad_index":1,"x":-49697.59765625,"z":214360.515625,"heli":true,"plane":false,"length":42,"width":34,"height":14},
 {"name":"01","crossroad_index":2,"x":-49818.8359375,"z":214295.875,"heli":true,"plane":false,"length":42,"width":34,"height":14},
@@ -3083,28 +3083,28 @@
 {"name":"03","crossroad_index":4,"x":-49639.4765625,"z":214236.90625,"heli":true,"plane":false,"length":42,"width":34,"height":14},
 {"name":"04","crossroad_index":5,"x":-49608.2890625,"z":214332.71875,"heli":true,"plane":false,"length":42,"width":34,"height":14}
 ]},
-{"id":100,"name":"HS17","x":-47920.046875,"z":213406.125,"atc":null,"runways":[],"beacons":[],"stands":[
+{"id":100,"name":"HS17","x":-47920.046875,"z":213406.125,"atc":null,"runways":[],"runway_geometry":[],"beacons":[],"stands":[
 {"name":"03","crossroad_index":0,"x":-47900.68359375,"z":213478.171875,"heli":true,"plane":false,"length":42,"width":34,"height":14},
 {"name":"01","crossroad_index":1,"x":-47939.578125,"z":213333.84375,"heli":true,"plane":false,"length":42,"width":34,"height":14},
 {"name":"02","crossroad_index":2,"x":-47920.48828125,"z":213406.25,"heli":true,"plane":false,"length":42,"width":34,"height":14}
 ]},
-{"id":101,"name":"HS16","x":103896.304688,"z":139855.5,"atc":null,"runways":[],"beacons":[],"stands":[
+{"id":101,"name":"HS16","x":103896.304688,"z":139855.5,"atc":null,"runways":[],"runway_geometry":[],"beacons":[],"stands":[
 {"name":"03","crossroad_index":0,"x":103866.578125,"z":139823.109375,"heli":true,"plane":false,"length":42,"width":34,"height":14},
 {"name":"01","crossroad_index":1,"x":103926.71875,"z":139840.015625,"heli":true,"plane":false,"length":42,"width":34,"height":14},
 {"name":"02","crossroad_index":2,"x":103926.1015625,"z":139887.5625,"heli":true,"plane":false,"length":42,"width":34,"height":14},
 {"name":"04","crossroad_index":3,"x":103865.703125,"z":139870.609375,"heli":true,"plane":false,"length":42,"width":34,"height":14}
 ]},
-{"id":102,"name":"HS15","x":-181717.15625,"z":37228,"atc":null,"runways":[],"beacons":[],"stands":[
+{"id":102,"name":"HS15","x":-181717.15625,"z":37228,"atc":null,"runways":[],"runway_geometry":[],"beacons":[],"stands":[
 {"name":"02","crossroad_index":0,"x":-181699.453125,"z":37267.17578125,"heli":true,"plane":false,"length":42,"width":34,"height":14},
 {"name":"03","crossroad_index":1,"x":-181755.84375,"z":37206.05078125,"heli":true,"plane":false,"length":42,"width":34,"height":14},
 {"name":"01","crossroad_index":2,"x":-181678.6875,"z":37189.01953125,"heli":true,"plane":false,"length":42,"width":34,"height":14}
 ]},
-{"id":103,"name":"HS14","x":-174294.78125,"z":12049.615234,"atc":null,"runways":[],"beacons":[],"stands":[
+{"id":103,"name":"HS14","x":-174294.78125,"z":12049.615234,"atc":null,"runways":[],"runway_geometry":[],"beacons":[],"stands":[
 {"name":"01","crossroad_index":0,"x":-174257.265625,"z":12027.4921875,"heli":true,"plane":false,"length":42,"width":34,"height":14},
 {"name":"03","crossroad_index":1,"x":-174332.390625,"z":12071.784179688,"heli":true,"plane":false,"length":42,"width":34,"height":14},
 {"name":"02","crossroad_index":2,"x":-174295.3125,"z":12050.478515625,"heli":true,"plane":false,"length":42,"width":34,"height":14}
 ]},
-{"id":104,"name":"HS13","x":-143739.78125,"z":79341.257813,"atc":null,"runways":[],"beacons":[],"stands":[
+{"id":104,"name":"HS13","x":-143739.78125,"z":79341.257813,"atc":null,"runways":[],"runway_geometry":[],"beacons":[],"stands":[
 {"name":"04","crossroad_index":0,"x":-143772.15625,"z":79382.890625,"heli":true,"plane":false,"length":42,"width":34,"height":14},
 {"name":"03","crossroad_index":1,"x":-143708.578125,"z":79383.765625,"heli":true,"plane":false,"length":42,"width":34,"height":14},
 {"name":"02","crossroad_index":2,"x":-143708.046875,"z":79341.09375,"heli":true,"plane":false,"length":42,"width":34,"height":14},
@@ -3112,7 +3112,7 @@
 {"name":"05","crossroad_index":4,"x":-143771.984375,"z":79341.4609375,"heli":true,"plane":false,"length":42,"width":34,"height":14},
 {"name":"01","crossroad_index":5,"x":-143707.453125,"z":79299.1171875,"heli":true,"plane":false,"length":42,"width":34,"height":14}
 ]},
-{"id":105,"name":"HS12","x":-177248.84375,"z":14913.109375,"atc":null,"runways":[],"beacons":[],"stands":[
+{"id":105,"name":"HS12","x":-177248.84375,"z":14913.109375,"atc":null,"runways":[],"runway_geometry":[],"beacons":[],"stands":[
 {"name":"01","crossroad_index":0,"x":-177207.5625,"z":14882.491210938,"heli":true,"plane":false,"length":42,"width":34,"height":14},
 {"name":"04","crossroad_index":1,"x":-177269.140625,"z":14865.655273438,"heli":true,"plane":false,"length":42,"width":34,"height":14},
 {"name":"05","crossroad_index":2,"x":-177280.0625,"z":14904.895507812,"heli":true,"plane":false,"length":42,"width":34,"height":14},
@@ -3120,7 +3120,7 @@
 {"name":"03","crossroad_index":4,"x":-177229.65625,"z":14960.592773438,"heli":true,"plane":false,"length":42,"width":34,"height":14},
 {"name":"02","crossroad_index":5,"x":-177218.421875,"z":14921.297851562,"heli":true,"plane":false,"length":42,"width":34,"height":14}
 ]},
-{"id":106,"name":"HS25","x":-174162.625,"z":16124.533203,"atc":null,"runways":[],"beacons":[],"stands":[
+{"id":106,"name":"HS25","x":-174162.625,"z":16124.533203,"atc":null,"runways":[],"runway_geometry":[],"beacons":[],"stands":[
 {"name":"06","crossroad_index":0,"x":-174140.59375,"z":16078.762695312,"heli":true,"plane":false,"length":42,"width":34,"height":14},
 {"name":"05","crossroad_index":1,"x":-174176.875,"z":16095.7578125,"heli":true,"plane":false,"length":42,"width":34,"height":14},
 {"name":"04","crossroad_index":2,"x":-174212.359375,"z":16112.262695312,"heli":true,"plane":false,"length":42,"width":34,"height":14},
@@ -3128,7 +3128,7 @@
 {"name":"01","crossroad_index":4,"x":-174112.6875,"z":16136.791015625,"heli":true,"plane":false,"length":42,"width":34,"height":14},
 {"name":"02","crossroad_index":5,"x":-174148.640625,"z":16153.762695312,"heli":true,"plane":false,"length":42,"width":34,"height":14}
 ]},
-{"id":107,"name":"HS24","x":-176031.203125,"z":32733.699219,"atc":null,"runways":[],"beacons":[],"stands":[
+{"id":107,"name":"HS24","x":-176031.203125,"z":32733.699219,"atc":null,"runways":[],"runway_geometry":[],"beacons":[],"stands":[
 {"name":"03","crossroad_index":0,"x":-175996.609375,"z":32679.162109375,"heli":true,"plane":false,"length":42,"width":34,"height":14},
 {"name":"02","crossroad_index":1,"x":-176040.15625,"z":32688.0703125,"heli":true,"plane":false,"length":42,"width":34,"height":14},
 {"name":"01","crossroad_index":2,"x":-176084.015625,"z":32696.9609375,"heli":true,"plane":false,"length":42,"width":34,"height":14},
@@ -3136,13 +3136,13 @@
 {"name":"04","crossroad_index":4,"x":-175978.125,"z":32770.4921875,"heli":true,"plane":false,"length":42,"width":34,"height":14},
 {"name":"05","crossroad_index":5,"x":-176020.671875,"z":32778.8828125,"heli":true,"plane":false,"length":42,"width":34,"height":14}
 ]},
-{"id":108,"name":"HS23","x":-205780.78125,"z":56427.867188,"atc":null,"runways":[],"beacons":[],"stands":[
+{"id":108,"name":"HS23","x":-205780.78125,"z":56427.867188,"atc":null,"runways":[],"runway_geometry":[],"beacons":[],"stands":[
 {"name":"04","crossroad_index":0,"x":-205790.9375,"z":56493.0390625,"heli":true,"plane":false,"length":42,"width":34,"height":14},
 {"name":"03","crossroad_index":1,"x":-205784.4375,"z":56450.18359375,"heli":true,"plane":false,"length":42,"width":34,"height":14},
 {"name":"02","crossroad_index":2,"x":-205776.90625,"z":56404.9609375,"heli":true,"plane":false,"length":42,"width":34,"height":14},
 {"name":"01","crossroad_index":3,"x":-205770.65625,"z":56362.71484375,"heli":true,"plane":false,"length":42,"width":34,"height":14}
 ]},
-{"id":109,"name":"HS22","x":-147659.90625,"z":67139.390625,"atc":null,"runways":[],"beacons":[],"stands":[
+{"id":109,"name":"HS22","x":-147659.90625,"z":67139.390625,"atc":null,"runways":[],"runway_geometry":[],"beacons":[],"stands":[
 {"name":"04","crossroad_index":0,"x":-147575.40625,"z":67176.2109375,"heli":true,"plane":false,"length":42,"width":34,"height":14},
 {"name":"03","crossroad_index":1,"x":-147606.8125,"z":67131.296875,"heli":true,"plane":false,"length":42,"width":34,"height":14},
 {"name":"06","crossroad_index":2,"x":-147712.375,"z":67147.2890625,"heli":true,"plane":false,"length":42,"width":34,"height":14},
@@ -3152,20 +3152,20 @@
 {"name":"01","crossroad_index":6,"x":-147667.546875,"z":67047.2109375,"heli":true,"plane":false,"length":42,"width":34,"height":14},
 {"name":"08","crossroad_index":7,"x":-147652.578125,"z":67231.5,"heli":true,"plane":false,"length":42,"width":34,"height":14}
 ]},
-{"id":110,"name":"HS21","x":-179414.84375,"z":21648.0625,"atc":null,"runways":[],"beacons":[],"stands":[
+{"id":110,"name":"HS21","x":-179414.84375,"z":21648.0625,"atc":null,"runways":[],"runway_geometry":[],"beacons":[],"stands":[
 {"name":"01","crossroad_index":0,"x":-179363.421875,"z":21655.94921875,"heli":true,"plane":false,"length":42,"width":34,"height":14},
 {"name":"05","crossroad_index":1,"x":-179466.25,"z":21678.80078125,"heli":true,"plane":false,"length":42,"width":34,"height":14},
 {"name":"02","crossroad_index":2,"x":-179401.859375,"z":21702.0859375,"heli":true,"plane":false,"length":42,"width":34,"height":14},
 {"name":"04","crossroad_index":3,"x":-179429.859375,"z":21636.03125,"heli":true,"plane":false,"length":42,"width":34,"height":14},
 {"name":"03","crossroad_index":4,"x":-179394.546875,"z":21594.1640625,"heli":true,"plane":false,"length":42,"width":34,"height":14}
 ]},
-{"id":111,"name":"HS20","x":-186567.25,"z":48755.1875,"atc":null,"runways":[],"beacons":[],"stands":[
+{"id":111,"name":"HS20","x":-186567.25,"z":48755.1875,"atc":null,"runways":[],"runway_geometry":[],"beacons":[],"stands":[
 {"name":"03","crossroad_index":0,"x":-186610.3125,"z":48740.35546875,"heli":true,"plane":false,"length":42,"width":34,"height":14},
 {"name":"01","crossroad_index":1,"x":-186523.140625,"z":48771.66015625,"heli":true,"plane":false,"length":42,"width":34,"height":14},
 {"name":"02","crossroad_index":2,"x":-186564.8125,"z":48799.0390625,"heli":true,"plane":false,"length":42,"width":34,"height":14},
 {"name":"04","crossroad_index":3,"x":-186563.5,"z":48710.11328125,"heli":true,"plane":false,"length":42,"width":34,"height":14}
 ]},
-{"id":112,"name":"HI17","x":-264467.53125,"z":-56972.355469,"atc":null,"runways":[],"beacons":[],"stands":[
+{"id":112,"name":"HI17","x":-264467.53125,"z":-56972.355469,"atc":null,"runways":[],"runway_geometry":[],"beacons":[],"stands":[
 {"name":"04","crossroad_index":0,"x":-264874.5,"z":-56795.55078125,"heli":true,"plane":false,"length":42,"width":34,"height":14},
 {"name":"06","crossroad_index":1,"x":-265019.09375,"z":-56880.5546875,"heli":true,"plane":false,"length":42,"width":34,"height":14},
 {"name":"01","crossroad_index":2,"x":-263909.5,"z":-57137.03515625,"heli":true,"plane":false,"length":42,"width":34,"height":14},
@@ -3173,285 +3173,285 @@
 {"name":"02","crossroad_index":4,"x":-263991.84375,"z":-57144.52734375,"heli":true,"plane":false,"length":42,"width":34,"height":14},
 {"name":"03","crossroad_index":5,"x":-264074.53125,"z":-57153.25,"heli":true,"plane":false,"length":42,"width":34,"height":14}
 ]},
-{"id":113,"name":"HI16","x":-228217.921875,"z":-72069.8125,"atc":null,"runways":[],"beacons":[],"stands":[
+{"id":113,"name":"HI16","x":-228217.921875,"z":-72069.8125,"atc":null,"runways":[],"runway_geometry":[],"beacons":[],"stands":[
 {"name":"02","crossroad_index":0,"x":-228194.09375,"z":-72051.0078125,"heli":true,"plane":false,"length":42,"width":34,"height":14},
 {"name":"01","crossroad_index":1,"x":-228209.71875,"z":-72222.1171875,"heli":true,"plane":false,"length":42,"width":34,"height":14},
 {"name":"03","crossroad_index":2,"x":-228241.765625,"z":-71915.375,"heli":true,"plane":false,"length":42,"width":34,"height":14}
 ]},
-{"id":114,"name":"HI15","x":-222468.65625,"z":-28966.998047,"atc":null,"runways":[],"beacons":[],"stands":[
+{"id":114,"name":"HI15","x":-222468.65625,"z":-28966.998047,"atc":null,"runways":[],"runway_geometry":[],"beacons":[],"stands":[
 {"name":"03","crossroad_index":0,"x":-222480.953125,"z":-28927.791015625,"heli":true,"plane":false,"length":42,"width":34,"height":14},
 {"name":"01","crossroad_index":1,"x":-222456.375,"z":-29006.1875,"heli":true,"plane":false,"length":42,"width":34,"height":14},
 {"name":"02","crossroad_index":2,"x":-222468.578125,"z":-28966.947265625,"heli":true,"plane":false,"length":42,"width":34,"height":14}
 ]},
-{"id":115,"name":"HI14","x":-248813.5,"z":-63606.941406,"atc":null,"runways":[],"beacons":[],"stands":[
+{"id":115,"name":"HI14","x":-248813.5,"z":-63606.941406,"atc":null,"runways":[],"runway_geometry":[],"beacons":[],"stands":[
 {"name":"03","crossroad_index":0,"x":-248836,"z":-63576.80078125,"heli":true,"plane":false,"length":42,"width":34,"height":14},
 {"name":"02","crossroad_index":1,"x":-248793.21875,"z":-63575.21875,"heli":true,"plane":false,"length":42,"width":34,"height":14},
 {"name":"01","crossroad_index":2,"x":-248791.046875,"z":-63637.70703125,"heli":true,"plane":false,"length":42,"width":34,"height":14},
 {"name":"04","crossroad_index":3,"x":-248835.140625,"z":-63638.65625,"heli":true,"plane":false,"length":42,"width":34,"height":14}
 ]},
-{"id":116,"name":"HI13","x":-225668.78125,"z":-23064.505859,"atc":null,"runways":[],"beacons":[],"stands":[
+{"id":116,"name":"HI13","x":-225668.78125,"z":-23064.505859,"atc":null,"runways":[],"runway_geometry":[],"beacons":[],"stands":[
 {"name":"02","crossroad_index":0,"x":-225658.75,"z":-23040.169921875,"heli":true,"plane":false,"length":42,"width":34,"height":14},
 {"name":"01","crossroad_index":1,"x":-225678.8125,"z":-23088.830078125,"heli":true,"plane":false,"length":42,"width":34,"height":14}
 ]},
-{"id":117,"name":"HT01","x":206722.03125,"z":-98750.054688,"atc":null,"runways":[],"beacons":[],"stands":[
+{"id":117,"name":"HT01","x":206722.03125,"z":-98750.054688,"atc":null,"runways":[],"runway_geometry":[],"beacons":[],"stands":[
 {"name":"02","crossroad_index":0,"x":206746.484375,"z":-98746.1953125,"heli":true,"plane":false,"length":42,"width":34,"height":14},
 {"name":"01","crossroad_index":1,"x":206697.78125,"z":-98753.7734375,"heli":true,"plane":false,"length":42,"width":34,"height":14}
 ]},
-{"id":118,"name":"HS33","x":-218041.421875,"z":-77878.648438,"atc":null,"runways":[],"beacons":[],"stands":[
+{"id":118,"name":"HS33","x":-218041.421875,"z":-77878.648438,"atc":null,"runways":[],"runway_geometry":[],"beacons":[],"stands":[
 {"name":"02","crossroad_index":0,"x":-218050.015625,"z":-77825.4296875,"heli":true,"plane":false,"length":42,"width":34,"height":14},
 {"name":"01","crossroad_index":1,"x":-218032.828125,"z":-77931.8671875,"heli":true,"plane":false,"length":42,"width":34,"height":14}
 ]},
-{"id":119,"name":"HMed10","x":-200345.203125,"z":-36831.859375,"atc":null,"runways":[],"beacons":[],"stands":[
+{"id":119,"name":"HMed10","x":-200345.203125,"z":-36831.859375,"atc":null,"runways":[],"runway_geometry":[],"beacons":[],"stands":[
 {"name":"01","crossroad_index":0,"x":-200345.203125,"z":-36831.859375,"heli":true,"plane":false,"length":42,"width":34,"height":14}
 ]},
-{"id":120,"name":"HMed09","x":4824.811035,"z":-168230.28125,"atc":null,"runways":[],"beacons":[],"stands":[
+{"id":120,"name":"HMed09","x":4824.811035,"z":-168230.28125,"atc":null,"runways":[],"runway_geometry":[],"beacons":[],"stands":[
 {"name":"01","crossroad_index":0,"x":4824.8110351562,"z":-168230.28125,"heli":true,"plane":false,"length":42,"width":34,"height":14}
 ]},
-{"id":121,"name":"HMed08","x":46821.480469,"z":-245006.640625,"atc":null,"runways":[],"beacons":[],"stands":[
+{"id":121,"name":"HMed08","x":46821.480469,"z":-245006.640625,"atc":null,"runways":[],"runway_geometry":[],"beacons":[],"stands":[
 {"name":"01","crossroad_index":0,"x":46821.48046875,"z":-245006.640625,"heli":true,"plane":false,"length":42,"width":34,"height":14}
 ]},
-{"id":122,"name":"HMed07","x":44949.476563,"z":-233284.140625,"atc":null,"runways":[],"beacons":[],"stands":[
+{"id":122,"name":"HMed07","x":44949.476563,"z":-233284.140625,"atc":null,"runways":[],"runway_geometry":[],"beacons":[],"stands":[
 {"name":"01","crossroad_index":0,"x":44949.4765625,"z":-233284.140625,"heli":true,"plane":false,"length":42,"width":34,"height":14}
 ]},
-{"id":123,"name":"HMed06","x":11737.285156,"z":78141.3125,"atc":null,"runways":[],"beacons":[],"stands":[
+{"id":123,"name":"HMed06","x":11737.285156,"z":78141.3125,"atc":null,"runways":[],"runway_geometry":[],"beacons":[],"stands":[
 {"name":"01","crossroad_index":0,"x":11737.28515625,"z":78141.3125,"heli":true,"plane":false,"length":42,"width":34,"height":14}
 ]},
-{"id":124,"name":"HMed05","x":23805.400391,"z":-231792.9375,"atc":null,"runways":[],"beacons":[],"stands":[
+{"id":124,"name":"HMed05","x":23805.400391,"z":-231792.9375,"atc":null,"runways":[],"runway_geometry":[],"beacons":[],"stands":[
 {"name":"01","crossroad_index":0,"x":23805.400390625,"z":-231792.9375,"heli":true,"plane":false,"length":42,"width":34,"height":14}
 ]},
-{"id":125,"name":"HMed04","x":227359.75,"z":-48127.035156,"atc":null,"runways":[],"beacons":[],"stands":[
+{"id":125,"name":"HMed04","x":227359.75,"z":-48127.035156,"atc":null,"runways":[],"runway_geometry":[],"beacons":[],"stands":[
 {"name":"01","crossroad_index":0,"x":227359.75,"z":-48127.03515625,"heli":true,"plane":false,"length":42,"width":34,"height":14}
 ]},
-{"id":126,"name":"HMed03","x":55216.226563,"z":-8201.401367,"atc":null,"runways":[],"beacons":[],"stands":[
+{"id":126,"name":"HMed03","x":55216.226563,"z":-8201.401367,"atc":null,"runways":[],"runway_geometry":[],"beacons":[],"stands":[
 {"name":"01","crossroad_index":0,"x":55216.2265625,"z":-8201.4013671875,"heli":true,"plane":false,"length":42,"width":34,"height":14}
 ]},
-{"id":127,"name":"HMed02","x":99196.703125,"z":281832.71875,"atc":null,"runways":[],"beacons":[],"stands":[
+{"id":127,"name":"HMed02","x":99196.703125,"z":281832.71875,"atc":null,"runways":[],"runway_geometry":[],"beacons":[],"stands":[
 {"name":"01","crossroad_index":0,"x":99196.703125,"z":281832.71875,"heli":true,"plane":false,"length":42,"width":34,"height":14}
 ]},
-{"id":128,"name":"HMed01","x":2549.282959,"z":-187689.4375,"atc":null,"runways":[],"beacons":[],"stands":[
+{"id":128,"name":"HMed01","x":2549.282959,"z":-187689.4375,"atc":null,"runways":[],"runway_geometry":[],"beacons":[],"stands":[
 {"name":"01","crossroad_index":0,"x":2549.2829589844,"z":-187689.4375,"heli":true,"plane":false,"length":42,"width":34,"height":14}
 ]},
-{"id":129,"name":"HMed00","x":171643.171875,"z":32166.269531,"atc":null,"runways":[],"beacons":[],"stands":[
+{"id":129,"name":"HMed00","x":171643.171875,"z":32166.269531,"atc":null,"runways":[],"runway_geometry":[],"beacons":[],"stands":[
 {"name":"01","crossroad_index":0,"x":171643.171875,"z":32166.26953125,"heli":true,"plane":false,"length":42,"width":34,"height":14}
 ]},
-{"id":130,"name":"HMed11","x":-271792.21875,"z":-13300.441406,"atc":null,"runways":[],"beacons":[],"stands":[
+{"id":130,"name":"HMed11","x":-271792.21875,"z":-13300.441406,"atc":null,"runways":[],"runway_geometry":[],"beacons":[],"stands":[
 {"name":"01","crossroad_index":0,"x":-271792.21875,"z":-13300.44140625,"heli":true,"plane":false,"length":42,"width":34,"height":14}
 ]},
-{"id":131,"name":"H_med_orig_08","x":-124129.28125,"z":-38767.148438,"atc":null,"runways":[],"beacons":[],"stands":[
+{"id":131,"name":"H_med_orig_08","x":-124129.28125,"z":-38767.148438,"atc":null,"runways":[],"runway_geometry":[],"beacons":[],"stands":[
 {"name":"01","crossroad_index":0,"x":-124129.28125,"z":-38767.1484375,"heli":true,"plane":false,"length":42,"width":34,"height":14}
 ]},
-{"id":132,"name":"H_med_orig_07","x":-239898.125,"z":-92927.015625,"atc":null,"runways":[],"beacons":[],"stands":[
+{"id":132,"name":"H_med_orig_07","x":-239898.125,"z":-92927.015625,"atc":null,"runways":[],"runway_geometry":[],"beacons":[],"stands":[
 {"name":"01","crossroad_index":0,"x":-239898.125,"z":-92927.015625,"heli":true,"plane":false,"length":42,"width":34,"height":14}
 ]},
-{"id":133,"name":"H_med_orig_06","x":21866.267578,"z":-229639.953125,"atc":null,"runways":[],"beacons":[],"stands":[
+{"id":133,"name":"H_med_orig_06","x":21866.267578,"z":-229639.953125,"atc":null,"runways":[],"runway_geometry":[],"beacons":[],"stands":[
 {"name":"01","crossroad_index":0,"x":21866.267578125,"z":-229639.953125,"heli":true,"plane":false,"length":42,"width":34,"height":14}
 ]},
-{"id":134,"name":"H_med_orig_05","x":-245195.828125,"z":-93708.75,"atc":null,"runways":[],"beacons":[],"stands":[
+{"id":134,"name":"H_med_orig_05","x":-245195.828125,"z":-93708.75,"atc":null,"runways":[],"runway_geometry":[],"beacons":[],"stands":[
 {"name":"01","crossroad_index":0,"x":-245195.828125,"z":-93708.75,"heli":true,"plane":false,"length":42,"width":34,"height":14}
 ]},
-{"id":135,"name":"H_med_orig_04","x":-22678.439453,"z":-268661.5,"atc":null,"runways":[],"beacons":[],"stands":[
+{"id":135,"name":"H_med_orig_04","x":-22678.439453,"z":-268661.5,"atc":null,"runways":[],"runway_geometry":[],"beacons":[],"stands":[
 {"name":"01","crossroad_index":0,"x":-22678.439453125,"z":-268661.5,"heli":true,"plane":false,"length":42,"width":34,"height":14}
 ]},
-{"id":136,"name":"H_med_orig_03","x":-2219.406006,"z":-210290.96875,"atc":null,"runways":[],"beacons":[],"stands":[
+{"id":136,"name":"H_med_orig_03","x":-2219.406006,"z":-210290.96875,"atc":null,"runways":[],"runway_geometry":[],"beacons":[],"stands":[
 {"name":"01","crossroad_index":0,"x":-2219.4060058594,"z":-210290.96875,"heli":true,"plane":false,"length":42,"width":34,"height":14}
 ]},
-{"id":137,"name":"H_med_orig_02","x":-10698.604492,"z":-317325.8125,"atc":null,"runways":[],"beacons":[],"stands":[
+{"id":137,"name":"H_med_orig_02","x":-10698.604492,"z":-317325.8125,"atc":null,"runways":[],"runway_geometry":[],"beacons":[],"stands":[
 {"name":"01","crossroad_index":0,"x":-10698.604492188,"z":-317325.8125,"heli":true,"plane":false,"length":42,"width":34,"height":14}
 ]},
-{"id":138,"name":"H_med_orig_01","x":222517.078125,"z":-41742.527344,"atc":null,"runways":[],"beacons":[],"stands":[
+{"id":138,"name":"H_med_orig_01","x":222517.078125,"z":-41742.527344,"atc":null,"runways":[],"runway_geometry":[],"beacons":[],"stands":[
 {"name":"01","crossroad_index":0,"x":222517.078125,"z":-41742.52734375,"heli":true,"plane":false,"length":42,"width":34,"height":14}
 ]},
-{"id":139,"name":"HStad06","x":-166748.0625,"z":31892.707031,"atc":null,"runways":[],"beacons":[],"stands":[
+{"id":139,"name":"HStad06","x":-166748.0625,"z":31892.707031,"atc":null,"runways":[],"runway_geometry":[],"beacons":[],"stands":[
 {"name":"01","crossroad_index":0,"x":-166748.0625,"z":31892.70703125,"heli":true,"plane":false,"length":42,"width":34,"height":14}
 ]},
-{"id":140,"name":"HStad05","x":8419.079102,"z":78839.515625,"atc":null,"runways":[],"beacons":[],"stands":[
+{"id":140,"name":"HStad05","x":8419.079102,"z":78839.515625,"atc":null,"runways":[],"runway_geometry":[],"beacons":[],"stands":[
 {"name":"01","crossroad_index":0,"x":8419.0791015625,"z":78839.515625,"heli":true,"plane":false,"length":42,"width":34,"height":14}
 ]},
-{"id":141,"name":"HStad04","x":60216.75,"z":-12288.379883,"atc":null,"runways":[],"beacons":[],"stands":[
+{"id":141,"name":"HStad04","x":60216.75,"z":-12288.379883,"atc":null,"runways":[],"runway_geometry":[],"beacons":[],"stands":[
 {"name":"01","crossroad_index":0,"x":60216.75,"z":-12288.379882812,"heli":true,"plane":false,"length":42,"width":34,"height":14}
 ]},
-{"id":142,"name":"HStad03","x":129617.632813,"z":117115.390625,"atc":null,"runways":[],"beacons":[],"stands":[
+{"id":142,"name":"HStad03","x":129617.632813,"z":117115.390625,"atc":null,"runways":[],"runway_geometry":[],"beacons":[],"stands":[
 {"name":"01","crossroad_index":0,"x":129617.6328125,"z":117115.390625,"heli":true,"plane":false,"length":42,"width":34,"height":14}
 ]},
-{"id":143,"name":"HStad02","x":24209.625,"z":-235411.40625,"atc":null,"runways":[],"beacons":[],"stands":[
+{"id":143,"name":"HStad02","x":24209.625,"z":-235411.40625,"atc":null,"runways":[],"runway_geometry":[],"beacons":[],"stands":[
 {"name":"01","crossroad_index":0,"x":24209.625,"z":-235411.40625,"heli":true,"plane":false,"length":42,"width":34,"height":14}
 ]},
-{"id":144,"name":"HStad01","x":221203.9375,"z":-43846.519531,"atc":null,"runways":[],"beacons":[],"stands":[
+{"id":144,"name":"HStad01","x":221203.9375,"z":-43846.519531,"atc":null,"runways":[],"runway_geometry":[],"beacons":[],"stands":[
 {"name":"01","crossroad_index":0,"x":221203.9375,"z":-43846.51953125,"heli":true,"plane":false,"length":42,"width":34,"height":14}
 ]},
-{"id":145,"name":"HS26","x":-223220.4375,"z":339599.875,"atc":null,"runways":[],"beacons":[],"stands":[
+{"id":145,"name":"HS26","x":-223220.4375,"z":339599.875,"atc":null,"runways":[],"runway_geometry":[],"beacons":[],"stands":[
 {"name":"06","crossroad_index":0,"x":-223211.69203833,"z":339580.56842874,"heli":true,"plane":false,"length":42,"width":34,"height":14},
 {"name":"05","crossroad_index":1,"x":-223229.20738205,"z":339619.21117796,"heli":true,"plane":false,"length":42,"width":34,"height":14}
 ]},
-{"id":146,"name":"HS42","x":-252415.78125,"z":-9587.150391,"atc":null,"runways":[],"beacons":[],"stands":[
+{"id":146,"name":"HS42","x":-252415.78125,"z":-9587.150391,"atc":null,"runways":[],"runway_geometry":[],"beacons":[],"stands":[
 {"name":"01","crossroad_index":0,"x":-252413.0625,"z":-9611.234375,"heli":true,"plane":false,"length":42,"width":34,"height":14},
 {"name":"02","crossroad_index":1,"x":-252418.546875,"z":-9562.98828125,"heli":true,"plane":false,"length":42,"width":34,"height":14}
 ]},
-{"id":147,"name":"HL13","x":-207813.390625,"z":-43302.433594,"atc":null,"runways":[],"beacons":[],"stands":[
+{"id":147,"name":"HL13","x":-207813.390625,"z":-43302.433594,"atc":null,"runways":[],"runway_geometry":[],"beacons":[],"stands":[
 {"name":"02","crossroad_index":0,"x":-207820,"z":-43279.02734375,"heli":true,"plane":false,"length":42,"width":34,"height":14},
 {"name":"01","crossroad_index":1,"x":-207806.84375,"z":-43325.765625,"heli":true,"plane":false,"length":42,"width":34,"height":14}
 ]},
-{"id":148,"name":"HL12","x":-203136.6875,"z":-64559.292969,"atc":null,"runways":[],"beacons":[],"stands":[
+{"id":148,"name":"HL12","x":-203136.6875,"z":-64559.292969,"atc":null,"runways":[],"runway_geometry":[],"beacons":[],"stands":[
 {"name":"01","crossroad_index":0,"x":-203136.6875,"z":-64559.29296875,"heli":true,"plane":false,"length":42,"width":34,"height":14}
 ]},
-{"id":149,"name":"HS41","x":-251153.53125,"z":-7836.765137,"atc":null,"runways":[],"beacons":[],"stands":[
+{"id":149,"name":"HS41","x":-251153.53125,"z":-7836.765137,"atc":null,"runways":[],"runway_geometry":[],"beacons":[],"stands":[
 {"name":"01","crossroad_index":0,"x":-251153.53125,"z":-7836.7651367188,"heli":true,"plane":false,"length":42,"width":34,"height":14}
 ]},
-{"id":150,"name":"HS35","x":-135772.71875,"z":18951.167969,"atc":null,"runways":[],"beacons":[],"stands":[
+{"id":150,"name":"HS35","x":-135772.71875,"z":18951.167969,"atc":null,"runways":[],"runway_geometry":[],"beacons":[],"stands":[
 {"name":"02","crossroad_index":0,"x":-135753.09375,"z":18965.396484375,"heli":true,"plane":false,"length":42,"width":34,"height":14},
 {"name":"01","crossroad_index":1,"x":-135792.390625,"z":18936.935546875,"heli":true,"plane":false,"length":42,"width":34,"height":14}
 ]},
-{"id":151,"name":"HL11","x":-145744.890625,"z":1682.621582,"atc":null,"runways":[],"beacons":[],"stands":[
+{"id":151,"name":"HL11","x":-145744.890625,"z":1682.621582,"atc":null,"runways":[],"runway_geometry":[],"beacons":[],"stands":[
 {"name":"01","crossroad_index":0,"x":-145744.890625,"z":1682.6215820312,"heli":true,"plane":false,"length":42,"width":34,"height":14}
 ]},
-{"id":152,"name":"HL10","x":-85532.171875,"z":51076.960938,"atc":null,"runways":[],"beacons":[],"stands":[
+{"id":152,"name":"HL10","x":-85532.171875,"z":51076.960938,"atc":null,"runways":[],"runway_geometry":[],"beacons":[],"stands":[
 {"name":"01","crossroad_index":0,"x":-85532.171875,"z":51076.9609375,"heli":true,"plane":false,"length":42,"width":34,"height":14}
 ]},
-{"id":153,"name":"HL09","x":-74410.96875,"z":54011.53125,"atc":null,"runways":[],"beacons":[],"stands":[
+{"id":153,"name":"HL09","x":-74410.96875,"z":54011.53125,"atc":null,"runways":[],"runway_geometry":[],"beacons":[],"stands":[
 {"name":"02","crossroad_index":0,"x":-74391.265625,"z":54025.77734375,"heli":true,"plane":false,"length":42,"width":34,"height":14},
 {"name":"01","crossroad_index":1,"x":-74430.59375,"z":53997.30078125,"heli":true,"plane":false,"length":42,"width":34,"height":14}
 ]},
-{"id":154,"name":"HL08","x":-200058.703125,"z":-57188.457031,"atc":null,"runways":[],"beacons":[],"stands":[
+{"id":154,"name":"HL08","x":-200058.703125,"z":-57188.457031,"atc":null,"runways":[],"runway_geometry":[],"beacons":[],"stands":[
 {"name":"01","crossroad_index":0,"x":-200058.703125,"z":-57188.45703125,"heli":true,"plane":false,"length":42,"width":34,"height":14}
 ]},
-{"id":155,"name":"HL07","x":-193789.125,"z":-50862.128906,"atc":null,"runways":[],"beacons":[],"stands":[
+{"id":155,"name":"HL07","x":-193789.125,"z":-50862.128906,"atc":null,"runways":[],"runway_geometry":[],"beacons":[],"stands":[
 {"name":"01","crossroad_index":0,"x":-193789.125,"z":-50862.12890625,"heli":true,"plane":false,"length":42,"width":34,"height":14}
 ]},
-{"id":156,"name":"HS27","x":-176976.984375,"z":-2193.785645,"atc":null,"runways":[],"beacons":[],"stands":[
+{"id":156,"name":"HS27","x":-176976.984375,"z":-2193.785645,"atc":null,"runways":[],"runway_geometry":[],"beacons":[],"stands":[
 {"name":"01","crossroad_index":0,"x":-176976.984375,"z":-2193.7856445312,"heli":true,"plane":false,"length":42,"width":34,"height":14}
 ]},
-{"id":157,"name":"HL06","x":-189325.96875,"z":-39286.421875,"atc":null,"runways":[],"beacons":[],"stands":[
+{"id":157,"name":"HL06","x":-189325.96875,"z":-39286.421875,"atc":null,"runways":[],"runway_geometry":[],"beacons":[],"stands":[
 {"name":"01","crossroad_index":0,"x":-189325.96875,"z":-39286.421875,"heli":true,"plane":false,"length":42,"width":34,"height":14}
 ]},
-{"id":158,"name":"HMed30","x":221842.484375,"z":139624.34375,"atc":null,"runways":[],"beacons":[],"stands":[
+{"id":158,"name":"HMed30","x":221842.484375,"z":139624.34375,"atc":null,"runways":[],"runway_geometry":[],"beacons":[],"stands":[
 {"name":"01","crossroad_index":0,"x":221842.484375,"z":139624.34375,"heli":true,"plane":false,"length":42,"width":34,"height":14}
 ]},
-{"id":159,"name":"HMed29","x":31334.716797,"z":385438.6875,"atc":null,"runways":[],"beacons":[],"stands":[
+{"id":159,"name":"HMed29","x":31334.716797,"z":385438.6875,"atc":null,"runways":[],"runway_geometry":[],"beacons":[],"stands":[
 {"name":"01","crossroad_index":0,"x":31334.716796875,"z":385438.6875,"heli":true,"plane":false,"length":42,"width":34,"height":14}
 ]},
-{"id":160,"name":"HMed28","x":-55594.832031,"z":216633.0625,"atc":null,"runways":[],"beacons":[],"stands":[
+{"id":160,"name":"HMed28","x":-55594.832031,"z":216633.0625,"atc":null,"runways":[],"runway_geometry":[],"beacons":[],"stands":[
 {"name":"01","crossroad_index":0,"x":-55594.83203125,"z":216633.0625,"heli":true,"plane":false,"length":42,"width":34,"height":14}
 ]},
-{"id":161,"name":"HMed27","x":100143.203125,"z":196394.390625,"atc":null,"runways":[],"beacons":[],"stands":[
+{"id":161,"name":"HMed27","x":100143.203125,"z":196394.390625,"atc":null,"runways":[],"runway_geometry":[],"beacons":[],"stands":[
 {"name":"01","crossroad_index":0,"x":100143.203125,"z":196394.390625,"heli":true,"plane":false,"length":42,"width":34,"height":14}
 ]},
-{"id":162,"name":"HMed26","x":127277.054688,"z":111782.953125,"atc":null,"runways":[],"beacons":[],"stands":[
+{"id":162,"name":"HMed26","x":127277.054688,"z":111782.953125,"atc":null,"runways":[],"runway_geometry":[],"beacons":[],"stands":[
 {"name":"01","crossroad_index":0,"x":127277.0546875,"z":111782.953125,"heli":true,"plane":false,"length":42,"width":34,"height":14}
 ]},
-{"id":163,"name":"HMed25","x":-366070.90625,"z":-20651.453125,"atc":null,"runways":[],"beacons":[],"stands":[
+{"id":163,"name":"HMed25","x":-366070.90625,"z":-20651.453125,"atc":null,"runways":[],"runway_geometry":[],"beacons":[],"stands":[
 {"name":"01","crossroad_index":0,"x":-366070.90625,"z":-20651.453125,"heli":true,"plane":false,"length":42,"width":34,"height":14}
 ]},
-{"id":164,"name":"HMed24","x":-124216.078125,"z":-34665.90625,"atc":null,"runways":[],"beacons":[],"stands":[
+{"id":164,"name":"HMed24","x":-124216.078125,"z":-34665.90625,"atc":null,"runways":[],"runway_geometry":[],"beacons":[],"stands":[
 {"name":"01","crossroad_index":0,"x":-124216.078125,"z":-34665.90625,"heli":true,"plane":false,"length":42,"width":34,"height":14}
 ]},
-{"id":165,"name":"HMed23","x":-24323.556641,"z":-270753.96875,"atc":null,"runways":[],"beacons":[],"stands":[
+{"id":165,"name":"HMed23","x":-24323.556641,"z":-270753.96875,"atc":null,"runways":[],"runway_geometry":[],"beacons":[],"stands":[
 {"name":"01","crossroad_index":0,"x":-24323.556640625,"z":-270753.96875,"heli":true,"plane":false,"length":42,"width":34,"height":14}
 ]},
-{"id":166,"name":"HMed22","x":-348647.8125,"z":-60.603279,"atc":null,"runways":[],"beacons":[],"stands":[
+{"id":166,"name":"HMed22","x":-348647.8125,"z":-60.603279,"atc":null,"runways":[],"runway_geometry":[],"beacons":[],"stands":[
 {"name":"01","crossroad_index":0,"x":-348647.8125,"z":-60.603275299072,"heli":true,"plane":false,"length":42,"width":34,"height":14}
 ]},
-{"id":167,"name":"HMed21","x":-174607.421875,"z":25824.818359,"atc":null,"runways":[],"beacons":[],"stands":[
+{"id":167,"name":"HMed21","x":-174607.421875,"z":25824.818359,"atc":null,"runways":[],"runway_geometry":[],"beacons":[],"stands":[
 {"name":"01","crossroad_index":0,"x":-174607.421875,"z":25824.818359375,"heli":true,"plane":false,"length":42,"width":34,"height":14}
 ]},
-{"id":168,"name":"HMed20","x":-313531.53125,"z":-109070.703125,"atc":null,"runways":[],"beacons":[],"stands":[
+{"id":168,"name":"HMed20","x":-313531.53125,"z":-109070.703125,"atc":null,"runways":[],"runway_geometry":[],"beacons":[],"stands":[
 {"name":"01","crossroad_index":0,"x":-313531.53125,"z":-109070.703125,"heli":true,"plane":false,"length":42,"width":34,"height":14}
 ]},
-{"id":169,"name":"HMed19","x":-241290.59375,"z":-92618.023438,"atc":null,"runways":[],"beacons":[],"stands":[
+{"id":169,"name":"HMed19","x":-241290.59375,"z":-92618.023438,"atc":null,"runways":[],"runway_geometry":[],"beacons":[],"stands":[
 {"name":"01","crossroad_index":0,"x":-241290.59375,"z":-92618.0234375,"heli":true,"plane":false,"length":42,"width":34,"height":14}
 ]},
-{"id":170,"name":"HMed18","x":-254881.078125,"z":-63877.308594,"atc":null,"runways":[],"beacons":[],"stands":[
+{"id":170,"name":"HMed18","x":-254881.078125,"z":-63877.308594,"atc":null,"runways":[],"runway_geometry":[],"beacons":[],"stands":[
 {"name":"01","crossroad_index":0,"x":-254881.078125,"z":-63877.30859375,"heli":true,"plane":false,"length":42,"width":34,"height":14}
 ]},
-{"id":171,"name":"HMed17","x":-167396.859375,"z":37139.230469,"atc":null,"runways":[],"beacons":[],"stands":[
+{"id":171,"name":"HMed17","x":-167396.859375,"z":37139.230469,"atc":null,"runways":[],"runway_geometry":[],"beacons":[],"stands":[
 {"name":"01","crossroad_index":0,"x":-167396.859375,"z":37139.23046875,"heli":true,"plane":false,"length":42,"width":34,"height":14}
 ]},
-{"id":172,"name":"HMed16","x":-35451.175781,"z":75210.96875,"atc":null,"runways":[],"beacons":[],"stands":[
+{"id":172,"name":"HMed16","x":-35451.175781,"z":75210.96875,"atc":null,"runways":[],"runway_geometry":[],"beacons":[],"stands":[
 {"name":"01","crossroad_index":0,"x":-35451.17578125,"z":75210.96875,"heli":true,"plane":false,"length":42,"width":34,"height":14}
 ]},
-{"id":173,"name":"HMed15","x":130717.890625,"z":26791.4375,"atc":null,"runways":[],"beacons":[],"stands":[
+{"id":173,"name":"HMed15","x":130717.890625,"z":26791.4375,"atc":null,"runways":[],"runway_geometry":[],"beacons":[],"stands":[
 {"name":"01","crossroad_index":0,"x":130717.890625,"z":26791.4375,"heli":true,"plane":false,"length":42,"width":34,"height":14}
 ]},
-{"id":174,"name":"HMed14","x":-15288.266602,"z":-1718.334473,"atc":null,"runways":[],"beacons":[],"stands":[
+{"id":174,"name":"HMed14","x":-15288.266602,"z":-1718.334473,"atc":null,"runways":[],"runway_geometry":[],"beacons":[],"stands":[
 {"name":"01","crossroad_index":0,"x":-15288.266601562,"z":-1718.3344726562,"heli":true,"plane":false,"length":42,"width":34,"height":14}
 ]},
-{"id":175,"name":"HMed13","x":-312183.625,"z":-96410.125,"atc":null,"runways":[],"beacons":[],"stands":[
+{"id":175,"name":"HMed13","x":-312183.625,"z":-96410.125,"atc":null,"runways":[],"runway_geometry":[],"beacons":[],"stands":[
 {"name":"01","crossroad_index":0,"x":-312183.625,"z":-96410.125,"heli":true,"plane":false,"length":42,"width":34,"height":14}
 ]},
-{"id":176,"name":"HMed12","x":-335957.4375,"z":-11038.44043,"atc":null,"runways":[],"beacons":[],"stands":[
+{"id":176,"name":"HMed12","x":-335957.4375,"z":-11038.44043,"atc":null,"runways":[],"runway_geometry":[],"beacons":[],"stands":[
 {"name":"01","crossroad_index":0,"x":-335957.4375,"z":-11038.440429688,"heli":true,"plane":false,"length":42,"width":34,"height":14}
 ]},
-{"id":177,"name":"HOil05","x":30205.117188,"z":383272.96875,"atc":null,"runways":[],"beacons":[],"stands":[
+{"id":177,"name":"HOil05","x":30205.117188,"z":383272.96875,"atc":null,"runways":[],"runway_geometry":[],"beacons":[],"stands":[
 {"name":"01","crossroad_index":0,"x":30205.1171875,"z":383272.96875,"heli":true,"plane":false,"length":42,"width":34,"height":14}
 ]},
-{"id":178,"name":"HOil04","x":15238.806641,"z":381282.0625,"atc":null,"runways":[],"beacons":[],"stands":[
+{"id":178,"name":"HOil04","x":15238.806641,"z":381282.0625,"atc":null,"runways":[],"runway_geometry":[],"beacons":[],"stands":[
 {"name":"01","crossroad_index":0,"x":15238.806640625,"z":381282.0625,"heli":true,"plane":false,"length":42,"width":34,"height":14}
 ]},
-{"id":179,"name":"HOil03","x":14742.870117,"z":365007.65625,"atc":null,"runways":[],"beacons":[],"stands":[
+{"id":179,"name":"HOil03","x":14742.870117,"z":365007.65625,"atc":null,"runways":[],"runway_geometry":[],"beacons":[],"stands":[
 {"name":"01","crossroad_index":0,"x":14742.870117188,"z":365007.65625,"heli":true,"plane":false,"length":42,"width":34,"height":14}
 ]},
-{"id":180,"name":"HOil02","x":30904.890625,"z":351943.03125,"atc":null,"runways":[],"beacons":[],"stands":[
+{"id":180,"name":"HOil02","x":30904.890625,"z":351943.03125,"atc":null,"runways":[],"runway_geometry":[],"beacons":[],"stands":[
 {"name":"01","crossroad_index":0,"x":30904.890625,"z":351943.03125,"heli":true,"plane":false,"length":42,"width":34,"height":14}
 ]},
-{"id":181,"name":"HOil01","x":-50325.945313,"z":182096.609375,"atc":null,"runways":[],"beacons":[],"stands":[
+{"id":181,"name":"HOil01","x":-50325.945313,"z":182096.609375,"atc":null,"runways":[],"runway_geometry":[],"beacons":[],"stands":[
 {"name":"01","crossroad_index":0,"x":-50325.9453125,"z":182096.609375,"heli":true,"plane":false,"length":42,"width":34,"height":14}
 ]},
-{"id":182,"name":"H_med_orig_09","x":224352.53125,"z":-41733.660156,"atc":null,"runways":[],"beacons":[],"stands":[
+{"id":182,"name":"H_med_orig_09","x":224352.53125,"z":-41733.660156,"atc":null,"runways":[],"runway_geometry":[],"beacons":[],"stands":[
 {"name":"01","crossroad_index":0,"x":224352.53125,"z":-41733.66015625,"heli":true,"plane":false,"length":42,"width":34,"height":14}
 ]},
-{"id":183,"name":"HS34","x":-10727.029297,"z":8033.193848,"atc":null,"runways":[],"beacons":[],"stands":[
+{"id":183,"name":"HS34","x":-10727.029297,"z":8033.193848,"atc":null,"runways":[],"runway_geometry":[],"beacons":[],"stands":[
 {"name":"02","crossroad_index":0,"x":-10747.880859375,"z":8044.8515625,"heli":true,"plane":false,"length":42,"width":34,"height":14},
 {"name":"01","crossroad_index":1,"x":-10706.178710938,"z":8021.5361328125,"heli":true,"plane":false,"length":42,"width":34,"height":14}
 ]},
-{"id":184,"name":"HS04","x":81654.710938,"z":167697.421875,"atc":null,"runways":[],"beacons":[],"stands":[
+{"id":184,"name":"HS04","x":81654.710938,"z":167697.421875,"atc":null,"runways":[],"runway_geometry":[],"beacons":[],"stands":[
 {"name":"05","crossroad_index":0,"x":81654.7109375,"z":167697.421875,"heli":true,"plane":false,"length":42,"width":34,"height":14}
 ]},
-{"id":185,"name":"HS07","x":-44554.09375,"z":217666.21875,"atc":null,"runways":[],"beacons":[],"stands":[
+{"id":185,"name":"HS07","x":-44554.09375,"z":217666.21875,"atc":null,"runways":[],"runway_geometry":[],"beacons":[],"stands":[
 {"name":"02","crossroad_index":0,"x":-44512.9296875,"z":217686.859375,"heli":true,"plane":false,"length":42,"width":34,"height":14},
 {"name":"01","crossroad_index":1,"x":-44595.25390625,"z":217645.59375,"heli":true,"plane":false,"length":42,"width":34,"height":14}
 ]},
-{"id":186,"name":"HI18","x":-280598.5,"z":-91036.359375,"atc":null,"runways":[],"beacons":[],"stands":[
+{"id":186,"name":"HI18","x":-280598.5,"z":-91036.359375,"atc":null,"runways":[],"runway_geometry":[],"beacons":[],"stands":[
 {"name":"02","crossroad_index":0,"x":-280568.28125,"z":-91007.7734375,"heli":true,"plane":false,"length":42,"width":34,"height":14},
 {"name":"01","crossroad_index":1,"x":-280628.75,"z":-91064.9453125,"heli":true,"plane":false,"length":42,"width":34,"height":14}
 ]},
-{"id":187,"name":"HS03","x":-43227.71875,"z":218511.390625,"atc":null,"runways":[],"beacons":[],"stands":[
+{"id":187,"name":"HS03","x":-43227.71875,"z":218511.390625,"atc":null,"runways":[],"runway_geometry":[],"beacons":[],"stands":[
 {"name":"02","crossroad_index":0,"x":-43230.05859375,"z":218558.234375,"heli":true,"plane":false,"length":42,"width":34,"height":14},
 {"name":"01","crossroad_index":1,"x":-43225.21875,"z":218464.359375,"heli":true,"plane":false,"length":42,"width":34,"height":14}
 ]},
-{"id":188,"name":"HS36","x":-198932.3125,"z":17115.625,"atc":null,"runways":[],"beacons":[],"stands":[
+{"id":188,"name":"HS36","x":-198932.3125,"z":17115.625,"atc":null,"runways":[],"runway_geometry":[],"beacons":[],"stands":[
 {"name":"02","crossroad_index":0,"x":-198966.515625,"z":17156.896484375,"heli":true,"plane":false,"length":42,"width":34,"height":14},
 {"name":"01","crossroad_index":1,"x":-198898.125,"z":17074.3515625,"heli":true,"plane":false,"length":42,"width":34,"height":14}
 ]},
-{"id":189,"name":"HS28","x":-194770.515625,"z":28548.925781,"atc":null,"runways":[],"beacons":[],"stands":[
+{"id":189,"name":"HS28","x":-194770.515625,"z":28548.925781,"atc":null,"runways":[],"runway_geometry":[],"beacons":[],"stands":[
 {"name":"01","crossroad_index":0,"x":-194770.515625,"z":28548.92578125,"heli":true,"plane":false,"length":42,"width":34,"height":14}
 ]},
-{"id":190,"name":"HS29","x":-197349.5,"z":28554.351563,"atc":null,"runways":[],"beacons":[],"stands":[
+{"id":190,"name":"HS29","x":-197349.5,"z":28554.351563,"atc":null,"runways":[],"runway_geometry":[],"beacons":[],"stands":[
 {"name":"01","crossroad_index":0,"x":-197336.234375,"z":28511.2734375,"heli":true,"plane":false,"length":42,"width":34,"height":14},
 {"name":"02","crossroad_index":1,"x":-197362.78125,"z":28597.427734375,"heli":true,"plane":false,"length":42,"width":34,"height":14}
 ]},
-{"id":191,"name":"HS30","x":-194069.359375,"z":28007.244141,"atc":null,"runways":[],"beacons":[],"stands":[
+{"id":191,"name":"HS30","x":-194069.359375,"z":28007.244141,"atc":null,"runways":[],"runway_geometry":[],"beacons":[],"stands":[
 {"name":"01","crossroad_index":0,"x":-194069.359375,"z":28007.244140625,"heli":true,"plane":false,"length":42,"width":34,"height":14}
 ]},
-{"id":192,"name":"HT02","x":223448.421875,"z":-42507.359375,"atc":null,"runways":[],"beacons":[],"stands":[
+{"id":192,"name":"HT02","x":223448.421875,"z":-42507.359375,"atc":null,"runways":[],"runway_geometry":[],"beacons":[],"stands":[
 {"name":"01","crossroad_index":0,"x":223398.328125,"z":-42536.6796875,"heli":true,"plane":false,"length":42,"width":34,"height":14},
 {"name":"02","crossroad_index":1,"x":223498.53125,"z":-42478.03125,"heli":true,"plane":false,"length":42,"width":34,"height":14}
 ]},
-{"id":193,"name":"HI20","x":-222915.4375,"z":-52884.019531,"atc":null,"runways":[],"beacons":[],"stands":[
+{"id":193,"name":"HI20","x":-222915.4375,"z":-52884.019531,"atc":null,"runways":[],"runway_geometry":[],"beacons":[],"stands":[
 {"name":"01","crossroad_index":0,"x":-222915.4375,"z":-52884.01953125,"heli":true,"plane":false,"length":42,"width":34,"height":14}
 ]},
-{"id":194,"name":"HI26","x":-322235.25,"z":-115473.703125,"atc":null,"runways":[],"beacons":[],"stands":[
+{"id":194,"name":"HI26","x":-322235.25,"z":-115473.703125,"atc":null,"runways":[],"runway_geometry":[],"beacons":[],"stands":[
 {"name":"01","crossroad_index":0,"x":-322235.25,"z":-115473.703125,"heli":true,"plane":false,"length":42,"width":34,"height":14}
 ]},
-{"id":195,"name":"HI25","x":-201979.78125,"z":-68354.03125,"atc":null,"runways":[],"beacons":[],"stands":[
+{"id":195,"name":"HI25","x":-201979.78125,"z":-68354.03125,"atc":null,"runways":[],"runway_geometry":[],"beacons":[],"stands":[
 {"name":"02","crossroad_index":0,"x":-201946.765625,"z":-68313.1328125,"heli":true,"plane":false,"length":42,"width":34,"height":14},
 {"name":"01","crossroad_index":1,"x":-202009.09375,"z":-68398.484375,"heli":true,"plane":false,"length":42,"width":34,"height":14}
 ]},
-{"id":196,"name":"HI24","x":-315846.625,"z":-112004.65625,"atc":null,"runways":[],"beacons":[],"stands":[
+{"id":196,"name":"HI24","x":-315846.625,"z":-112004.65625,"atc":null,"runways":[],"runway_geometry":[],"beacons":[],"stands":[
 {"name":"01","crossroad_index":0,"x":-315801.59375,"z":-112024.265625,"heli":true,"plane":false,"length":42,"width":34,"height":14},
 {"name":"02","crossroad_index":1,"x":-315817.125,"z":-111964.7265625,"heli":true,"plane":false,"length":42,"width":34,"height":14},
 {"name":"03","crossroad_index":2,"x":-315891.65625,"z":-111986.1875,"heli":true,"plane":false,"length":42,"width":34,"height":14},
 {"name":"04","crossroad_index":3,"x":-315873.5,"z":-112044.59375,"heli":true,"plane":false,"length":42,"width":34,"height":14}
 ]},
-{"id":197,"name":"HI23","x":-360223.125,"z":-102285.273438,"atc":null,"runways":[],"beacons":[],"stands":[
+{"id":197,"name":"HI23","x":-360223.125,"z":-102285.273438,"atc":null,"runways":[],"runway_geometry":[],"beacons":[],"stands":[
 {"name":"03","crossroad_index":0,"x":-360185,"z":-102275.59375,"heli":true,"plane":false,"length":42,"width":34,"height":14},
 {"name":"05","crossroad_index":1,"x":-360228.0625,"z":-102209.65625,"heli":true,"plane":false,"length":42,"width":34,"height":14},
 {"name":"08","crossroad_index":2,"x":-360276.875,"z":-102336.078125,"heli":true,"plane":false,"length":42,"width":34,"height":14},
@@ -3461,29 +3461,29 @@
 {"name":"07","crossroad_index":6,"x":-360260.28125,"z":-102293.890625,"heli":true,"plane":false,"length":42,"width":34,"height":14},
 {"name":"04","crossroad_index":7,"x":-360169.25,"z":-102233.8203125,"heli":true,"plane":false,"length":42,"width":34,"height":14}
 ]},
-{"id":198,"name":"HI22","x":-322427.25,"z":-102375.296875,"atc":null,"runways":[],"beacons":[],"stands":[
+{"id":198,"name":"HI22","x":-322427.25,"z":-102375.296875,"atc":null,"runways":[],"runway_geometry":[],"beacons":[],"stands":[
 {"name":"03","crossroad_index":0,"x":-322437.75,"z":-102329.3828125,"heli":true,"plane":false,"length":42,"width":34,"height":14},
 {"name":"04","crossroad_index":1,"x":-322473,"z":-102383.421875,"heli":true,"plane":false,"length":42,"width":34,"height":14},
 {"name":"02","crossroad_index":2,"x":-322381.5,"z":-102366.171875,"heli":true,"plane":false,"length":42,"width":34,"height":14},
 {"name":"01","crossroad_index":3,"x":-322417.3125,"z":-102421.2109375,"heli":true,"plane":false,"length":42,"width":34,"height":14}
 ]},
-{"id":199,"name":"HI21","x":-249323.640625,"z":-54436.375,"atc":null,"runways":[],"beacons":[],"stands":[
+{"id":199,"name":"HI21","x":-249323.640625,"z":-54436.375,"atc":null,"runways":[],"runway_geometry":[],"beacons":[],"stands":[
 {"name":"03","crossroad_index":0,"x":-249344.890625,"z":-54425.0390625,"heli":true,"plane":false,"length":42,"width":34,"height":14},
 {"name":"01","crossroad_index":1,"x":-249296.953125,"z":-54490.91796875,"heli":true,"plane":false,"length":42,"width":34,"height":14},
 {"name":"04","crossroad_index":2,"x":-249346.46875,"z":-54376.7109375,"heli":true,"plane":false,"length":42,"width":34,"height":14},
 {"name":"02","crossroad_index":3,"x":-249343.390625,"z":-54492.1640625,"heli":true,"plane":false,"length":42,"width":34,"height":14}
 ]},
-{"id":200,"name":"HJ04","x":-282810.03125,"z":6809.364746,"atc":null,"runways":[],"beacons":[],"stands":[
+{"id":200,"name":"HJ04","x":-282810.03125,"z":6809.364746,"atc":null,"runways":[],"runway_geometry":[],"beacons":[],"stands":[
 {"name":"01","crossroad_index":0,"x":-282810.03125,"z":6809.3647460938,"heli":true,"plane":false,"length":42,"width":34,"height":14}
 ]},
-{"id":201,"name":"HJ03","x":-281967.4375,"z":7073.218262,"atc":null,"runways":[],"beacons":[],"stands":[
+{"id":201,"name":"HJ03","x":-281967.4375,"z":7073.218262,"atc":null,"runways":[],"runway_geometry":[],"beacons":[],"stands":[
 {"name":"01","crossroad_index":0,"x":-281967.4375,"z":7073.2182617188,"heli":true,"plane":false,"length":42,"width":34,"height":14}
 ]},
-{"id":202,"name":"HJ02","x":-270217.375,"z":-5879.893555,"atc":null,"runways":[],"beacons":[],"stands":[
+{"id":202,"name":"HJ02","x":-270217.375,"z":-5879.893555,"atc":null,"runways":[],"runway_geometry":[],"beacons":[],"stands":[
 {"name":"02","crossroad_index":0,"x":-270234.96875,"z":-5837.5112304688,"heli":true,"plane":false,"length":42,"width":34,"height":14},
 {"name":"01","crossroad_index":1,"x":-270199.78125,"z":-5922.2763671875,"heli":true,"plane":false,"length":42,"width":34,"height":14}
 ]},
-{"id":203,"name":"HJ01","x":-193745.6875,"z":255127.96875,"atc":null,"runways":[],"beacons":[],"stands":[
+{"id":203,"name":"HJ01","x":-193745.6875,"z":255127.96875,"atc":null,"runways":[],"runway_geometry":[],"beacons":[],"stands":[
 {"name":"02","crossroad_index":0,"x":-193697.84375,"z":255055.953125,"heli":true,"plane":false,"length":42,"width":34,"height":14},
 {"name":"06","crossroad_index":1,"x":-193837.0625,"z":255154.671875,"heli":true,"plane":false,"length":42,"width":34,"height":14},
 {"name":"05","crossroad_index":2,"x":-193836.96875,"z":255105.140625,"heli":true,"plane":false,"length":42,"width":34,"height":14},
@@ -3492,59 +3492,59 @@
 {"name":"03","crossroad_index":5,"x":-193745.9375,"z":255055.953125,"heli":true,"plane":false,"length":42,"width":34,"height":14},
 {"name":"04","crossroad_index":6,"x":-193838.265625,"z":255055.171875,"heli":true,"plane":false,"length":42,"width":34,"height":14}
 ]},
-{"id":204,"name":"HL05","x":-205086.9375,"z":-71998.890625,"atc":null,"runways":[],"beacons":[],"stands":[
+{"id":204,"name":"HL05","x":-205086.9375,"z":-71998.890625,"atc":null,"runways":[],"runway_geometry":[],"beacons":[],"stands":[
 {"name":"02","crossroad_index":0,"x":-205087.03125,"z":-71998.71875,"heli":true,"plane":false,"length":42,"width":34,"height":14},
 {"name":"03","crossroad_index":1,"x":-205138.578125,"z":-72004.6875,"heli":true,"plane":false,"length":42,"width":34,"height":14},
 {"name":"01","crossroad_index":2,"x":-205035.28125,"z":-71993.09375,"heli":true,"plane":false,"length":42,"width":34,"height":14}
 ]},
-{"id":205,"name":"HL04","x":-208089.21875,"z":-53706.59375,"atc":null,"runways":[],"beacons":[],"stands":[
+{"id":205,"name":"HL04","x":-208089.21875,"z":-53706.59375,"atc":null,"runways":[],"runway_geometry":[],"beacons":[],"stands":[
 {"name":"02","crossroad_index":0,"x":-208089.078125,"z":-53706.22265625,"heli":true,"plane":false,"length":42,"width":34,"height":14},
 {"name":"01","crossroad_index":1,"x":-208103.234375,"z":-53753.80859375,"heli":true,"plane":false,"length":42,"width":34,"height":14},
 {"name":"03","crossroad_index":2,"x":-208075.21875,"z":-53659.37890625,"heli":true,"plane":false,"length":42,"width":34,"height":14}
 ]},
-{"id":206,"name":"HL03","x":-202835.875,"z":-43949.472656,"atc":null,"runways":[],"beacons":[],"stands":[
+{"id":206,"name":"HL03","x":-202835.875,"z":-43949.472656,"atc":null,"runways":[],"runway_geometry":[],"beacons":[],"stands":[
 {"name":"01","crossroad_index":0,"x":-202841.203125,"z":-43995.83203125,"heli":true,"plane":false,"length":42,"width":34,"height":14},
 {"name":"03","crossroad_index":1,"x":-202830.703125,"z":-43903.11328125,"heli":true,"plane":false,"length":42,"width":34,"height":14},
 {"name":"04","crossroad_index":2,"x":-202875.859375,"z":-43925.0546875,"heli":true,"plane":false,"length":42,"width":34,"height":14},
 {"name":"02","crossroad_index":3,"x":-202795.890625,"z":-43974.2734375,"heli":true,"plane":false,"length":42,"width":34,"height":14}
 ]},
-{"id":207,"name":"HL02","x":-203320.53125,"z":-72816.695313,"atc":null,"runways":[],"beacons":[],"stands":[
+{"id":207,"name":"HL02","x":-203320.53125,"z":-72816.695313,"atc":null,"runways":[],"runway_geometry":[],"beacons":[],"stands":[
 {"name":"01","crossroad_index":0,"x":-203360.53125,"z":-72835.453125,"heli":true,"plane":false,"length":42,"width":34,"height":14},
 {"name":"03","crossroad_index":1,"x":-203280.53125,"z":-72797.9375,"heli":true,"plane":false,"length":42,"width":34,"height":14},
 {"name":"02","crossroad_index":2,"x":-203321.75,"z":-72816.3515625,"heli":true,"plane":false,"length":42,"width":34,"height":14}
 ]},
-{"id":208,"name":"HL01","x":-192752.328125,"z":-69701.320313,"atc":null,"runways":[],"beacons":[],"stands":[
+{"id":208,"name":"HL01","x":-192752.328125,"z":-69701.320313,"atc":null,"runways":[],"runway_geometry":[],"beacons":[],"stands":[
 {"name":"01","crossroad_index":0,"x":-192752.328125,"z":-69701.3203125,"heli":true,"plane":false,"length":42,"width":34,"height":14}
 ]},
-{"id":209,"name":"HS32","x":-327453.5,"z":13265.248047,"atc":null,"runways":[],"beacons":[],"stands":[
+{"id":209,"name":"HS32","x":-327453.5,"z":13265.248047,"atc":null,"runways":[],"runway_geometry":[],"beacons":[],"stands":[
 {"name":"02","crossroad_index":0,"x":-327409.5625,"z":13285.690429688,"heli":true,"plane":false,"length":42,"width":34,"height":14},
 {"name":"01","crossroad_index":1,"x":-327497.40625,"z":13244.8046875,"heli":true,"plane":false,"length":42,"width":34,"height":14}
 ]},
-{"id":210,"name":"HS31","x":-144529.75,"z":52020.828125,"atc":null,"runways":[],"beacons":[],"stands":[
+{"id":210,"name":"HS31","x":-144529.75,"z":52020.828125,"atc":null,"runways":[],"runway_geometry":[],"beacons":[],"stands":[
 {"name":"02","crossroad_index":0,"x":-144529.765625,"z":52021.07421875,"heli":true,"plane":false,"length":42,"width":34,"height":14},
 {"name":"03","crossroad_index":1,"x":-144529.75,"z":52072.7578125,"heli":true,"plane":false,"length":42,"width":34,"height":14},
 {"name":"01","crossroad_index":2,"x":-144529.765625,"z":51968.89453125,"heli":true,"plane":false,"length":42,"width":34,"height":14}
 ]},
-{"id":211,"name":"HOil06","x":-323127.75,"z":9754.041016,"atc":null,"runways":[],"beacons":[],"stands":[
+{"id":211,"name":"HOil06","x":-323127.75,"z":9754.041016,"atc":null,"runways":[],"runway_geometry":[],"beacons":[],"stands":[
 {"name":"01","crossroad_index":0,"x":-323127.75,"z":9754.041015625,"heli":true,"plane":false,"length":42,"width":34,"height":14}
 ]},
-{"id":212,"name":"HS40","x":-243956.65625,"z":1595.556763,"atc":null,"runways":[],"beacons":[],"stands":[
+{"id":212,"name":"HS40","x":-243956.65625,"z":1595.556763,"atc":null,"runways":[],"runway_geometry":[],"beacons":[],"stands":[
 {"name":"02","crossroad_index":0,"x":-243987.25,"z":1640.8037109375,"heli":true,"plane":false,"length":42,"width":34,"height":14},
 {"name":"01","crossroad_index":1,"x":-243926.0625,"z":1550.3098144531,"heli":true,"plane":false,"length":42,"width":34,"height":14}
 ]},
-{"id":213,"name":"HS39","x":-268636.0625,"z":-55162.117188,"atc":null,"runways":[],"beacons":[],"stands":[
+{"id":213,"name":"HS39","x":-268636.0625,"z":-55162.117188,"atc":null,"runways":[],"runway_geometry":[],"beacons":[],"stands":[
 {"name":"02","crossroad_index":0,"x":-268686.125,"z":-55147.14453125,"heli":true,"plane":false,"length":42,"width":34,"height":14},
 {"name":"01","crossroad_index":1,"x":-268585.90625,"z":-55177.17578125,"heli":true,"plane":false,"length":42,"width":34,"height":14}
 ]},
-{"id":214,"name":"HS38","x":-286938.03125,"z":2538.717773,"atc":null,"runways":[],"beacons":[],"stands":[
+{"id":214,"name":"HS38","x":-286938.03125,"z":2538.717773,"atc":null,"runways":[],"runway_geometry":[],"beacons":[],"stands":[
 {"name":"02","crossroad_index":0,"x":-286989.1875,"z":2517.0080566406,"heli":true,"plane":false,"length":42,"width":34,"height":14},
 {"name":"01","crossroad_index":1,"x":-286886.875,"z":2560.427734375,"heli":true,"plane":false,"length":42,"width":34,"height":14}
 ]},
-{"id":215,"name":"HS37","x":-164441.6875,"z":45795.5,"atc":null,"runways":[],"beacons":[],"stands":[
+{"id":215,"name":"HS37","x":-164441.6875,"z":45795.5,"atc":null,"runways":[],"runway_geometry":[],"beacons":[],"stands":[
 {"name":"01","crossroad_index":0,"x":-164404.03125,"z":45756.72265625,"heli":true,"plane":false,"length":42,"width":34,"height":14},
 {"name":"02","crossroad_index":1,"x":-164479.328125,"z":45834.2734375,"heli":true,"plane":false,"length":42,"width":34,"height":14}
 ]},
-{"id":216,"name":"Gulechoba","x":327712.913574,"z":366610.120767,"atc":null,"runways":[{"id":1,"name":"01-19","start":"01","end":"19"}],"beacons":[],"stands":[
+{"id":216,"name":"Gulechoba","x":327712.913574,"z":366610.120767,"atc":null,"runways":[{"id":1,"name":"01-19","start":"01","end":"19"}],"runway_geometry":[{"name":"1","x":327712.90625,"z":366610.125,"course":-0.19198733568192,"length":1366.4963575991,"width":45}],"beacons":[],"stands":[
 {"name":"11","crossroad_index":0,"x":327156.15625,"z":366854.84375,"heli":true,"plane":true,"length":21,"width":15,"height":8},
 {"name":"03","crossroad_index":1,"x":327036,"z":366864.5625,"heli":true,"plane":true,"length":21,"width":15,"height":8},
 {"name":"17","crossroad_index":2,"x":327214.625,"z":366868,"heli":true,"plane":true,"length":21,"width":15,"height":8},
@@ -3569,7 +3569,7 @@
 {"name":"13","crossroad_index":23,"x":327175.3125,"z":366860.21875,"heli":true,"plane":true,"length":21,"width":15,"height":8},
 {"name":"15","crossroad_index":24,"x":327195.4375,"z":366862.625,"heli":true,"plane":true,"length":21,"width":15,"height":8}
 ]},
-{"id":217,"name":"Diyarbakir","x":314792.109375,"z":388196.765625,"atc":{"vhf_low_hz":38900000,"vhf_high_hz":132400000,"uhf_hz":225000000,"hf_hz":3800000},"runways":[{"id":2,"name":"34L-16R","start":"34L","end":"16R"},{"id":1,"name":"34R-16L","start":"34R","end":"16L"}],"beacons":[{"id":"airfield217_0","runway_id":1,"side":"16L"},{"id":"airfield217_1","runway_id":1,"side":"34R"},{"id":"airfield217_2","runway_id":null,"side":null},{"id":"airfield217_3","runway_id":1,"side":"16L"},{"id":"airfield217_4","runway_id":1,"side":"34R"},{"id":"airfield217_5","runway_id":null,"side":null}],"stands":[
+{"id":217,"name":"Diyarbakir","x":314792.109375,"z":388196.765625,"atc":{"vhf_low_hz":38900000,"vhf_high_hz":132400000,"uhf_hz":225000000,"hf_hz":3800000},"runways":[{"id":2,"name":"34L-16R","start":"34L","end":"16R"},{"id":1,"name":"34R-16L","start":"34R","end":"16L"}],"runway_geometry":[{"name":"34","x":314792.125,"z":388196.75,"course":0.31732097268105,"length":3485.2199202601,"width":60},{"name":"16","x":314860.34375,"z":388400.53125,"course":0.31742197275162,"length":3485.2199202601,"width":60}],"beacons":[{"id":"airfield217_0","runway_id":1,"side":"16L"},{"id":"airfield217_1","runway_id":1,"side":"34R"},{"id":"airfield217_2","runway_id":null,"side":null},{"id":"airfield217_3","runway_id":1,"side":"16L"},{"id":"airfield217_4","runway_id":1,"side":"34R"},{"id":"airfield217_5","runway_id":null,"side":null}],"stands":[
 {"name":"41","crossroad_index":0,"x":316417.25,"z":388311.28125,"heli":true,"plane":true,"length":20,"width":14,"height":6},
 {"name":"16","crossroad_index":1,"x":316186.25,"z":387566.75,"heli":true,"plane":true,"length":20,"width":14,"height":6},
 {"name":"86","crossroad_index":2,"x":314476.96875,"z":388835.53125,"heli":true,"plane":true,"length":21,"width":15,"height":8},
@@ -3704,7 +3704,7 @@
 {"name":"47","crossroad_index":135,"x":316027.9375,"z":388449.59375,"heli":true,"plane":true,"length":18.5,"width":12.5,"height":5.5},
 {"name":"50","crossroad_index":136,"x":315845,"z":388380.9375,"heli":true,"plane":true,"length":26,"width":24,"height":11}
 ]},
-{"id":218,"name":"Konya","x":343087.3125,"z":-282944.109375,"atc":{"vhf_low_hz":38900000,"vhf_high_hz":132400000,"uhf_hz":225000000,"hf_hz":3800000},"runways":[{"id":2,"name":"01R-19L","start":"01R","end":"19L"},{"id":1,"name":"01L-19R","start":"01L","end":"19R"}],"beacons":[{"id":"airfield218_0","runway_id":null,"side":null},{"id":"airfield218_1","runway_id":1,"side":"01L"},{"id":"airfield218_2","runway_id":null,"side":null},{"id":"airfield218_3","runway_id":1,"side":"01L"},{"id":"airfield218_4","runway_id":1,"side":"01L"},{"id":"airfield218_5","runway_id":null,"side":null}],"stands":[
+{"id":218,"name":"Konya","x":343087.3125,"z":-282944.109375,"atc":{"vhf_low_hz":38900000,"vhf_high_hz":132400000,"uhf_hz":225000000,"hf_hz":3800000},"runways":[{"id":2,"name":"01R-19L","start":"01R","end":"19L"},{"id":1,"name":"01L-19R","start":"01L","end":"19R"}],"runway_geometry":[{"name":"1","x":343087.3125,"z":-282944.125,"course":-0.36134207248688,"length":2925.4206763149,"width":65},{"name":"19","x":343160.5,"z":-283143.03125,"course":-0.36143460869789,"length":2925.4206763149,"width":65}],"beacons":[{"id":"airfield218_0","runway_id":null,"side":null},{"id":"airfield218_1","runway_id":1,"side":"01L"},{"id":"airfield218_2","runway_id":null,"side":null},{"id":"airfield218_3","runway_id":1,"side":"01L"},{"id":"airfield218_4","runway_id":1,"side":"01L"},{"id":"airfield218_5","runway_id":null,"side":null}],"stands":[
 {"name":"13","crossroad_index":0,"x":343174.15625,"z":-282517.59375,"heli":true,"plane":true,"length":21,"width":15,"height":8},
 {"name":"150","crossroad_index":1,"x":344912.46875,"z":-282732.90625,"heli":true,"plane":false,"length":42,"width":34,"height":14},
 {"name":"05","crossroad_index":2,"x":343856.21875,"z":-281634.84375,"heli":true,"plane":true,"length":41,"width":41.5,"height":18},
@@ -3858,7 +3858,7 @@
 {"name":"08","crossroad_index":168,"x":343682.28125,"z":-281697.78125,"heli":true,"plane":true,"length":41,"width":41.5,"height":18},
 {"name":"151","crossroad_index":169,"x":344763.33313543,"z":-283030.33419138,"heli":false,"plane":true,"length":40,"width":40,"height":12}
 ]},
-{"id":219,"name":"Adiyaman","x":296265.23657,"z":236003.999203,"atc":{"vhf_low_hz":41850000,"vhf_high_hz":121500000,"uhf_hz":243000000,"hf_hz":5000000},"runways":[{"id":1,"name":"04-22","start":"04","end":"22"}],"beacons":[{"id":"airfield219_0","runway_id":1,"side":"04"},{"id":"airfield219_1","runway_id":1,"side":"04"}],"stands":[
+{"id":219,"name":"Adiyaman","x":296265.23657,"z":236003.999203,"atc":{"vhf_low_hz":41850000,"vhf_high_hz":121500000,"uhf_hz":243000000,"hf_hz":5000000},"runways":[{"id":1,"name":"04-22","start":"04","end":"22"}],"runway_geometry":[{"name":"4","x":296265.25,"z":236004,"course":-0.86691725254059,"length":1942.5071585719,"width":65}],"beacons":[{"id":"airfield219_0","runway_id":1,"side":"04"},{"id":"airfield219_1","runway_id":1,"side":"04"}],"stands":[
 {"name":"05","crossroad_index":0,"x":297035.0625,"z":236491.875,"heli":false,"plane":true,"length":21,"width":15,"height":8},
 {"name":"03","crossroad_index":1,"x":296797.59375,"z":236190.609375,"heli":true,"plane":true,"length":41,"width":41.5,"height":18},
 {"name":"01","crossroad_index":3,"x":296736.15625,"z":236120.984375,"heli":true,"plane":true,"length":41,"width":41.5,"height":18},
@@ -3866,7 +3866,7 @@
 {"name":"04","crossroad_index":6,"x":296829.75,"z":236227.203125,"heli":true,"plane":true,"length":41,"width":41.5,"height":18},
 {"name":"06","crossroad_index":7,"x":297050.9375,"z":236509.59375,"heli":false,"plane":true,"length":21,"width":15,"height":8}
 ]},
-{"id":220,"name":"Tel Nof","x":-349771.3125,"z":-111673.332031,"atc":{"vhf_low_hz":39100000,"vhf_high_hz":128100000,"uhf_hz":250650000,"hf_hz":4100000},"runways":[{"id":3,"name":"33-15","start":"33","end":"15"},{"id":1,"name":"18-36","start":"18","end":"36"},{"id":2,"name":"33-15","start":"33","end":"15"}],"beacons":[{"id":"airfield220_0","runway_id":null,"side":null},{"id":"airfield220_1","runway_id":1,"side":"36"},{"id":"airfield220_2","runway_id":1,"side":"36"}],"stands":[
+{"id":220,"name":"Tel Nof","x":-349771.3125,"z":-111673.332031,"atc":{"vhf_low_hz":39100000,"vhf_high_hz":128100000,"uhf_hz":250650000,"hf_hz":4100000},"runways":[{"id":3,"name":"33-15","start":"33","end":"15"},{"id":1,"name":"18-36","start":"18","end":"36"},{"id":2,"name":"33-15","start":"33","end":"15"}],"runway_geometry":[{"name":"33","x":-349771.3125,"z":-111673.328125,"course":0.47295969724655,"length":2166.2393700517,"width":65},{"name":"15","x":-349954.75,"z":-113080.2890625,"course":3.0572047233582,"length":2166.2393700517,"width":65},{"name":"18","x":-349823.625,"z":-112211.40625,"course":0.47299036383629,"length":2236.489843403,"width":65}],"beacons":[{"id":"airfield220_0","runway_id":null,"side":null},{"id":"airfield220_1","runway_id":1,"side":"36"},{"id":"airfield220_2","runway_id":1,"side":"36"}],"stands":[
 {"name":"41","crossroad_index":0,"x":-349562.875,"z":-112837.3125,"heli":true,"plane":true,"length":15.25,"width":10.25,"height":8},
 {"name":"15","crossroad_index":1,"x":-349612.15625,"z":-113499.1875,"heli":true,"plane":false,"length":30,"width":23,"height":10},
 {"name":"128","crossroad_index":2,"x":-349681.82061399,"z":-114186.54092125,"heli":true,"plane":true,"length":21,"width":15,"height":8},
@@ -4003,7 +4003,7 @@
 {"name":"120","crossroad_index":139,"x":-350438.09375,"z":-113685.46875,"heli":true,"plane":true,"length":21,"width":15,"height":8},
 {"name":"109","crossroad_index":140,"x":-351321.06889503,"z":-113528.2060914,"heli":true,"plane":true,"length":21,"width":15,"height":8}
 ]},
-{"id":221,"name":"Ben Gurion","x":-331339.375,"z":-106248.296875,"atc":{"vhf_low_hz":39150000,"vhf_high_hz":134600000,"uhf_hz":250700000,"hf_hz":4125000},"runways":[{"id":2,"name":"12-30","start":"12","end":"30"},{"id":3,"name":"21-03","start":"21","end":"03"},{"id":1,"name":"26-08","start":"26","end":"08"}],"beacons":[{"id":"airfield221_0","runway_id":2,"side":"12"},{"id":"airfield221_1","runway_id":1,"side":"08"},{"id":"airfield221_2","runway_id":null,"side":null},{"id":"airfield221_3","runway_id":2,"side":"30"},{"id":"airfield221_4","runway_id":1,"side":"26"},{"id":"airfield221_5","runway_id":1,"side":"26"},{"id":"airfield221_6","runway_id":3,"side":"21"},{"id":"airfield221_7","runway_id":2,"side":"12"},{"id":"airfield221_8","runway_id":3,"side":"21"},{"id":"airfield221_9","runway_id":1,"side":"26"},{"id":"airfield221_10","runway_id":2,"side":"30"}],"stands":[
+{"id":221,"name":"Ben Gurion","x":-331339.375,"z":-106248.296875,"atc":{"vhf_low_hz":39150000,"vhf_high_hz":134600000,"uhf_hz":250700000,"hf_hz":4125000},"runways":[{"id":2,"name":"12-30","start":"12","end":"30"},{"id":3,"name":"21-03","start":"21","end":"03"},{"id":1,"name":"26-08","start":"26","end":"08"}],"runway_geometry":[{"name":"12","x":-331339.375,"z":-106248.296875,"course":-2.1608216762543,"length":2588.0436399044,"width":65},{"name":"30","x":-331262.1875,"z":-105231.921875,"course":2.6016709804535,"length":2588.0436399044,"width":65},{"name":"21","x":-330234.09375,"z":-106307.4921875,"course":1.7093578577042,"length":2696.3460020007,"width":65}],"beacons":[{"id":"airfield221_0","runway_id":2,"side":"12"},{"id":"airfield221_1","runway_id":1,"side":"08"},{"id":"airfield221_2","runway_id":null,"side":null},{"id":"airfield221_3","runway_id":2,"side":"30"},{"id":"airfield221_4","runway_id":1,"side":"26"},{"id":"airfield221_5","runway_id":1,"side":"26"},{"id":"airfield221_6","runway_id":3,"side":"21"},{"id":"airfield221_7","runway_id":2,"side":"12"},{"id":"airfield221_8","runway_id":3,"side":"21"},{"id":"airfield221_9","runway_id":1,"side":"26"},{"id":"airfield221_10","runway_id":2,"side":"30"}],"stands":[
 {"name":"159","crossroad_index":0,"x":-330917.09375,"z":-104801.4375,"heli":true,"plane":true,"length":26,"width":24,"height":11},
 {"name":"132","crossroad_index":1,"x":-331707.40625,"z":-104827.5078125,"heli":true,"plane":true,"length":41,"width":41.5,"height":18},
 {"name":"121","crossroad_index":2,"x":-332159.96875,"z":-104144.375,"heli":false,"plane":true,"length":26,"width":24,"height":11},
@@ -4177,7 +4177,7 @@
 {"name":"86","crossroad_index":176,"x":-332627.84375,"z":-105398.75,"heli":true,"plane":true,"length":41,"width":41.5,"height":18},
 {"name":"96","crossroad_index":177,"x":-332685.625,"z":-104754.2265625,"heli":true,"plane":true,"length":60,"width":52,"height":18}
 ]},
-{"id":222,"name":"Hatzor","x":-358026.625,"z":-122186.695313,"atc":{"vhf_low_hz":39200000,"vhf_high_hz":125750000,"uhf_hz":250750000,"hf_hz":4150000},"runways":[{"id":3,"name":"23-05","start":"23","end":"05"},{"id":1,"name":"11-29","start":"11","end":"29"},{"id":2,"name":"29-11","start":"29","end":"11"}],"beacons":[{"id":"airfield222_0","runway_id":1,"side":"05"},{"id":"airfield222_1","runway_id":1,"side":"05"},{"id":"airfield222_2","runway_id":null,"side":null}],"stands":[
+{"id":222,"name":"Hatzor","x":-358026.625,"z":-122186.695313,"atc":{"vhf_low_hz":39200000,"vhf_high_hz":125750000,"uhf_hz":250750000,"hf_hz":4150000},"runways":[{"id":3,"name":"23-05","start":"23","end":"05"},{"id":1,"name":"11-29","start":"11","end":"29"},{"id":2,"name":"29-11","start":"29","end":"11"}],"runway_geometry":[{"name":"23","x":-358026.625,"z":-122186.6953125,"course":2.1510560512543,"length":2291.4181889499,"width":60},{"name":"5","x":-358138.25,"z":-121429.75,"course":-1.9878376722336,"length":2291.4181889499,"width":60},{"name":"11","x":-357977.53125,"z":-121323.75,"course":1.1539884805679,"length":2284.4789105262,"width":60}],"beacons":[{"id":"airfield222_0","runway_id":1,"side":"05"},{"id":"airfield222_1","runway_id":1,"side":"05"},{"id":"airfield222_2","runway_id":null,"side":null}],"stands":[
 {"name":"33","crossroad_index":0,"x":-358623.71875,"z":-120884.1484375,"heli":true,"plane":true,"length":18.5,"width":12.5,"height":5.5},
 {"name":"60","crossroad_index":1,"x":-358616.53125,"z":-121832.0703125,"heli":true,"plane":true,"length":20,"width":14,"height":6},
 {"name":"78","crossroad_index":3,"x":-358691.5,"z":-122690.9140625,"heli":true,"plane":true,"length":20,"width":14,"height":6},
@@ -4263,7 +4263,7 @@
 {"name":"65","crossroad_index":88,"x":-358481.53125,"z":-122088.0546875,"heli":true,"plane":true,"length":20,"width":14,"height":6},
 {"name":"69","crossroad_index":89,"x":-358424.59375,"z":-122506.0703125,"heli":true,"plane":true,"length":20,"width":14,"height":6}
 ]},
-{"id":223,"name":"Palmachim","x":-342102.941252,"z":-124575.798296,"atc":{"vhf_low_hz":39250000,"vhf_high_hz":118250000,"uhf_hz":250800000,"hf_hz":4175000},"runways":[{"id":1,"name":"03R-21L","start":"03R","end":"21L"},{"id":2,"name":"03L-21R","start":"03L","end":"21R"}],"beacons":[],"stands":[
+{"id":223,"name":"Palmachim","x":-342102.941252,"z":-124575.798296,"atc":{"vhf_low_hz":39250000,"vhf_high_hz":118250000,"uhf_hz":250800000,"hf_hz":4175000},"runways":[{"id":1,"name":"03R-21L","start":"03R","end":"21L"},{"id":2,"name":"03L-21R","start":"03L","end":"21R"}],"runway_geometry":[{"name":"3","x":-342102.9375,"z":-124575.796875,"course":-0.47454419732094,"length":1958.6731980001,"width":65},{"name":"21","x":-342354.3125,"z":-124874.6328125,"course":-0.47320014238358,"length":1958.6731980001,"width":65}],"beacons":[],"stands":[
 {"name":"13","crossroad_index":0,"x":-341758.0625,"z":-124729.625,"heli":true,"plane":true,"length":21,"width":15,"height":8},
 {"name":"12","crossroad_index":1,"x":-341747.75,"z":-124750.90625,"heli":true,"plane":true,"length":21,"width":15,"height":8},
 {"name":"11","crossroad_index":2,"x":-341727.3125,"z":-124788.453125,"heli":true,"plane":true,"length":21,"width":15,"height":8},
@@ -4400,7 +4400,7 @@
 {"name":"34","crossroad_index":137,"x":-342916.3125,"z":-124621.7109375,"heli":true,"plane":true,"length":18.5,"width":12.5,"height":5.5},
 {"name":"27","crossroad_index":138,"x":-342881.34375,"z":-124779.1171875,"heli":true,"plane":true,"length":18.5,"width":12.5,"height":5.5}
 ]},
-{"id":224,"name":"Sanliurfa Heliport","x":235715.28125,"z":264303.96875,"atc":null,"runways":[],"beacons":[],"stands":[
+{"id":224,"name":"Sanliurfa Heliport","x":235715.28125,"z":264303.96875,"atc":null,"runways":[],"runway_geometry":[],"beacons":[],"stands":[
 {"name":"05","crossroad_index":0,"x":235690.6875,"z":264310.90625,"heli":true,"plane":false,"length":42,"width":34,"height":14},
 {"name":"01","crossroad_index":1,"x":235731.546875,"z":264185.53125,"heli":true,"plane":false,"length":42,"width":34,"height":14},
 {"name":"06","crossroad_index":2,"x":235697.375,"z":264349.125,"heli":true,"plane":false,"length":42,"width":34,"height":14},
@@ -4410,14 +4410,14 @@
 {"name":"02","crossroad_index":6,"x":235738.296875,"z":264264.875,"heli":true,"plane":false,"length":42,"width":34,"height":14},
 {"name":"04","crossroad_index":7,"x":235686.3125,"z":264272.125,"heli":true,"plane":false,"length":42,"width":34,"height":14}
 ]},
-{"id":225,"name":"T2","x":-73888.988281,"z":388839.78125,"atc":{"vhf_low_hz":42000000,"vhf_high_hz":123500000,"uhf_hz":255000000,"hf_hz":3850000},"runways":[{"id":1,"name":"31-13","start":"31","end":"13"},{"id":2,"name":"04-22","start":"04","end":"22"}],"beacons":[],"stands":[
+{"id":225,"name":"T2","x":-73888.988281,"z":388839.78125,"atc":{"vhf_low_hz":42000000,"vhf_high_hz":123500000,"uhf_hz":255000000,"hf_hz":3850000},"runways":[{"id":1,"name":"31-13","start":"31","end":"13"},{"id":2,"name":"04-22","start":"04","end":"22"}],"runway_geometry":[{"name":"31","x":-73888.9921875,"z":388839.78125,"course":0.88010853528976,"length":1047.4392982685,"width":45},{"name":"13","x":-73849.0625,"z":388732.8125,"course":-0.69571334123611,"length":1047.4392982685,"width":45}],"beacons":[],"stands":[
 {"name":"01","crossroad_index":2,"x":-74116.34375,"z":388984.84375,"heli":true,"plane":true,"length":41,"width":41.5,"height":18},
 {"name":"03","crossroad_index":3,"x":-74182.0625,"z":389057,"heli":true,"plane":true,"length":41,"width":41.5,"height":18},
 {"name":"02","crossroad_index":4,"x":-74148.890625,"z":389020.125,"heli":true,"plane":true,"length":41,"width":41.5,"height":18},
 {"name":"04","crossroad_index":5,"x":-74216.3828125,"z":389094.25,"heli":true,"plane":true,"length":41,"width":41.5,"height":18},
 {"name":"05","crossroad_index":8,"x":-74247.8828125,"z":389132.0625,"heli":true,"plane":true,"length":41,"width":41.5,"height":18}
 ]},
-{"id":226,"name":"T3","x":-59024.5625,"z":257971.195313,"atc":{"vhf_low_hz":40350000,"vhf_high_hz":119250000,"uhf_hz":251900000,"hf_hz":4725000},"runways":[{"id":-1,"name":"28-10","start":"28","end":"10"}],"beacons":[],"stands":[
+{"id":226,"name":"T3","x":-59024.5625,"z":257971.195313,"atc":{"vhf_low_hz":40350000,"vhf_high_hz":119250000,"uhf_hz":251900000,"hf_hz":4725000},"runways":[{"id":-1,"name":"28-10","start":"28","end":"10"}],"runway_geometry":[{"name":"28","x":-59024.5625,"z":257971.1875,"course":1.3548735380173,"length":1849.5577532981,"width":45}],"beacons":[],"stands":[
 {"name":"04","crossroad_index":2,"x":-59083.88671875,"z":258853.65625,"heli":true,"plane":true,"length":41,"width":41.5,"height":18},
 {"name":"03","crossroad_index":3,"x":-59073.40234375,"z":258805.375,"heli":true,"plane":true,"length":41,"width":41.5,"height":18},
 {"name":"02","crossroad_index":4,"x":-59063.6171875,"z":258759.359375,"heli":true,"plane":true,"length":41,"width":41.5,"height":18},

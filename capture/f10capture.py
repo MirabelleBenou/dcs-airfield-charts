@@ -41,6 +41,8 @@ CALIB_ALIGN_MAX_DEG = 0.5
 CALIB_PRED_MAX = 0.02        # ecart max de la moyenne a l'echelle prevue
 OVERLAP = 0.20
 MARGIN_ZONE_M = 400.0
+PISTES_APPARIEMENT_MAX_M = 4000.0   # distance max entre le centre de l'emprise .rn4 et l'aerodrome du jeu apparie
+GAME_DATA_DIR = Path(__file__).resolve().parent.parent / 'render' / 'data' / 'game'
 MARGE_MAX_M = 5000.0   # borne de l'option --marge
 STAB_FRAC = 0.005      # 0,5 % des pixels
 PIX_THR = 8            # seuil par pixel (sur 255)
@@ -567,6 +569,38 @@ def zone_of(ext, margin=None):
             'z_min': ext['z_min'] - m, 'z_max': ext['z_max'] + m}
 
 
+def zone_base(theatre, ext, margin=None):
+    """(zone, info) d'une base aerienne : zone_of, elargie pour contenir les deux bouts de chaque piste du jeu (aerodrome
+    le plus proche du centre de l'emprise, a PISTES_APPARIEMENT_MAX_M au plus) avec m metres de chaque cote.
+    Sans fichier du jeu pour le theatre, sans candidat ou trop loin : (zone_of(ext, margin), None)."""
+    m = MARGIN_ZONE_M if margin is None else margin
+    zone = zone_of(ext, margin)
+    path = GAME_DATA_DIR / f'{theatre}.json'
+    if not path.is_file():
+        return zone, None
+    cx, cz = ext['center']
+    best = None
+    for a in json.loads(path.read_text(encoding='utf-8')).get('airdromes', []):
+        if not a.get('runway_geometry'):
+            continue
+        key = (math.hypot(a['x'] - cx, a['z'] - cz), a['id'])
+        if best is None or key < best[0]:
+            best = (key, a)
+    if best is None or best[0][0] > PISTES_APPARIEMENT_MAX_M:
+        return zone, None
+    (dist, _), a = best
+    wide = dict(zone)
+    for r in a['runway_geometry']:
+        h, half = -r['course'], r['length'] / 2
+        for sign in (-1, 1):
+            bx, bz = r['x'] + sign * half * math.cos(h), r['z'] + sign * half * math.sin(h)
+            wide['x_min'], wide['x_max'] = min(wide['x_min'], bx - m), max(wide['x_max'], bx + m)
+            wide['z_min'], wide['z_max'] = min(wide['z_min'], bz - m), max(wide['z_max'], bz + m)
+    info = {'airdrome': a['name'], 'id': a['id'], 'distance_m': round(dist, 1),
+            'runways': [r['name'] for r in a['runway_geometry']], 'widened': wide != zone}
+    return wide, info
+
+
 def crop_offset(mpp):
     """Decalage (dx, dz) en m entre le centre du contenu garde (ecran moins marges) et la camera : le contenu est decale de
     dx vers le sud et dz vers l'ouest. Source unique, partagee par plan_grid (qui commande la camera en x + dx, z + dz) et
@@ -642,7 +676,7 @@ def cmd_index(theatre):
             e = {'name': p.stem, 'kind': kind, 'file_bytes': size, 'erreur': 'aucun point valide'}
         else:
             alt, mpp = cam_params(ext)
-            g = plan_grid(zone_of(ext), mpp)
+            g = plan_grid(zone_base(theatre, ext)[0] if kind == 'airbase' else zone_of(ext), mpp)
             n = g['nrow'] * g['ncol']
             e = {'name': p.stem, 'kind': kind, 'file_bytes': size, 'n_points_rn4': ext['n_points'],
                  'alt_cmd': alt, 'y_max_rn4': ext['y_max'], 'm_per_px_predicted': round(mpp, 5),
@@ -822,7 +856,7 @@ def capture_base(theatre, base, strict=False, prog=None, margin=None):
         if strict:
             raise EntryFailure('rn4', f'aucun point valide dans {rn4}')
         raise SystemExit(f'ARRET : aucun point valide dans {rn4}')
-    zone = zone_of(ext, margin)
+    zone, zone_runways = zone_base(theatre, ext, margin) if kind == 'airbase' else (zone_of(ext, margin), None)
     alt, mpp_pred = cam_params(ext)
     odir = (out_theatre(theatre) / rn4.stem if margin is None
             else out_theatre(theatre) / 'contexte' / rn4.stem)
@@ -882,7 +916,7 @@ def capture_base(theatre, base, strict=False, prog=None, margin=None):
                          'measures', 'mean', 'max_spread_rel', 'dev_vs_predicted_rel', 'align_deg_max', 'peaks')}}
                     if fallback else {}),
                  'rn4': str(rn4), 'extent_rn4': ext,
-                 'zone_captured': zone, 'mosaic_coverage_m': cover,
+                 'zone_captured': zone, 'zone_runways': zone_runways, 'mosaic_coverage_m': cover,
                  'zone_fully_covered': bool(cover['x_min'] <= zone['x_min'] and cover['x_max'] >= zone['x_max']
                                             and cover['z_min'] <= zone['z_min'] and cover['z_max'] >= zone['z_max']),
                  'grid': [g['nrow'], g['ncol']], 'footprint_m': [fh, fw], 'step_m': g['step_m'],

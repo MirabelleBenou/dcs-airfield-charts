@@ -461,3 +461,156 @@ def test_committed_game_files_are_the_import_format():
     a = json.loads((gamedata.GAME_DIR / 'aircraft.json').read_text(encoding='utf-8'))
     assert a['format'] == 'dcs-aircraft-game-v1' and len(a['aircraft']) == 172
     assert ig.aircraft_text(a) == (gamedata.GAME_DIR / 'aircraft.json').read_text(encoding='utf-8')
+
+
+# ------------------------------------------------------------------ reponses de mission (geometrie des pistes)
+
+def mission_response(tmp_path, name, lines):
+    p = tmp_path / name
+    p.write_bytes(('-- env mission, 2026-11-27 20:13:37\n' + quote('\n'.join(lines)) + '\n').encode('utf-8'))
+    return p
+
+
+def run_line(rank, name='24', course=2.5, length=3000.5, x=-338495.5, z=-1486, width=60):
+    return (f'R;{rank};Name={name};course={course};length={length};position.x={x};position.y=620.25;position.z={z};'
+            f'width={width}')
+
+
+def b_line(rank, aid, name):
+    return f'B;{rank};{name};id={aid};callsign={name};x=1.5;y=2;z=3'
+
+
+def editor(tmp_path, theatre='Syria'):
+    return str(response(tmp_path, 'e.txt', [V, 'N;2', airdrome(1, 'Abu'), airdrome(2, 'Damas')]))
+
+
+def mi(tmp_path, *lines_list, theatre='Syria', n=None, th='Syria'):
+    """Arguments de l'import : l'editeur, puis une reponse de mission par liste de lignes."""
+    files = [editor(tmp_path)]
+    for i, lines in enumerate(lines_list):
+        files.append(str(mission_response(tmp_path, f'm{i}.txt', lines)))
+    return ['airfields', '--theatre', theatre] + files
+
+
+def nom(rows, n=2, th='Syria'):
+    return [f'N;{n};theatre={th}'] + rows
+
+
+def test_mission_nominal(tmp_path, capsys):
+    argv = mi(tmp_path, nom([b_line(1, 1, 'Abu'), run_line(1, '09'), run_line(1, '27', 4.5, 2000, 10, 20.25),
+                             b_line(2, 2, 'Damas'), 'P;1;TO_AC=false;Term_Index=3']))
+    out = tmp_path / 'sub' / 'Syria.json'
+    code, so, err = run(argv[:1] + ['--out', str(out)] + argv[1:], capsys)
+    assert code == 0 and err == ''
+    assert so == 'Syria: 2 airdromes, 0 stands, 1 with runway geometry\n'
+    raw = out.read_bytes()
+    d = json.loads(raw.decode('utf-8'))
+    assert list(d['airdromes'][0]) == ['id', 'name', 'x', 'z', 'atc', 'runways', 'runway_geometry', 'beacons', 'stands']
+    a1, a2 = d['airdromes']
+    assert a1['runway_geometry'] == [
+        {'name': '09', 'x': -338495.5, 'z': -1486, 'course': 2.5, 'length': 3000.5, 'width': 60},
+        {'name': '27', 'x': 10, 'z': 20.25, 'course': 4.5, 'length': 2000, 'width': 60}]
+    assert list(a1['runway_geometry'][0]) == ['name', 'x', 'z', 'course', 'length', 'width']
+    assert a2['runway_geometry'] == []
+    assert b'"runways":[{"id":1,"name":"09-27","start":"09","end":"27"}],"runway_geometry":[{"name":"09"' in raw
+    assert json.loads(ig.airfields_text(d)) == d and ig.airfields_text(d).encode('utf-8') == raw
+    out2 = tmp_path / 'Syria2.json'
+    assert run(argv[:1] + ['--out', str(out2)] + argv[1:], capsys)[0] == 0
+    assert out2.read_bytes() == raw                                          # deux passes, memes octets
+
+
+def test_mission_slices_any_order_and_bilan(tmp_path, capsys):
+    ed = editor(tmp_path)
+    m1 = mission_response(tmp_path, 'm1.txt', nom([b_line(2, 2, 'Damas'), run_line(2, '05')]))
+    m0 = mission_response(tmp_path, 'm0.txt', nom([b_line(1, 1, 'Abu'), run_line(1, '09')]))
+    out = tmp_path / 'o.json'
+    code, so, _ = run(['airfields', '--theatre', 'Syria', '--out', str(out), str(m1), ed, str(m0)], capsys)
+    assert code == 0 and so == 'Syria: 2 airdromes, 0 stands, 2 with runway geometry\n'
+    assert [a['runway_geometry'][0]['name'] for a in json.loads(out.read_text(encoding='utf-8'))['airdromes']] == ['09', '05']
+
+
+def test_mission_airdrome_absent_from_editor(tmp_path, capsys):
+    argv = mi(tmp_path, nom([b_line(1, 1, 'Abu'), run_line(1, '09'), b_line(2, 43, 'Nicosia'), run_line(2, '28')], n=2))
+    out = tmp_path / 'o.json'
+    code, so, err = run(argv[:1] + ['--out', str(out)] + argv[1:], capsys)
+    assert code == 0 and err == ''
+    assert so == ('Syria: mission airdrome 43 Nicosia is not in the editor, runways ignored\n'
+                  'Syria: 2 airdromes, 0 stands, 1 with runway geometry\n')
+    d = json.loads(out.read_text(encoding='utf-8'))
+    assert [a['id'] for a in d['airdromes']] == [1, 2] and d['airdromes'][1]['runway_geometry'] == []
+
+
+def test_editor_only_has_no_runway_geometry(tmp_path, capsys):
+    out = tmp_path / 'o.json'
+    code, so, _ = run(['airfields', '--theatre', 'Syria', '--out', str(out), editor(tmp_path)], capsys)
+    assert code == 0 and so == 'Syria: 2 airdromes, 0 stands\n'
+    assert b'runway_geometry' not in out.read_bytes()
+
+
+def test_geometry_does_not_change_the_rest(tmp_path, capsys):
+    ed = editor(tmp_path)
+    m = mission_response(tmp_path, 'm.txt', nom([b_line(1, 1, 'Abu'), run_line(1), b_line(2, 2, 'Damas')]))
+    a, b = tmp_path / 'a.json', tmp_path / 'b.json'
+    assert run(['airfields', '--theatre', 'Syria', '--out', str(a), ed], capsys)[0] == 0
+    assert run(['airfields', '--theatre', 'Syria', '--out', str(b), ed, str(m)], capsys)[0] == 0
+    da, db = (json.loads(p.read_text(encoding='utf-8')) for p in (a, b))
+    for x in db['airdromes']:
+        x.pop('runway_geometry')
+    assert da == db
+
+
+def test_mission_only_is_refused(tmp_path, capsys):
+    m = mission_response(tmp_path, 'm.txt', nom([b_line(1, 1, 'Abu'), b_line(2, 2, 'Damas')]))
+    refused(tmp_path, capsys, ['airfields', '--theatre', 'Syria', str(m)], "aucune reponse de l'editeur")
+
+
+def test_mission_refuses_e_line(tmp_path, capsys):
+    refused(tmp_path, capsys, mi(tmp_path, nom([b_line(1, 1, 'Abu'), b_line(2, 2, 'Damas'), 'E;getAirdromes;nil'])),
+            'E;getAirdromes;nil')
+
+
+def test_mission_refuses_v_and_unknown_lines(tmp_path, capsys):
+    refused(tmp_path, capsys, mi(tmp_path, nom([b_line(1, 1, 'Abu'), b_line(2, 2, 'Damas'), V])), 'type inconnu')
+    refused(tmp_path, capsys, mi(tmp_path, nom([b_line(1, 1, 'Abu'), b_line(2, 2, 'Damas'), 'X;1;a=b'])), 'type inconnu')
+
+
+def test_gui_header_still_refused_for_the_aircraft_command(tmp_path, capsys):
+    m = mission_response(tmp_path, 'm.txt', ['N;1;theatre=Syria'])
+    refused(tmp_path, capsys, ['aircraft', str(m)], "la ligne 1 n'est pas une en-tete")
+
+
+@pytest.mark.parametrize('lines_list, kw, needle', [
+    # pas de ligne N
+    ([[b_line(1, 1, 'Abu'), b_line(2, 2, 'Damas')]], {}, 'ligne N absente'),
+    # N ou theatre qui different d'une reponse a l'autre
+    ([nom([b_line(1, 1, 'Abu')], n=2), nom([b_line(2, 2, 'Damas')], n=3)], {}, 'N ou theatre differe'),
+    ([nom([b_line(1, 1, 'Abu')]), nom([b_line(2, 2, 'Damas')], th='Caucasus')], {}, 'N ou theatre differe'),
+    # theatre different de --theatre
+    ([nom([b_line(1, 1, 'Abu'), b_line(2, 2, 'Damas')], th='Caucasus')], {}, "'Syria' attendu"),
+    ([nom([b_line(1, 1, 'Abu'), b_line(2, 2, 'Damas')], th='GermanyColdWar')], {'theatre': 'GermanyColdWar'}, 'attendu'),
+    # rangs B : manquant, en double, hors de 1..n
+    ([nom([b_line(1, 1, 'Abu')])], {}, 'rangs B de 1 a 2'),
+    ([nom([b_line(1, 1, 'Abu'), b_line(1, 2, 'Damas')])], {}, 'rang B 1 en double'),
+    ([nom([b_line(1, 1, 'Abu'), b_line(3, 2, 'Damas')])], {}, 'rangs B de 1 a 2'),
+    # B sans id entier, sans nom
+    ([nom([b_line(1, 1, 'Abu'), 'B;2;Damas;callsign=x'])], {}, "l'id du B 2"),
+    ([nom([b_line(1, 1, 'Abu'), 'B;2;Damas;id=x'])], {}, "l'id du B 2"),
+    ([nom([b_line(1, 1, 'Abu'), 'B;2;;id=2'])], {}, 'B 2 sans nom'),
+    # R d'un rang inconnu, sans champ, non numerique, sans Name
+    ([nom([b_line(1, 1, 'Abu'), b_line(2, 2, 'Damas'), run_line(3)])], {}, 'rang B inconnu'),
+    ([nom([b_line(1, 1, 'Abu'), b_line(2, 2, 'Damas'), 'R;1;Name=09;course=1;length=2;position.x=3;width=4'])], {},
+     'R sans position.z'),
+    ([nom([b_line(1, 1, 'Abu'), b_line(2, 2, 'Damas'), run_line(1, length='long')])], {}, "length n'est pas un nombre"),
+    ([nom([b_line(1, 1, 'Abu'), b_line(2, 2, 'Damas'), run_line(1, name='')])], {}, 'R sans Name'),
+    # nom different de celui de l'editeur pour un meme id
+    ([nom([b_line(1, 1, 'Abou'), b_line(2, 2, 'Damas')])], {}, "'Abou' dans la mission, 'Abu' dans l'editeur"),
+])
+def test_mission_refusals(tmp_path, capsys, lines_list, kw, needle):
+    refused(tmp_path, capsys, mi(tmp_path, *lines_list, **kw), needle)
+
+
+def test_mission_theatre_germany_maps_to_germanycoldwar(tmp_path, capsys):
+    argv = mi(tmp_path, nom([b_line(1, 1, 'Abu'), run_line(1), b_line(2, 2, 'Damas')], th='GermanyCW'),
+              theatre='GermanyColdWar')
+    code, so, _ = run(argv[:1] + ['--out', str(tmp_path / 'g.json')] + argv[1:], capsys)
+    assert code == 0 and so == 'GermanyColdWar: 2 airdromes, 0 stands, 1 with runway geometry\n'

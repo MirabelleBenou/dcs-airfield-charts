@@ -3,11 +3,16 @@
     python -I tools/import_gamedata.py airfields --theatre <Theatre> --out <fichier> <reponses...>
     python -I tools/import_gamedata.py aircraft --out <fichier> <reponse>
 
-Une reponse : une ligne d'en-tete `-- env gui, <date>`, puis la valeur rendue par la sonde, une chaine Lua au format `%q`
+Une reponse de l'editeur : une ligne d'en-tete `-- env gui, <date>`, puis la valeur rendue par la sonde, une chaine Lua au format `%q`
 (entre guillemets), puis au plus la ligne `-- second retour : true` du crochet ; tout autre texte apres la chaine est
 refuse. Ses lignes, une par fait, champs separes par `;`, tables aplaties en `cle.sous-cle=valeur` :
 `V;<version de DCS>;<sources...>`, `N;<nombre>`, `A;<id>;<aerodrome>`, `S;<id>;<cle>;<parking>`, `F;<id>;<frequences>`,
 `U;<type>;heli=<true|false>;<champs>` (appareils), `E;<quoi>;...` (une erreur de la sonde).
+
+Une reponse de mission (`airfields` seulement, donnee apres celles de l'editeur, qui sont exigees) : en-tete
+`-- env mission, <date>`, meme chaine `%q` ; lignes `N;<n>;theatre=<nom>`, `B;<rang>;<nom>;<champs>` (dont `id=<entier>`),
+`R;<rang>;<champs>` (`Name`, `course`, `length`, `position.x`, `position.y`, `position.z`, `width`), `P;...` (ignoree).
+Chaque aerodrome recoit alors `runway_geometry`, juste apres `runways`.
 
 Sorties : `dcs-airfields-v1` (aerodromes, pistes, radios de tour, balises, parkings d'un theatre) et
 `dcs-aircraft-game-v1` (gabarits des appareils). Sortie deterministe ; rien n'est ecrit si une reponse est refusee
@@ -25,6 +30,10 @@ THEATRES = ('GermanyColdWar', 'Syria', 'Caucasus')
 FORMAT_AIRFIELDS = 'dcs-airfields-v1'
 FORMAT_AIRCRAFT = 'dcs-aircraft-game-v1'
 HEADER = '-- env gui, '
+HEADER_MISSION = '-- env mission, '
+HEADERS = {'gui': HEADER, 'mission': HEADER_MISSION}
+# theatre de la ligne N d'une reponse de mission -> theatre de --theatre
+MISSION_THEATRES = {'Syria': 'Syria', 'Caucasus': 'Caucasus', 'GermanyCW': 'GermanyColdWar'}
 TRAILER = b'-- second retour : true'     # ligne du crochet de la sonde apres la chaine : au plus une fois, ou absente
 
 # bandes des radios de tour (Hz) : HF sous 30 MHz, VHF basse sous 88 MHz, VHF haute sous 200 MHz, UHF au-dela
@@ -46,11 +55,23 @@ class GameDataError(Exception):
 
 # ------------------------------------------------------------------ la chaine %q
 
-def unquote(raw, where):
-    """Valeur d'une reponse (octets) : la chaine `%q` qui suit la ligne d'en-tete, sans ses echappements (texte UTF-8)."""
+def header_of(raw):
+    """'gui' ou 'mission' d'apres la ligne 1 d'une reponse (octets) ; None pour une autre en-tete."""
+    first = raw.split(b'\n', 1)[0].decode('utf-8', 'replace') if b'\n' in raw else ''
+    return next((env for env, h in HEADERS.items() if first.startswith(h)), None)
+
+
+def _header_error(where, allowed):
+    return GameDataError(f'{where} : la ligne 1 n\'est pas une en-tete '
+                         + ' ou '.join(f'« {HEADERS[e]}<date> »' for e in allowed))
+
+
+def unquote(raw, where, allowed=('gui',)):
+    """Valeur d'une reponse (octets) : la chaine `%q` qui suit la ligne d'en-tete, sans ses echappements (texte UTF-8).
+    `allowed` : les sortes d'en-tete acceptees."""
     nl = raw.find(b'\n')
-    if nl < 0 or not raw[:nl].decode('utf-8', 'replace').startswith(HEADER):
-        raise GameDataError(f'{where} : la ligne 1 n\'est pas une en-tete « {HEADER}<date> »')
+    if nl < 0 or header_of(raw) not in allowed:
+        raise _header_error(where, allowed)
     body = raw[nl + 1:]
     if not body.startswith(b'"'):
         raise GameDataError(f'{where} : le corps n\'est pas entre guillemets')
@@ -97,10 +118,10 @@ def unquote(raw, where):
         raise GameDataError(f'{where} : chaine qui n\'est pas de l\'UTF-8 ({e})')
 
 
-def read_lines(path):
+def read_lines(path, allowed=('gui',)):
     """[(ou, ligne)] d'une reponse ; `ou` nomme le fichier et le numero de ligne de la valeur."""
     p = Path(path)
-    text = unquote(p.read_bytes(), p.name)
+    text = unquote(p.read_bytes(), p.name, allowed)
     return [(f'{p.name}, ligne {k} de la valeur', ln) for k, ln in enumerate(text.split('\n'), 1)]
 
 
@@ -246,11 +267,103 @@ def _stand(s, where):
             'height': None if h in (None, '') else number(h, where, 'params.HEIGHT')}
 
 
-def airfields_data(theatre, files):
-    """Dictionnaire `dcs-airfields-v1` des reponses d'un theatre."""
+def collect_mission(files):
+    """Reponses de mission : (n, theatre, B, R) ; B {rang: (ou, id, nom)}, R [(ou, rang, champs)] dans l'ordre d'apparition.
+    Arret sur une ligne `E`, un type inconnu, un N absent ou different, un rang B en double, un B sans id entier ou sans nom."""
+    n_val = theatre = None
+    brk, rows = {}, []
+    for path in files:
+        seen_n = False
+        for where, ln in read_lines(path, ('mission',)):
+            fields = ln.split(';')
+            kind = fields[0]
+            if kind == 'E':
+                raise GameDataError(f'{where} : erreur de la sonde ({ln})')
+            if kind == 'N':
+                if len(fields) != 3:
+                    raise GameDataError(f'{where} : ligne N mal formee ({ln[:60]!r})')
+                n = integer(fields[1], where, 'N')
+                th = flat(fields[2:], where).get('theatre', '')
+                if th == '':
+                    raise GameDataError(f'{where} : ligne N sans theatre')
+                if n_val is not None and (n, th) != (n_val, theatre):
+                    raise GameDataError(f'{where} : N ou theatre differe ({n} {th} ; avant : {n_val} {theatre})')
+                n_val, theatre, seen_n = n, th, True
+            elif kind == 'B':
+                if len(fields) < 3:
+                    raise GameDataError(f'{where} : ligne B incomplete')
+                rank = integer(fields[1], where, 'le rang de B')
+                if rank in brk:
+                    raise GameDataError(f'{where} : rang B {rank} en double')
+                b = flat(fields[3:], where)
+                if fields[2] == '':
+                    raise GameDataError(f'{where} : B {rank} sans nom')
+                brk[rank] = (where, integer(b.get('id', ''), where, f'l\'id du B {rank}'), fields[2])
+            elif kind == 'R':
+                if len(fields) < 2:
+                    raise GameDataError(f'{where} : ligne R incomplete')
+                rows.append((where, integer(fields[1], where, 'le rang de R'), flat(fields[2:], where)))
+            elif kind != 'P':
+                raise GameDataError(f'{where} : ligne d\'un type inconnu ({ln[:60]!r})')
+        if not seen_n:
+            raise GameDataError(f'{Path(path).name} : ligne N absente')
+    return n_val, theatre, brk, rows
+
+
+def _runway_geometry(where, r):
+    if r.get('Name', '') == '':
+        raise GameDataError(f'{where} : R sans Name')
+    vals = {}
+    for key in ('course', 'length', 'position.x', 'position.z', 'width'):
+        if r.get(key, '') == '':
+            raise GameDataError(f'{where} : R sans {key}')
+        vals[key] = number(r[key], where, key)
+    return {'name': r['Name'], 'x': vals['position.x'], 'z': vals['position.z'], 'course': vals['course'],
+            'length': vals['length'], 'width': vals['width']}
+
+
+def mission_geometry(theatre, files, editor_names, notes):
+    """{id d'aerodrome de l'editeur: [pistes]} des reponses de mission ; `notes` recoit les lignes pour les aerodromes
+    de la mission absents de l'editeur. `editor_names` : {id: nom}."""
+    n, th, brk, rows = collect_mission(files)
+    if MISSION_THEATRES.get(th) != theatre:
+        raise GameDataError(f'theatre de la mission {th!r} : {theatre!r} attendu')
+    if sorted(brk) != list(range(1, n + 1)):
+        raise GameDataError(f'rangs B de 1 a {n} attendus, trouves {len(brk)} rang(s) (une tranche manquante ?)')
+    ids = {}
+    for rank in sorted(brk):
+        where, aid, name = brk[rank]
+        if aid in ids:
+            raise GameDataError(f'{where} : id {aid} en double dans la mission')
+        ids[aid] = rank
+        if aid in editor_names and editor_names[aid] != name:
+            raise GameDataError(f'{where} : aerodrome {aid} : {name!r} dans la mission, {editor_names[aid]!r} dans l\'editeur')
+    by_rank = {}
+    for where, rank, r in rows:
+        if rank not in brk:
+            raise GameDataError(f'{where} : R d\'un rang B inconnu ({rank})')
+        by_rank.setdefault(rank, []).append(_runway_geometry(where, r))
+    for rank in sorted(brk):
+        _, aid, name = brk[rank]
+        if aid not in editor_names:
+            notes.append(f'{theatre}: mission airdrome {aid} {name} is not in the editor, runways ignored')
+    return {brk[rank][1]: by_rank.get(rank, []) for rank in brk if brk[rank][1] in editor_names}
+
+
+def airfields_data(theatre, files, notes=None):
+    """Dictionnaire `dcs-airfields-v1` des reponses d'un theatre (editeur, puis mission : classees par leur en-tete).
+    `notes` (liste) recoit les lignes d'information a ecrire avant le bilan."""
     if theatre not in THEATRES:
         raise GameDataError(f'theatre {theatre!r} hors de {", ".join(THEATRES)}')
-    _, version, n, facts = collect(files, ('A', 'S', 'F'))
+    gui, mission = [], []
+    for path in files:
+        env = header_of(Path(path).read_bytes())
+        if env is None:
+            raise _header_error(Path(path).name, ('gui', 'mission'))
+        (gui if env == 'gui' else mission).append(path)
+    if not gui:
+        raise GameDataError('aucune reponse de l\'editeur (des reponses de mission seules ne suffisent pas)')
+    _, version, n, facts = collect(gui, ('A', 'S', 'F'))
     heads, stands, freqs = {}, {}, {}
     for kind, where, fields in facts:
         if kind == 'A':
@@ -289,13 +402,17 @@ def airfields_data(theatre, files):
     for aid, (where, _) in freqs.items():
         if aid not in heads:
             raise GameDataError(f'{where} : frequences sans aerodrome A (id {aid})')
+    geometry = (mission_geometry(theatre, mission, {aid: h['name'] for aid, h in heads.items()},
+                                 notes if notes is not None else []) if mission else None)
     airdromes = []
     for aid in sorted(heads):
         h = heads[aid]
         where, f = freqs.get(aid, (None, None))
         st = sorted((s for _, s in stands.get(aid, [])), key=lambda s: s['crossroad_index'])
-        airdromes.append({'id': aid, 'name': h['name'], 'x': h['x'], 'z': h['z'], 'atc': _atc(f, where),
-                          'runways': h['runways'], 'beacons': h['beacons'], 'stands': st})
+        a = {'id': aid, 'name': h['name'], 'x': h['x'], 'z': h['z'], 'atc': _atc(f, where), 'runways': h['runways']}
+        if geometry is not None:
+            a['runway_geometry'] = geometry.get(aid, [])
+        airdromes.append({**a, 'beacons': h['beacons'], 'stands': st})
     return {'format': FORMAT_AIRFIELDS, 'theatre': theatre, 'dcs_version': version,
             'source': f'DCS World {version} mission editor (Eagle Dynamics): airfields, runways, tower radios, beacons '
                       f'and parking stands; non-commercial use',
@@ -387,17 +504,20 @@ def main(argv=None):
     a = sub.add_parser('airfields', help='aerodromes d\'un theatre (dcs-airfields-v1)')
     a.add_argument('--theatre', required=True, help=', '.join(THEATRES))
     a.add_argument('--out', required=True, help='fichier ecrit (dossier cree s\'il manque)')
-    a.add_argument('responses', nargs='+', help='reponses de la sonde (les tranches)')
+    a.add_argument('responses', nargs='+', help='reponses de la sonde (les tranches) : celles de l\'editeur, puis celles de la mission')
     c = sub.add_parser('aircraft', help='gabarits des appareils (dcs-aircraft-game-v1)')
     c.add_argument('--out', required=True, help='fichier ecrit (dossier cree s\'il manque)')
     c.add_argument('responses', nargs='+', help='reponse de la sonde')
     args = ap.parse_args(argv)
     try:
         if args.cmd == 'airfields':
-            data = airfields_data(args.theatre, args.responses)
+            notes = []
+            data = airfields_data(args.theatre, args.responses, notes)
             text = airfields_text(data)
             line = (f'{args.theatre}: {len(data["airdromes"])} airdromes, '
                     f'{sum(len(x["stands"]) for x in data["airdromes"])} stands')
+            if any('runway_geometry' in x for x in data['airdromes']):
+                line += f', {sum(1 for x in data["airdromes"] if x["runway_geometry"])} with runway geometry'
         else:
             data = aircraft_data(args.responses)
             text = aircraft_text(data)
@@ -406,6 +526,8 @@ def main(argv=None):
     except (GameDataError, OSError) as e:
         print(f'ARRET : {e}', file=sys.stderr)
         return 1
+    for note in notes if args.cmd == 'airfields' else ():
+        print(note)
     print(line)
     return 0
 
