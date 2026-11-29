@@ -50,7 +50,7 @@ Each version is a GitHub release, tagged `AC-V<major>.<minor>.<patch>`. A new ve
 
 **The map mode is checked on the same land image every time.**
 
-- Before each capture, the tool now reads the map mode (Alt or Sat) on one image taken at the altitude of zoom 15 over a fixed point on land (in Syria, a heliport in Homs), instead of the first calibration image. Near a coastal airfield that image could show mostly sea, and over a dense town at the closest zooms it was too detailed: the mode was then misread, in 5 of 30 test passes on a map that was in the right mode. It costs one more image per run.
+- Before each capture, the tool now reads the map mode (Alt or Sat) on one image taken at the altitude of zoom 15 over a fixed point on land (in Syria, a heliport in Homs), instead of the first calibration image. Near a coastal airfield that image could show mostly sea, and over a dense town at the closest zooms it was too detailed: the mode was then misread, in 5 of 30 test passes on a map that was in the right mode. It costs three more camera moves per run.
 
 ## AC-V1.12.0 — 26 November 2026
 

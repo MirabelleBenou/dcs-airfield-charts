@@ -56,7 +56,7 @@ def test_tu4_reprise_chaque_case_une_fois_et_une_seule(monde_capture, monkeypatc
     dcs, horloge = monde_capture
     argv = args('capture', 'Syria', zoom=15, rectangle=RECT)
     z = _zone(argv)
-    n_calib = 8                                            # prises de vue avant les cases : le point de decalage et le point de controle du mode, puis l'etalonnage (6)
+    n_calib = 9                                            # prises de vue avant les cases : decalage, point de controle du mode, decalage, etalonnage (6)
     ecrites = []
     ecrire = ft._ecrire_image
     monkeypatch.setattr(ft, '_ecrire_image', lambda img, chemin, couche: (ecrites.append(chemin.name), ecrire(img, chemin, couche))[1])

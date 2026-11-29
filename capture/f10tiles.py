@@ -65,7 +65,7 @@ CODE_ARGUMENTS, CODE_QUESTION, CODE_INCOMPLET = 2, 3, 4
 POINTS_CONTROLE_MODE = {'syria': 'HMed16'}     # cle du theatre -> aerodrome du jeu dont le coin nord-ouest de la zone d'etalonnage sert au mode
 ZOOM_CONTROLE_MODE = 15                        # le mode se lit toujours a l'altitude de ce zoom, quel que soit le zoom de la passe
 DECALAGE_CONTROLE_MODE_M = 2000.0              # la camera quitte le point de controle (de ce decalage vers le nord) avant d'y prendre l'image
-EDITION_RE = re.compile(r'\d{8}(-[b-z])?')
+EDITION_RE = re.compile(r'[0-9]{8}(-[b-z])?')
 
 CALME_S = 3.0                   # secondes d'ecran immobile apres la commande : case uniforme prise telle quelle
 _horloge = time.monotonic       # remplacee par les tests
@@ -361,10 +361,16 @@ def point_controle_mode(theatre, x, z):
 
 
 def _etalonner(z, g):
-    """Controle du mode de la carte, puis etalonnage de l'echelle. Le mode se lit sur une image prise avant l'etalonnage au point de
-    controle du theatre (point_controle_mode : de la terre, a l'altitude du zoom 15, quel que soit le zoom de la passe), precedee d'une
-    prise au point de decalage (la camera quitte le point de controle), enregistree sous `mode.png` dans le dossier d'etalonnage neuf. Puis l'etalonnage, a l'altitude commandee de la passe, sur l'aerodrome le plus
-    proche du centre de la zone. Retourne l'enregistrement de l'etalonnage (note au grille.json).
+    """Controle du mode de la carte, puis etalonnage de l'echelle. Quatre prises avant les cases, dans cet ordre :
+      1. une prise au point de decalage (le point de controle decale de DECALAGE_CONTROLE_MODE_M vers le nord) : la camera quitte le
+         point de controle ou un refus de mode precedent l'a laissee ; image ni lue ni enregistree, resultat ignore ;
+      2. la prise du mode, au point de controle du theatre (point_controle_mode : de la terre, a l'altitude du zoom 15, quel que
+         soit le zoom de la passe) ; son image recadree est enregistree sous `mode.png` dans le dossier d'etalonnage neuf, et le
+         mode se lit sur ce fichier ;
+      3. une seconde prise au point de decalage, ignoree comme la premiere : le point de controle est aussi, le plus souvent, le
+         premier coin de l'etalonnage, que `calibrate` prendrait sans voir de changement ;
+      4. l'etalonnage (`calibrate`), a l'altitude commandee de la passe, sur l'aerodrome le plus proche du centre de la zone.
+    Retourne l'enregistrement de l'etalonnage (note au grille.json).
     Le pas de `calibrate` (200 m, fixe) est porte pendant l'etalonnage a PAS_ETALONNAGE_PX pixels a l'echelle prevue, puis remis."""
     alt = g['commanded_alt_m']
     pred = T.mpp_camera(alt)
@@ -378,7 +384,8 @@ def _etalonner(z, g):
     odir = _dossier_etalonnage(z.dossier)
     # La camera peut deja etre au point de controle (refus de mode d'une passe precedente) : une prise au point de decalage, dont
     # l'image n'est ni lue ni enregistree et le resultat ignore, la fait quitter ; la prise du mode voit alors un changement.
-    f10capture.move_and_stabilize(pt['x'] + DECALAGE_CONTROLE_MODE_M, pt['z'], pt['alt_m'], calme_s=CALME_S)
+    decaler = lambda: f10capture.move_and_stabilize(pt['x'] + DECALAGE_CONTROLE_MODE_M, pt['z'], pt['alt_m'], calme_s=CALME_S)
+    decaler()
     img, delai, _, stable, _ = f10capture.move_and_stabilize(pt['x'], pt['z'], pt['alt_m'])
     if not stable:
         raise f10capture.AskCdP(f'Mode de la carte illisible : image non stable au point de controle ({pt["airfield"]}) apres '
@@ -391,6 +398,9 @@ def _etalonner(z, g):
             f'Mode de la carte : {mode} (aplat {aplat:.3f}, saturation {sat:.1f}) au lieu de {z.couche} : '
             f'poser le mode {z.couche.upper()} dans la F10 puis relancer (l\'outil ne change jamais le mode) ; '
             f'image {img_mode}, point {pt["airfield"]}')
+    # Le point de controle est le coin nord-ouest de la zone d'etalonnage de son aerodrome : la premiere prise de `calibrate` y serait
+    # (a quelques decimetres d'altitude pres au z15) et ne verrait aucun changement. Une seconde prise de decalage, toujours.
+    decaler()
     pas_avant = f10capture.CALIB_STEP_M
     f10capture.CALIB_STEP_M = PAS_ETALONNAGE_PX * pred
     try:
@@ -772,7 +782,7 @@ def passages_de_couche(couche, cle, out, noms):
         bounds = cfg.get('bounds')
         if not _boite_valide(bounds):
             _refus(f'passe {nom} : bounds de la description illisible ({bounds!r})')
-        zones = man.get('zones') or []
+        zones = man.get('zones', [])
         if not isinstance(zones, list) or not all(_boite_valide(v) for v in zones):
             _refus(f'passe {nom} : zones du manifeste illisibles')
         passes.append({'nom': nom, 'cibles': zooms, 'tpz': tpz, 'bounds': bounds, 'zones': zones})
@@ -790,6 +800,8 @@ def passages_de_couche(couche, cle, out, noms):
             mn = avec_tuiles[0]
         else:
             mn = prec + 1
+        if mn > mx:
+            _refus(f'passe {nom} : son premier niveau avec des tuiles ({mn}) depasse son zoom cible {mx}')
         for niveau in range(mn, mx + 1):
             if p['tpz'].get(niveau, 0) < 1:
                 _refus(f'passe {nom} : le niveau {niveau} (de {mn} a {mx}) n\'a aucune tuile dans tiles_per_zoom')

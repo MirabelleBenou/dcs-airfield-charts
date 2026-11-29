@@ -80,7 +80,9 @@ def test_couche_range_les_passages_et_donne_les_niveaux_natifs(quatre_passes, ca
     assert doc['passages'][3]['zones'] == [[[35.0, 35.9], [35.01, 35.91]], [[35.99, 35.99], [36.0, 36.0]]]
     assert not list(out.glob('*.tmp'))
     lignes = [l for l in capsys.readouterr().out.splitlines() if l.strip()]
-    assert [l.split(' : ')[0] for l in lignes[:4]] == ['large', 'syria', 'bati', 'aerodromes']      # une ligne par passage
+    assert len(lignes) == 4 + 1                                                                     # une ligne par passage, puis le bilan
+    assert [l.split(' : ')[0] for l in lignes[:4]] == ['large', 'syria', 'bati', 'aerodromes']
+    assert lignes[4] == f'4 passage(s) sous {out / "alt-syria.tuiles.json"}'
 
 
 def test_couche_une_passe_seule_et_ext_sat(cfg):
@@ -101,7 +103,7 @@ def test_couche_un_tuiles_json_existant_est_remplace(quatre_passes):
     assert len(json.loads((out / 'alt-syria.tuiles.json').read_text(encoding='utf-8'))['passages']) == 2
 
 
-@pytest.mark.parametrize('edition', ['2026-11-29', '20261129-a', '20261129-B', '2026112', '20261129-bb', '20261129-', ' 20261129', ''])
+@pytest.mark.parametrize('edition', ['2026-11-29', '20261129-a', '20261129-B', '2026112', '20261129-bb', '20261129-', ' 20261129', '', '\u0662\u0660\u0662\u0666\u0661\u0661\u0662\u0669'])
 def test_couche_edition_mal_ecrite_refusee(quatre_passes, capsys, edition):
     out = quatre_passes
     (out / 'alt-syria.tuiles.json').write_bytes(b'ancien')
@@ -385,8 +387,8 @@ def test_point_controle_mode_aerodrome_absent_des_donnees_du_jeu(cfg, monkeypatc
 
 # ------------------------------------------------------------------ `_etalonner` : la prise du mode
 
-def _passe_planifiee(couche='alt'):
-    z = ft.Zone(ft._parser().parse_args(ft._recoller_rectangle(args('plan', 'Syria', couche=couche, zoom=15, rectangle='35.00,36.00,35.02,36.02')[1:])))
+def _passe_planifiee(couche='alt', theatre='Syria', rectangle='35.00,36.00,35.02,36.02'):
+    z = ft.Zone(ft._parser().parse_args(ft._recoller_rectangle(args('plan', theatre, couche=couche, zoom=15, rectangle=rectangle)[1:])))
     return z, ft.assurer_grille(z)
 
 
@@ -399,8 +401,9 @@ def test_etalonner_prend_le_point_de_controle_en_premier(cfg, monkeypatch):
     p = ft.point_controle_mode('Syria', 0.0, 0.0)
     assert dcs.prises[0] == (round(p['x'] + ft.DECALAGE_CONTROLE_MODE_M, 3), round(p['z'], 3), round(p['alt_m'], 1))   # le decalage d'abord
     assert dcs.prises[1] == (round(p['x'], 3), round(p['z'], 3), round(p['alt_m'], 1))      # puis le point de controle, avant l'etalonnage
-    assert dcs.prises[1][2] != round(g['commanded_alt_m'], 1) and len(dcs.prises) == 8        # et pas a l'altitude de la passe
-    assert all(q[2] == round(g['commanded_alt_m'], 1) for q in dcs.prises[2:])
+    assert dcs.prises[1][2] != round(g['commanded_alt_m'], 1) and len(dcs.prises) == 9        # et pas a l'altitude de la passe
+    assert dcs.prises[2] == dcs.prises[0]                                                     # un second decalage avant l'etalonnage (12 ter)
+    assert all(q[2] == round(g['commanded_alt_m'], 1) for q in dcs.prises[3:])
     mode_png = z.dossier / cal['folder'] / 'mode.png'
     assert mode_png.is_file() and cal['mode_image'] == 'mode.png' and cal['mode_airfield'] == 'HMed16'
     assert cal['mode_alt_m'] == pytest.approx(p['alt_m']) and cal['mode'] == 'alt' and (cal['aplat'], cal['saturation']) == (0.5, 100.0)
@@ -461,7 +464,8 @@ def test_etalonner_deux_fois_de_suite_apres_un_refus_du_mode(cfg, monkeypatch):
     xyz = [(q[0], q[1], q[2]) for q in dcs.prises[2:]]
     assert xyz[0] == (round(p['x'] + ft.DECALAGE_CONTROLE_MODE_M, 3), round(p['z'], 3), round(p['alt_m'], 1))   # decalage
     assert xyz[1] == (round(p['x'], 3), round(p['z'], 3), round(p['alt_m'], 1))                                    # point de controle
-    assert len(xyz) == 8 and all(q[2] == round(g['commanded_alt_m'], 1) for q in xyz[2:])                        # puis l'etalonnage
+    assert xyz[2] == xyz[0]                                                                                        # decalage
+    assert len(xyz) == 9 and all(q[2] == round(g['commanded_alt_m'], 1) for q in xyz[3:])                        # puis l'etalonnage
 
 
 def test_etalonner_la_prise_de_decalage_est_ignoree(cfg, monkeypatch):
@@ -488,3 +492,99 @@ def test_etalonner_la_prise_de_decalage_est_ignoree(cfg, monkeypatch):
 def test_couche_refuse_un_nom_de_passe_hors_de_la_regle_de_nom(quatre_passes, capsys):
     for nom in ('../large', 'a b', 'large.json'):
         _refus(quatre_passes, capsys, ['large', nom], None, nom, 'attendu')
+
+
+# ------------------------------------------------------------------ regle 12 ter : l'etalonnage apres la prise du mode (vrai `calibrate`)
+
+def _rectangle_autour(theatre, x, z, demi_deg=0.01):
+    lat, lon = ft._projection(theatre).to_latlon(x, z)
+    return f'{float(lat) - demi_deg:.5f},{float(lon) - demi_deg:.5f},{float(lat) + demi_deg:.5f},{float(lon) + demi_deg:.5f}'
+
+
+def _etalonner_vrai(cfg, monkeypatch, theatre, nom_aerodrome):
+    """`_etalonner` d'une passe z15 sur un petit rectangle autour de l'aerodrome `nom_aerodrome`, faux DCS et vrai `calibrate`."""
+    cfg(ecran=ECRAN_REEL)
+    dcs = FauxDcs(Monde('bruit', graine=3), ECRAN_REEL).installer(monkeypatch)
+    monkeypatch.setattr(T, 'mode_de_image', lambda img: ('alt', 0.5, 100.0))
+    ax, az = ft._terrain_aerodrome_nomme(theatre, nom_aerodrome)
+    z, g = _passe_planifiee('alt', theatre, _rectangle_autour(theatre, ax, az))
+    xs, zs = [c['x'] for c in g['cases']], [c['z'] for c in g['cases']]
+    assert ft._terrain_aerodrome_proche(theatre, (min(xs) + max(xs)) / 2, (min(zs) + max(zs)) / 2)[0] == nom_aerodrome
+    return dcs, z, g, ft._etalonner(z, g)
+
+
+def _verifier_ordre_des_prises(dcs, theatre, g, cal):
+    p = ft.point_controle_mode(theatre, *(cal_centre(g)))
+    decale = (round(p['x'] + ft.DECALAGE_CONTROLE_MODE_M, 3), round(p['z'], 3), round(p['alt_m'], 1))
+    controle = (round(p['x'], 3), round(p['z'], 3), round(p['alt_m'], 1))
+    assert dcs.prises[:3] == [decale, controle, decale]                      # decalage, controle, decalage
+    assert len(dcs.prises) == 9 and all(q[2] == round(g['commanded_alt_m'], 1) for q in dcs.prises[3:])   # puis les 6 de l'etalonnage
+    assert dcs.prises[3] != controle
+
+
+def cal_centre(g):
+    xs, zs = [c['x'] for c in g['cases']], [c['z'] for c in g['cases']]
+    return (min(xs) + max(xs)) / 2, (min(zs) + max(zs)) / 2
+
+
+def test_etalonner_syria_z15_sur_hmed16_va_au_bout(cfg, monkeypatch):
+    """L'aerodrome d'etalonnage est celui du point de controle : sans le second decalage, la premiere prise de `calibrate` ne voit rien."""
+    dcs, z, g, cal = _etalonner_vrai(cfg, monkeypatch, 'Syria', 'HMed16')
+    assert cal['airfield'] == cal['mode_airfield'] == 'HMed16'
+    assert cal['mpp'] == pytest.approx(T.mpp_camera(g['commanded_alt_m']), rel=0.005)             # l'echelle est acceptee
+    _verifier_ordre_des_prises(dcs, 'Syria', g, cal)
+
+
+def test_etalonner_caucasus_z15_sur_un_aerodrome_va_au_bout(cfg, monkeypatch):
+    """Hors de la table : le repli prend l'aerodrome le plus proche du centre, qui est aussi celui de l'etalonnage."""
+    dcs, z, g, cal = _etalonner_vrai(cfg, monkeypatch, 'Caucasus', 'Kobuleti')
+    assert cal['airfield'] == cal['mode_airfield'] == 'Kobuleti'
+    assert cal['mpp'] == pytest.approx(T.mpp_camera(g['commanded_alt_m']), rel=0.005)
+    _verifier_ordre_des_prises(dcs, 'Caucasus', g, cal)
+
+
+def test_etalonner_sans_le_second_decalage_l_etalonnage_echoue(cfg, monkeypatch):
+    """Contre-epreuve : la prise de la regle 12 ter est celle qui evite « image non stable » ; sans elle, `calibrate` echoue."""
+    reel = f10capture.move_and_stabilize
+    appels = []
+
+    def sans_second_decalage(x, z, alt, *a, **k):
+        appels.append(1)
+        if len(appels) == 3 and k.get('calme_s'):                                             # le second decalage : on ne le prend pas
+            return None, 0.0, 0, True, (x, z, alt)
+        return reel(x, z, alt, *a, **k)
+    cfg(ecran=ECRAN_REEL)
+    FauxDcs(Monde('bruit', graine=3), ECRAN_REEL).installer(monkeypatch)
+    monkeypatch.setattr(T, 'mode_de_image', lambda img: ('alt', 0.5, 100.0))
+    monkeypatch.setattr(f10capture, 'move_and_stabilize', sans_second_decalage)
+    ax, az = ft._terrain_aerodrome_nomme('Syria', 'HMed16')
+    z, g = _passe_planifiee('alt', 'Syria', _rectangle_autour('Syria', ax, az))
+    with pytest.raises(f10capture.AskCdP, match='non stable'):
+        ft._etalonner(z, g)
+
+
+def test_couche_refuse_un_min_natif_au_dela_du_max(quatre_passes, capsys):
+    """Premiere passe dont `tiles_per_zoom` ne commence qu'au-dela de son zoom cible."""
+    def modifier(o):
+        p, m = _manifeste_de(o, 'large')
+        m['tiles_per_zoom'] = {'14': 3, '15': 3}
+        p.write_text(json.dumps(m), encoding='utf-8')
+    _refus(quatre_passes, capsys, ['large', 'syria'], modifier, 'large', 'depasse son zoom cible')
+
+
+@pytest.mark.parametrize('zones', [{}, '', 0])
+def test_couche_refuse_des_zones_mal_typees(quatre_passes, capsys, zones):
+    def modifier(o):
+        p, m = _manifeste_de(o, 'bati')
+        m['zones'] = zones
+        p.write_text(json.dumps(m), encoding='utf-8')
+    _refus(quatre_passes, capsys, ['large', 'syria', 'bati'], modifier, 'bati', 'zones du manifeste illisibles')
+
+
+def test_couche_une_liste_de_zones_vide_est_pas_de_zones(quatre_passes):
+    p, m = _manifeste_de(quatre_passes, 'bati')
+    m['zones'] = []
+    p.write_text(json.dumps(m), encoding='utf-8')
+    assert _couche('large', 'syria', 'bati') == 0
+    doc = json.loads((quatre_passes / 'alt-syria.tuiles.json').read_text(encoding='utf-8'))
+    assert 'zones' not in doc['passages'][2]

@@ -383,20 +383,20 @@ def test_tu15_le_temps_d_une_case_non_stable_entre_dans_l_estimation(cfg, monkey
     def mesure(x, z, alt, expect_change=True, **kw):
         appels.append((x, z))
         img, delai, n, ok, cmd = reel(x, z, alt, expect_change, **kw)
-        if len(appels) == 9:                                       # la premiere case (le decalage, le point de controle et l'etalonnage en prennent 8) : instable et longue
+        if len(appels) == 10:                                      # la premiere case (decalage, controle, decalage et etalonnage en prennent 9) : instable et longue
             horloge.t += 100.0
             return img, 100.0, n, False, cmd
         horloge.t += 10.0
         return img, delai, n, ok, cmd
     monkeypatch.setattr(f10capture, 'move_and_stabilize', mesure)
     argv = args('capture', 'Syria', zoom=15, rectangle=RECT)
-    # decalage, point de controle et etalonnage : 80 s ; case instable : 100 s -> 180 s ; la moyenne des cases (100 s) ne tient plus dans 200 s : arret propre
+    # decalage, point de controle, decalage et etalonnage : 90 s ; case instable : 100 s -> 190 s ; la moyenne des cases (100 s) ne tient plus dans 200 s : arret propre
     assert ft.executer(argv + ['--duree-max-s=200']) == 0
     sortie = capsys.readouterr().out
     assert 'NON STABLE' in sortie and 'INCOMPLET 0/' in sortie
-    assert len(appels) == 9                                         # aucune autre case tentee apres l'instable
+    assert len(appels) == 10                                        # aucune autre case tentee apres l'instable
     # sans ce compte, l'estimation serait celle d'une case par defaut et la passe tenterait la suivante
-    assert f10capture.EST_PER_CAPTURE_S + 180.0 < 200.0
+    assert f10capture.EST_PER_CAPTURE_S + 190.0 < 200.0
 
 
 def test_tu15_tuiler_ne_depend_pas_de_l_ecran(passe, monkeypatch):
