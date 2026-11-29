@@ -167,7 +167,7 @@ def test_tu4_une_image_non_stable_n_est_pas_enregistree(monde_capture, monkeypat
     def instable(x, z, alt, expect_change=True, **kw):
         img, delai, n, ok, cmd = reel(x, z, alt, expect_change, **kw)
         appels.append((x, z))
-        if len(appels) == 9:                                  # une case (l'etalonnage en prend 6)
+        if len(appels) == 12:                                 # une case (decalage, controle, decalage et etalonnage en prennent 9)
             return img, 10.0, n, False, cmd
         return img, delai, n, ok, cmd
     monkeypatch.setattr(f10capture, 'move_and_stabilize', instable)
@@ -223,7 +223,7 @@ def test_disque_controle_toutes_les_200_cases(monde_capture, monkeypatch):
 
 def test_disque_avec_la_taille_moyenne_des_images_deja_faites(monde_capture, monkeypatch):
     argv = args('capture', 'Syria', zoom=15, rectangle=RECT)
-    assert ft.executer(argv + ['--duree-max-s=85']) == 0
+    assert ft.executer(argv + ['--duree-max-s=115']) == 0      # 9 prises avant les cases (90 s), puis deux cases
     z = _zone(argv)
     images = sorted(z.dossier.glob('r*_c*.png'))
     assert images
