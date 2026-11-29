@@ -56,7 +56,7 @@ def test_tu4_reprise_chaque_case_une_fois_et_une_seule(monde_capture, monkeypatc
     dcs, horloge = monde_capture
     argv = args('capture', 'Syria', zoom=15, rectangle=RECT)
     z = _zone(argv)
-    n_calib = 7                                            # prises de vue avant les cases : le point de controle du mode, puis l'etalonnage (6)
+    n_calib = 8                                            # prises de vue avant les cases : le point de decalage et le point de controle du mode, puis l'etalonnage (6)
     ecrites = []
     ecrire = ft._ecrire_image
     monkeypatch.setattr(ft, '_ecrire_image', lambda img, chemin, couche: (ecrites.append(chemin.name), ecrire(img, chemin, couche))[1])
@@ -278,8 +278,8 @@ def test_tu10_la_passe_s_arrete_sur_un_mode_autre_que_la_couche(cfg, monkeypatch
     img_mode = z.dossier / 'etalonnage_001' / 'mode.png'
     assert img_mode.is_file() and f'image {img_mode}, point HMed16' in q          # l'image du mode et le point de controle sont nommes
     assert not list(z.dossier.glob('r*_c*.png'))                                  # aucune case capturee
-    assert len(dcs.prises) == 1 and dcs.liberations >= 1 and appels == []         # une seule prise (le point de controle), pas d'etalonnage
-    assert dcs.prises[0][2] == round(ft.point_controle_mode('Syria', 0.0, 0.0)['alt_m'], 1)   # a l'altitude du z15, pas de la passe
+    assert len(dcs.prises) == 2 and dcs.liberations >= 1 and appels == []         # deux prises (decalage, point de controle), pas d'etalonnage
+    assert dcs.prises[1][2] == round(ft.point_controle_mode('Syria', 0.0, 0.0)['alt_m'], 1)   # a l'altitude du z15, pas de la passe
     g = json.loads((z.dossier / 'grille.json').read_text(encoding='utf-8'))
     assert g['calibrations'] == []                                                # l'outil ne change jamais le mode ni n'avance
 
@@ -421,6 +421,17 @@ class MondeUniforme(Monde):
         return np.full(forme + (3,), (60, 110, 170), np.uint8)
 
 
+class MondeAplatPresDuControle(MondeUniforme):
+    """Uniforme partout, sauf a 3 km du point de controle du mode de Syria (qui couvre aussi son point de decalage) : la prise du
+    mode y voit du relief (une zone uniforme n'est pas stable sans `calme_s`, et la prise du point de controle n'en a pas)."""
+
+    def couleur(self, x, z):
+        x, z = np.asarray(x, float), np.asarray(z, float)
+        plat = super().couleur(x, z)
+        proche = (np.abs(x + 35051.0) < 3000) & (np.abs(z - 74811.0) < 3000)
+        return np.where(proche[..., None], Monde('bruit').couleur(x, z), plat)
+
+
 class HorlogeSim:
     """Temps simule pour f10capture : `sleep` avance l'horloge, aucune attente reelle."""
 
@@ -484,7 +495,7 @@ def _lignes_et_sortie(argv, capsys):
 
 
 def test_zone_uniforme_prise_au_calme_sans_changement(cfg, monkeypatch, capsys):
-    _passe_sim(cfg, monkeypatch, MondeUniforme('alt'))
+    _passe_sim(cfg, monkeypatch, MondeAplatPresDuControle('alt'))      # des aplats partout, sauf du relief au point de controle du mode
     argv = args('capture', 'Syria', zoom=15, rectangle=RECT_PETIT)
     z, lignes, sortie = _lignes_et_sortie(argv, capsys)
     g = json.loads((z.dossier / 'grille.json').read_text(encoding='utf-8'))

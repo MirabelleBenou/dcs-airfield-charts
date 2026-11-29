@@ -64,6 +64,7 @@ TAILLE_PART_O = T.TAILLE_PART_DEFAUT
 CODE_ARGUMENTS, CODE_QUESTION, CODE_INCOMPLET = 2, 3, 4
 POINTS_CONTROLE_MODE = {'syria': 'HMed16'}     # cle du theatre -> aerodrome du jeu dont le coin nord-ouest de la zone d'etalonnage sert au mode
 ZOOM_CONTROLE_MODE = 15                        # le mode se lit toujours a l'altitude de ce zoom, quel que soit le zoom de la passe
+DECALAGE_CONTROLE_MODE_M = 2000.0              # la camera quitte le point de controle (de ce decalage vers le nord) avant d'y prendre l'image
 EDITION_RE = re.compile(r'\d{8}(-[b-z])?')
 
 CALME_S = 3.0                   # secondes d'ecran immobile apres la commande : case uniforme prise telle quelle
@@ -361,8 +362,8 @@ def point_controle_mode(theatre, x, z):
 
 def _etalonner(z, g):
     """Controle du mode de la carte, puis etalonnage de l'echelle. Le mode se lit sur une image prise avant l'etalonnage au point de
-    controle du theatre (point_controle_mode : de la terre, a l'altitude du zoom 15, quel que soit le zoom de la passe), enregistree
-    sous `mode.png` dans le dossier d'etalonnage neuf. Puis l'etalonnage, a l'altitude commandee de la passe, sur l'aerodrome le plus
+    controle du theatre (point_controle_mode : de la terre, a l'altitude du zoom 15, quel que soit le zoom de la passe), precedee d'une
+    prise au point de decalage (la camera quitte le point de controle), enregistree sous `mode.png` dans le dossier d'etalonnage neuf. Puis l'etalonnage, a l'altitude commandee de la passe, sur l'aerodrome le plus
     proche du centre de la zone. Retourne l'enregistrement de l'etalonnage (note au grille.json).
     Le pas de `calibrate` (200 m, fixe) est porte pendant l'etalonnage a PAS_ETALONNAGE_PX pixels a l'echelle prevue, puis remis."""
     alt = g['commanded_alt_m']
@@ -375,6 +376,9 @@ def _etalonner(z, g):
     m = f10capture.MARGIN_ZONE_M
     zone = {'x_min': ax - m, 'x_max': ax + m, 'z_min': az - m, 'z_max': az + m}
     odir = _dossier_etalonnage(z.dossier)
+    # La camera peut deja etre au point de controle (refus de mode d'une passe precedente) : une prise au point de decalage, dont
+    # l'image n'est ni lue ni enregistree et le resultat ignore, la fait quitter ; la prise du mode voit alors un changement.
+    f10capture.move_and_stabilize(pt['x'] + DECALAGE_CONTROLE_MODE_M, pt['z'], pt['alt_m'], calme_s=CALME_S)
     img, delai, _, stable, _ = f10capture.move_and_stabilize(pt['x'], pt['z'], pt['alt_m'])
     if not stable:
         raise f10capture.AskCdP(f'Mode de la carte illisible : image non stable au point de controle ({pt["airfield"]}) apres '

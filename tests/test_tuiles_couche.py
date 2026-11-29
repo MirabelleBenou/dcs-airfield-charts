@@ -397,9 +397,10 @@ def test_etalonner_prend_le_point_de_controle_en_premier(cfg, monkeypatch):
     z, g = _passe_planifiee()
     cal = ft._etalonner(z, g)
     p = ft.point_controle_mode('Syria', 0.0, 0.0)
-    assert dcs.prises[0] == (round(p['x'], 3), round(p['z'], 3), round(p['alt_m'], 1))      # avant toute prise de l'etalonnage
-    assert dcs.prises[0][2] != round(g['commanded_alt_m'], 1) and len(dcs.prises) == 7        # et pas a l'altitude de la passe
-    assert all(q[2] == round(g['commanded_alt_m'], 1) for q in dcs.prises[1:])
+    assert dcs.prises[0] == (round(p['x'] + ft.DECALAGE_CONTROLE_MODE_M, 3), round(p['z'], 3), round(p['alt_m'], 1))   # le decalage d'abord
+    assert dcs.prises[1] == (round(p['x'], 3), round(p['z'], 3), round(p['alt_m'], 1))      # puis le point de controle, avant l'etalonnage
+    assert dcs.prises[1][2] != round(g['commanded_alt_m'], 1) and len(dcs.prises) == 8        # et pas a l'altitude de la passe
+    assert all(q[2] == round(g['commanded_alt_m'], 1) for q in dcs.prises[2:])
     mode_png = z.dossier / cal['folder'] / 'mode.png'
     assert mode_png.is_file() and cal['mode_image'] == 'mode.png' and cal['mode_airfield'] == 'HMed16'
     assert cal['mode_alt_m'] == pytest.approx(p['alt_m']) and cal['mode'] == 'alt' and (cal['aplat'], cal['saturation']) == (0.5, 100.0)
@@ -416,7 +417,7 @@ def test_etalonner_un_monde_sat_refuse_une_passe_alt(cfg, monkeypatch):
     assert msg.startswith('Mode de la carte : sat (aplat ') and 'au lieu de alt' in msg and 'poser le mode ALT' in msg
     assert msg.endswith(f'; image {z.dossier / "etalonnage_001" / "mode.png"}, point HMed16')
     assert 'mode.png' in msg and 'HMed16' in msg
-    assert (z.dossier / 'etalonnage_001' / 'mode.png').is_file() and len(dcs.prises) == 1       # aucune prise de l'etalonnage
+    assert (z.dossier / 'etalonnage_001' / 'mode.png').is_file() and len(dcs.prises) == 2       # decalage et point de controle, aucune prise de l'etalonnage
 
 
 def test_etalonner_une_prise_non_stable_au_point_de_controle_est_illisible(cfg, monkeypatch):
@@ -428,7 +429,7 @@ def test_etalonner_une_prise_non_stable_au_point_de_controle_est_illisible(cfg, 
     with pytest.raises(f10capture.AskCdP) as e:
         ft._etalonner(z, g)
     assert str(e.value).startswith('Mode de la carte illisible : image non stable au point de controle (HMed16)')
-    assert len(dcs.prises) == 1 and not (z.dossier / 'etalonnage_001' / 'mode.png').exists()
+    assert len(dcs.prises) == 2 and not (z.dossier / 'etalonnage_001' / 'mode.png').exists()
 
 
 def test_etalonner_lit_le_mode_une_seule_fois_sur_mode_png(cfg, monkeypatch):
@@ -442,3 +443,48 @@ def test_etalonner_lit_le_mode_une_seule_fois_sur_mode_png(cfg, monkeypatch):
     assert len(lus) == 1
     assert (lus[0] == f10capture.load_png(z.dossier / cal['folder'] / 'mode.png')).all()
     assert (lus[0].shape[1], lus[0].shape[0]) == tuple(f10capture.usable_px())
+
+
+def test_etalonner_deux_fois_de_suite_apres_un_refus_du_mode(cfg, monkeypatch):
+    """Un refus de mode laisse la camera au point de controle : l'execution suivante ne doit pas voir une image inchangee."""
+    cfg(ecran=ECRAN_MOYEN)
+    dcs = FauxDcs(Monde('bruit'), ECRAN_MOYEN).installer(monkeypatch)
+    z, g = _passe_planifiee()
+    monkeypatch.setattr(T, 'mode_de_image', lambda img: ('sat', 0.1, 50.0))                 # la carte est en Sat, la passe est Alt
+    with pytest.raises(f10capture.AskCdP, match='au lieu de alt'):
+        ft._etalonner(z, g)
+    p = ft.point_controle_mode('Syria', 0.0, 0.0)
+    assert dcs.cam == (p['x'], p['z'], p['alt_m']) and len(dcs.prises) == 2                  # la camera est restee au point de controle
+    monkeypatch.setattr(T, 'mode_de_image', lambda img: ('alt', 0.5, 100.0))                # le mode est pose : meme passe, meme point
+    cal = ft._etalonner(z, g)
+    assert cal['mode'] == 'alt' and cal['folder'] == 'etalonnage_002'                        # pas « illisible » : jusqu'a l'etalonnage
+    xyz = [(q[0], q[1], q[2]) for q in dcs.prises[2:]]
+    assert xyz[0] == (round(p['x'] + ft.DECALAGE_CONTROLE_MODE_M, 3), round(p['z'], 3), round(p['alt_m'], 1))   # decalage
+    assert xyz[1] == (round(p['x'], 3), round(p['z'], 3), round(p['alt_m'], 1))                                    # point de controle
+    assert len(xyz) == 8 and all(q[2] == round(g['commanded_alt_m'], 1) for q in xyz[2:])                        # puis l'etalonnage
+
+
+def test_etalonner_la_prise_de_decalage_est_ignoree(cfg, monkeypatch):
+    """Son image n'est ni lue ni enregistree et son resultat (non stable) est ignore ; elle a calme_s, pas la prise du mode."""
+    cfg(ecran=ECRAN_MOYEN)
+    FauxDcs(Monde('bruit'), ECRAN_MOYEN).installer(monkeypatch)
+    monkeypatch.setattr(T, 'mode_de_image', lambda img: ('alt', 0.5, 100.0))
+    reel = f10capture.move_and_stabilize
+    appels = []
+
+    def mesure(x, z, alt, *a, **k):
+        r = reel(x, z, alt, *a, **k)
+        appels.append((x, k.get('calme_s')))
+        return (r[0], r[1], r[2], False, r[4]) if len(appels) == 1 else r                  # le decalage sort « non stable »
+    monkeypatch.setattr(f10capture, 'move_and_stabilize', mesure)
+    z, g = _passe_planifiee()
+    cal = ft._etalonner(z, g)
+    p = ft.point_controle_mode('Syria', 0.0, 0.0)
+    assert appels[0] == (p['x'] + 2000.0, ft.CALME_S) and appels[1] == (p['x'], None)
+    assert ft.DECALAGE_CONTROLE_MODE_M == 2000.0 and cal['mode'] == 'alt'
+    assert len(list((z.dossier / cal['folder']).glob('*.png'))) == 1                        # seule mode.png : rien du decalage
+
+
+def test_couche_refuse_un_nom_de_passe_hors_de_la_regle_de_nom(quatre_passes, capsys):
+    for nom in ('../large', 'a b', 'large.json'):
+        _refus(quatre_passes, capsys, ['large', nom], None, nom, 'attendu')

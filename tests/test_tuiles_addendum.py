@@ -142,7 +142,6 @@ def test_tu15_le_dossier_d_etalonnage_est_neuf_a_chaque_execution(passe_planifie
     assert [o.name for o in odirs] == ['etalonnage_006'] and cal['folder'] == 'etalonnage_006'     # le plus haut + 1, pas le nombre de reussis
     assert (z.dossier / 'etalonnage_006' / 'mode.png').is_file() and cal['mode_image'] == 'mode.png'
     assert g['calibrations'] == []                                                                  # aucun etalonnage reussi note
-    f10capture.move_and_stabilize(0.0, 0.0, 1500.0)                                                 # la camera a bouge entre deux executions
     cal = ft._etalonner(z, g)
     assert cal['folder'] == 'etalonnage_007' and (z.dossier / 'etalonnage_007' / 'mode.png').is_file()
 
@@ -165,12 +164,13 @@ def test_tu15_mode_illisible_arrete_la_passe_meme_avec_une_ancienne_image(passe_
     assert not list(z.dossier.glob('r*_c*.png')) and dcs.liberations >= 1                          # aucune case capturee, camera relachee
     # un mode lisible et juste : la passe va au bout de l'etalonnage
     monkeypatch.setattr(f10capture, 'move_and_stabilize', reel)
-    reel(0.0, 0.0, 1500.0)                                                                          # la camera a bouge entre deux executions
     assert ft.executer(argv) == 0 and len(odirs) == 1
 
 
 def test_tu15_le_pas_d_etalonnage_est_remis_meme_sur_exception(passe_planifiee, monkeypatch):
     z, g = passe_planifiee
+    FauxDcs(Monde('bruit'), ECRAN_MOYEN).installer(monkeypatch)       # la prise du mode, avant l'etalonnage
+    monkeypatch.setattr(T, 'mode_de_image', lambda img: ('alt', 0.5, 100.0))
     monkeypatch.setattr(ft, 'PAS_ETALONNAGE_PX', 300)                 # la valeur de l'outil (le petit ecran de test en pose une autre)
     avant = f10capture.CALIB_STEP_M
     pas = []
@@ -179,7 +179,7 @@ def test_tu15_le_pas_d_etalonnage_est_remis_meme_sur_exception(passe_planifiee, 
         ft._etalonner(z, g)
     assert pas == [pytest.approx(300 * T.mpp_camera(g['commanded_alt_m']))] and f10capture.CALIB_STEP_M == avant
     monkeypatch.setattr(f10capture, 'calibrate', _faux_calibrate([], leve=f10capture.CalibrationFailed('refuse')))
-    with pytest.raises(f10capture.AskCdP):
+    with pytest.raises(f10capture.AskCdP, match='refuse'):
         ft._etalonner(z, g)
     assert f10capture.CALIB_STEP_M == avant
 
@@ -383,20 +383,20 @@ def test_tu15_le_temps_d_une_case_non_stable_entre_dans_l_estimation(cfg, monkey
     def mesure(x, z, alt, expect_change=True, **kw):
         appels.append((x, z))
         img, delai, n, ok, cmd = reel(x, z, alt, expect_change, **kw)
-        if len(appels) == 8:                                       # la premiere case (le point de controle et l'etalonnage en prennent 7) : instable et longue
+        if len(appels) == 9:                                       # la premiere case (le decalage, le point de controle et l'etalonnage en prennent 8) : instable et longue
             horloge.t += 100.0
             return img, 100.0, n, False, cmd
         horloge.t += 10.0
         return img, delai, n, ok, cmd
     monkeypatch.setattr(f10capture, 'move_and_stabilize', mesure)
     argv = args('capture', 'Syria', zoom=15, rectangle=RECT)
-    # point de controle et etalonnage : 70 s ; case instable : 100 s -> 170 s ; la moyenne des cases (100 s) ne tient plus dans 200 s : arret propre
+    # decalage, point de controle et etalonnage : 80 s ; case instable : 100 s -> 180 s ; la moyenne des cases (100 s) ne tient plus dans 200 s : arret propre
     assert ft.executer(argv + ['--duree-max-s=200']) == 0
     sortie = capsys.readouterr().out
     assert 'NON STABLE' in sortie and 'INCOMPLET 0/' in sortie
-    assert len(appels) == 8                                         # aucune autre case tentee apres l'instable
+    assert len(appels) == 9                                         # aucune autre case tentee apres l'instable
     # sans ce compte, l'estimation serait celle d'une case par defaut et la passe tenterait la suivante
-    assert f10capture.EST_PER_CAPTURE_S + 170.0 < 200.0
+    assert f10capture.EST_PER_CAPTURE_S + 180.0 < 200.0
 
 
 def test_tu15_tuiler_ne_depend_pas_de_l_ecran(passe, monkeypatch):
