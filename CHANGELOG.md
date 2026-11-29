@@ -42,6 +42,16 @@ Each version is a GitHub release, tagged `AC-V<major>.<minor>.<patch>`. A new ve
 
 - In `downloads/navaids/`, 87 more beacons now give the runway end they serve (`runway`): 20 in Syria, 16 in the Caucasus and 51 in Cold War Germany, among them 20 ILS and PRMG localizers. The mission editor names each beacon's runway and end; they are now matched by that name. Before, the runway number it also gives was used: it was missing (Cold War Germany, two Syrian airfields), pointed to another runway (Beirut, Hatzor, Vaziani) or belonged to a runway numbered -1 (Gaziantep, Marka). No beacon changes runway; the charts do not change.
 
+**Map tiles: one layer can be built from several capture passes.**
+
+- A new `couche` command writes `<layer>-<theatre>.tuiles.json`, the description of a layer made of several capture passes (for example a wide pass over the whole map, finer passes over towns and airfields): for each pass, the zoom levels it provides and the area it covers, from the widest to the finest. Each zoom level comes from a single pass, the one that captured it at its own scale; a web map shows one layer per pass and enlarges the last level where nothing finer was captured.
+- An extent given as a GeoJSON FeatureCollection keeps the rectangle of each of its features: they are listed in the tile manifest and in `tuiles.json` (`zones`), so that a map only asks for tiles where there are some. The airfield tiles drawn from the charts list theirs too.
+- A new `zones-aerodromes` command writes the areas covered by the airfield charts as a GeoJSON file, to capture the Sat map of the airfields over the same areas as their Alt tiles.
+
+**The map mode is checked on the same land image every time.**
+
+- Before each capture, the tool now reads the map mode (Alt or Sat) on one image taken at the altitude of zoom 15 over a fixed point on land (in Syria, a heliport in Homs), instead of the first calibration image. Near a coastal airfield that image could show mostly sea, and over a dense town at the closest zooms it was too detailed: the mode was then misread, in 5 of 30 test passes on a map that was in the right mode. It costs one more image per run.
+
 ## AC-V1.12.0 — 26 November 2026
 
 **A website to find, view and download the charts.**

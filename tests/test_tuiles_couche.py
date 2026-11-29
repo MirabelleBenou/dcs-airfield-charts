@@ -1,0 +1,444 @@
+"""Plusieurs passes pour une couche : `couche` (tuiles.json), les zones d'une emprise FeatureCollection au manifeste de `tuiler`,
+`zones-aerodromes` et les `zones` du manifeste d'`aerodromes`, le point de controle du mode de la carte. Aucun DCS, aucune image
+de DCS."""
+import json
+import math
+
+import pytest
+import shapely
+
+from test_tuiles_aerodromes import _ecrire_base, deux_bases   # noqa: F401  (deux_bases : fixture)
+from test_tuiles_monde import ECRAN_MOYEN, ECRAN_REEL, FauxDcs, Monde, args, cfg, ecrire_passe, f10capture, ft, T   # noqa: F401
+from test_tuiles_pyramide import _lire_manifeste
+
+
+# ------------------------------------------------------------------ des manifestes ecrits a la main
+
+def _tpz(zooms, n=10):
+    return {str(z): n for z in zooms}
+
+
+def _ecrire_passe_fausse(out, nom, zoom, tpz, bounds, zones=None, couche='alt', cle='syria', layer=None, theatre=None):
+    """`<couche>-<cle>-<nom>.json` et `.config.json` d'une passe : seules les cles que `couche` lit sont sensees."""
+    out.mkdir(parents=True, exist_ok=True)
+    man = {'layer': layer or couche, 'theatre': theatre or cle, 'zone': nom, 'zoom': zoom, 'format': T.EXTENSIONS[couche]}
+    if zones:
+        man['zones'] = zones
+    man['parts'] = []
+    man['tiles_per_zoom'] = tpz
+    man['tiles_total'] = sum(tpz.values())
+    (out / f'{couche}-{cle}-{nom}.json').write_text(json.dumps(man, indent=1), encoding='utf-8')
+    cfg_json = {'layer': couche, 'theatre': 'Syria', 'format': T.EXTENSIONS[couche], 'minZoom': int(min(tpz, key=int)),
+                'maxNativeZoom': int(max(tpz, key=int)), 'bounds': bounds, 'tileSize': 256, 'attribution': T.MENTION}
+    (out / f'{couche}-{cle}-{nom}.config.json').write_text(json.dumps(cfg_json, indent=1), encoding='utf-8')
+
+
+@pytest.fixture
+def quatre_passes(cfg):
+    """Quatre passes : large z13 (pyramide 8-13), syria z15 (8-15), bati z16 a deux zones, aerodromes [17, 18] a deux zones."""
+    cfg()
+    out = f10capture.CFG.work_dir / 'out' / 'tuiles'
+    _ecrire_passe_fausse(out, 'large', 13, _tpz(range(8, 14)), [32.1, 35.00004, 37.50006, 42.5])
+    _ecrire_passe_fausse(out, 'syria', 15, _tpz(range(8, 16)), [34.5, 35.5, 35.9, 37.1])
+    _ecrire_passe_fausse(out, 'bati', 16, _tpz([16]), [34.70001, 36.7, 34.80002, 36.8],
+                         zones=[[34.70001, 36.7, 34.72, 36.72], [34.78, 36.78, 34.80002, 36.8]])
+    _ecrire_passe_fausse(out, 'aerodromes', [17, 18], _tpz([17, 18]), [35.0, 35.9, 36.0, 36.0],
+                         zones=[[35.0, 35.9, 35.01, 35.91], [35.99, 35.99, 36.0, 36.0]])
+    return out
+
+
+def _couche(*passes, edition='20261129', couche='alt', theatre='Syria'):
+    return ft.main(['f10tiles.py', 'couche', theatre, '--couche', couche, '--edition', edition, '--passes', *passes])
+
+
+def _etat(out):
+    return {p.name: p.read_bytes() for p in sorted(out.iterdir())}
+
+
+# ------------------------------------------------------------------ `couche`
+
+def test_couche_range_les_passages_et_donne_les_niveaux_natifs(quatre_passes, capsys):
+    out = quatre_passes
+    assert _couche('aerodromes', 'large', 'bati', 'syria') == 0                    # donnees dans le desordre
+    texte = (out / 'alt-syria.tuiles.json').read_text(encoding='utf-8')
+    doc = json.loads(texte)
+    assert list(doc) == ['format', 'couche', 'theatre', 'edition', 'ext', 'passages']
+    assert (doc['format'], doc['couche'], doc['theatre'], doc['edition'], doc['ext']) == \
+        ('dcs-tiles-layer-v1', 'alt', 'syria', '20261129', 'png')
+    assert [(p['nom'], p['minNativeZoom'], p['maxNativeZoom']) for p in doc['passages']] == \
+        [('large', 8, 13), ('syria', 14, 15), ('bati', 16, 16), ('aerodromes', 17, 18)]
+    assert [list(p) for p in doc['passages']] == [['nom', 'minNativeZoom', 'maxNativeZoom', 'bounds'],
+                                                  ['nom', 'minNativeZoom', 'maxNativeZoom', 'bounds'],
+                                                  ['nom', 'minNativeZoom', 'maxNativeZoom', 'bounds', 'zones'],
+                                                  ['nom', 'minNativeZoom', 'maxNativeZoom', 'bounds', 'zones']]
+    assert texte == json.dumps(doc, indent=1, ensure_ascii=False)
+    # l'arrondi va vers l'exterieur ; une valeur deja ronde reste telle quelle (32.1 : pas 32.0999)
+    assert doc['passages'][0]['bounds'] == [[32.1, 35.0], [37.5001, 42.5]]
+    assert doc['passages'][1]['bounds'] == [[34.5, 35.5], [35.9, 37.1]]
+    assert doc['passages'][2]['bounds'] == [[34.7, 36.7], [34.8001, 36.8]]
+    assert doc['passages'][2]['zones'] == [[[34.7, 36.7], [34.72, 36.72]], [[34.78, 36.78], [34.8001, 36.8]]]
+    assert doc['passages'][3]['zones'] == [[[35.0, 35.9], [35.01, 35.91]], [[35.99, 35.99], [36.0, 36.0]]]
+    assert not list(out.glob('*.tmp'))
+    lignes = [l for l in capsys.readouterr().out.splitlines() if l.strip()]
+    assert [l.split(' : ')[0] for l in lignes[:4]] == ['large', 'syria', 'bati', 'aerodromes']      # une ligne par passage
+
+
+def test_couche_une_passe_seule_et_ext_sat(cfg):
+    cfg()
+    out = f10capture.CFG.work_dir / 'out' / 'tuiles'
+    _ecrire_passe_fausse(out, 'z15', 15, _tpz(range(9, 16)), [34.5, 35.5, 35.9, 37.1], couche='sat')
+    assert _couche('z15', couche='sat', edition='20261129-b') == 0
+    doc = json.loads((out / 'sat-syria.tuiles.json').read_text(encoding='utf-8'))
+    assert doc['ext'] == 'webp' and doc['edition'] == '20261129-b'
+    assert [(p['nom'], p['minNativeZoom'], p['maxNativeZoom']) for p in doc['passages']] == [('z15', 9, 15)]
+    assert 'zones' not in doc['passages'][0]
+
+
+def test_couche_un_tuiles_json_existant_est_remplace(quatre_passes):
+    out = quatre_passes
+    (out / 'alt-syria.tuiles.json').write_text('{"ancien": 1}', encoding='utf-8')
+    assert _couche('large', 'syria') == 0
+    assert len(json.loads((out / 'alt-syria.tuiles.json').read_text(encoding='utf-8'))['passages']) == 2
+
+
+@pytest.mark.parametrize('edition', ['2026-11-29', '20261129-a', '20261129-B', '2026112', '20261129-bb', '20261129-', ' 20261129', ''])
+def test_couche_edition_mal_ecrite_refusee(quatre_passes, capsys, edition):
+    out = quatre_passes
+    (out / 'alt-syria.tuiles.json').write_bytes(b'ancien')
+    avant = _etat(out)
+    with pytest.raises(SystemExit) as e:
+        _couche('large', edition=edition)
+    assert e.value.code == 2 and 'ARRET' in capsys.readouterr().err and _etat(out) == avant
+
+
+@pytest.mark.parametrize('edition', ['20261129', '20261129-b', '20261129-z'])
+def test_couche_editions_valides(quatre_passes, edition):
+    assert _couche('large', edition=edition) == 0
+
+
+def _manifeste_de(out, nom):
+    p = out / f'alt-syria-{nom}.json'
+    return p, json.loads(p.read_text(encoding='utf-8'))
+
+
+def _refus(quatre_passes, capsys, passes, modifier=None, nom_attendu=None, raison=None):
+    """Applique `modifier(out)`, lance `couche` : code 2, ARRET, le nom de la zone et la raison dans le message, aucun fichier
+    ecrit ni remplace (un tuiles.json deja la reste a l'octet)."""
+    out = quatre_passes
+    (out / 'alt-syria.tuiles.json').write_bytes(b'ancien tuiles.json')
+    if modifier:
+        modifier(out)
+    avant = _etat(out)
+    with pytest.raises(SystemExit) as e:
+        _couche(*passes)
+    err = capsys.readouterr().err
+    assert e.value.code == 2 and err.startswith('ARRET : ')
+    if nom_attendu:
+        assert nom_attendu in err
+    if raison:
+        assert raison in err
+    assert _etat(out) == avant
+    assert not list(out.glob('*.tmp'))
+
+
+def test_couche_refuse_une_zone_donnee_deux_fois(quatre_passes, capsys):
+    _refus(quatre_passes, capsys, ['large', 'syria', 'large'], nom_attendu='large', raison='deux fois')
+
+
+def test_couche_refuse_un_manifeste_absent(quatre_passes, capsys):
+    _refus(quatre_passes, capsys, ['large', 'syria'], lambda o: (o / 'alt-syria-syria.json').unlink(), 'syria', 'manifeste')
+
+
+def test_couche_refuse_une_description_absente(quatre_passes, capsys):
+    _refus(quatre_passes, capsys, ['large', 'syria'], lambda o: (o / 'alt-syria-syria.config.json').unlink(), 'syria', 'description')
+
+
+def test_couche_refuse_un_manifeste_illisible(quatre_passes, capsys):
+    _refus(quatre_passes, capsys, ['large', 'syria'], lambda o: (o / 'alt-syria-large.json').write_text('{pas du json', encoding='utf-8'),
+           'large', 'manifeste')
+
+
+def test_couche_refuse_une_description_illisible(quatre_passes, capsys):
+    _refus(quatre_passes, capsys, ['large', 'syria'], lambda o: (o / 'alt-syria-large.config.json').write_bytes(b'\xff\xfe'),
+           'large', 'description')
+
+
+def test_couche_refuse_un_manifeste_d_une_autre_couche(quatre_passes, capsys):
+    def modifier(o):
+        p, m = _manifeste_de(o, 'syria')
+        m['layer'] = 'sat'
+        p.write_text(json.dumps(m), encoding='utf-8')
+    _refus(quatre_passes, capsys, ['large', 'syria'], modifier, 'syria', "'sat'")
+
+
+def test_couche_refuse_un_manifeste_d_un_autre_theatre(quatre_passes, capsys):
+    def modifier(o):
+        p, m = _manifeste_de(o, 'large')
+        m['theatre'] = 'caucasus'
+        p.write_text(json.dumps(m), encoding='utf-8')
+    _refus(quatre_passes, capsys, ['large', 'syria'], modifier, 'large', "'caucasus'")
+
+
+def test_couche_refuse_deux_passes_sur_un_meme_niveau(quatre_passes, capsys):
+    _ecrire_passe_fausse(quatre_passes, 'large2', 13, _tpz(range(10, 14)), [32.0, 35.0, 37.0, 42.0])
+    _refus(quatre_passes, capsys, ['large', 'large2', 'syria'], None, 'large2', 'meme niveau')
+
+
+def test_couche_refuse_une_passe_dont_le_plus_petit_zoom_ne_depasse_pas_le_precedent(quatre_passes, capsys):
+    _ecrire_passe_fausse(quatre_passes, 'double', [15, 16], _tpz([15, 16]), [34.5, 35.5, 35.9, 37.1])
+    _refus(quatre_passes, capsys, ['bati', 'double'], None, 'bati', 'meme niveau')         # double (15-16) puis bati (16)
+
+
+@pytest.mark.parametrize('premiere', [True, False])
+def test_couche_refuse_un_niveau_sans_tuile(quatre_passes, capsys, premiere):
+    """Un trou dans la pyramide de la premiere passe, ou un niveau de la suivante qui n'a aucune tuile."""
+    def modifier(o):
+        nom = 'large' if premiere else 'syria'
+        p, m = _manifeste_de(o, nom)
+        m['tiles_per_zoom']['12' if premiere else '14'] = 0
+        if not premiere:
+            del m['tiles_per_zoom']['14']
+        p.write_text(json.dumps(m), encoding='utf-8')
+    _refus(quatre_passes, capsys, ['large', 'syria'], modifier, 'large' if premiere else 'syria', 'niveau 12' if premiere else 'niveau 14')
+
+
+# ------------------------------------------------------------------ les fonctions pures de render/tiles.py
+
+def test_arrondi_exterieur():
+    assert T.arrondi_exterieur(32.1, 35.00004, 37.50006, 42.5) == [[32.1, 35.0], [37.5001, 42.5]]
+    assert T.arrondi_exterieur(-32.10004, -0.00001, 0.00001, 5.0) == [[-32.1001, -0.0001], [0.0001, 5.0]]
+    for v in (32.1, 35.7, 36.3, 0.0003, 1.1, 36.0001):
+        assert T.arrondi_exterieur(v, v, v, v) == [[v, v], [v, v]]                     # une valeur deja ronde ne bouge pas
+
+
+def test_zones_emprise(tmp_path):
+    def rect(o, s, e, n):
+        return {'type': 'Polygon', 'coordinates': [[[o, s], [e, s], [e, n], [o, n], [o, s]]]}
+    fc = {'type': 'FeatureCollection', 'features': [{'type': 'Feature', 'properties': {}, 'geometry': rect(36.5, 35.1, 36.7, 35.3)},
+                                                    {'type': 'Feature', 'properties': {}, 'geometry': rect(37.0, 34.0, 37.25, 34.5)}]}
+    (tmp_path / 'fc.geojson').write_text(json.dumps(fc), encoding='utf-8')
+    assert T.zones_emprise(tmp_path / 'fc.geojson') == [[35.1, 36.5, 35.3, 36.7], [34.0, 37.0, 34.5, 37.25]]
+    for nom, doc in (('f', fc['features'][0]), ('p', rect(36.5, 35.1, 36.7, 35.3)),
+                     ('m', {'type': 'MultiPolygon', 'coordinates': [rect(36.5, 35.1, 36.7, 35.3)['coordinates']]})):
+        (tmp_path / f'{nom}.geojson').write_text(json.dumps(doc), encoding='utf-8')
+        assert T.zones_emprise(tmp_path / f'{nom}.geojson') == []
+
+
+# ------------------------------------------------------------------ `tuiler` : les zones de l'emprise
+
+def _emprise_deux_rectangles(tmp_path):
+    def rect(o, s, e, n):
+        return {'type': 'Polygon', 'coordinates': [[[o, s], [e, s], [e, n], [o, n], [o, s]]]}
+    fc = {'type': 'FeatureCollection', 'features': [
+        {'type': 'Feature', 'properties': {'nom': 'a'}, 'geometry': rect(36.0, 35.0, 36.012, 35.008)},
+        {'type': 'Feature', 'properties': {'nom': 'b'}, 'geometry': rect(36.05, 35.03, 36.062, 35.038)}]}
+    p = tmp_path / 'deux.geojson'
+    p.write_text(json.dumps(fc), encoding='utf-8')
+    return p
+
+
+def test_tuiler_ecrit_les_zones_d_une_emprise_feature_collection(cfg, tmp_path):
+    cfg()
+    p = _emprise_deux_rectangles(tmp_path)
+    argv = args('capture', 'Syria', zoom=15, emprise=p, nom='bati')
+    z, g = ecrire_passe(argv, Monde('alt'))
+    assert z.zones == [[35.0, 36.0, 35.008, 36.012], [35.03, 36.05, 35.038, 36.062]]
+    assert ft.main(args('tuiler', 'Syria', zoom=15, emprise=p, nom='bati') + ['--zoom-min=15', '--processus=1']) == 0
+    man = _lire_manifeste(f10capture.CFG.work_dir, 'alt-syria-bati')
+    assert man['zones'] == [[35.0, 36.0, 35.008, 36.012], [35.03, 36.05, 35.038, 36.062]]
+    assert list(man) == ['layer', 'theatre', 'zone', 'zoom', 'format', 'zones', 'parts', 'tiles_per_zoom', 'tiles_total']
+    # l'union reste l'emprise de la grille et des tuiles : deux rectangles disjoints, pas leur boite englobante
+    assert len(g['cases']) < 100 and set(man['tiles_per_zoom']) == {'15'}
+    assert man['tiles_per_zoom']['15'] == len(T.tuiles_de_emprise(shapely.union_all([shapely.box(36.0, 35.0, 36.012, 35.008),
+                                                                                    shapely.box(36.05, 35.03, 36.062, 35.038)]), 15))
+
+
+def test_tuiler_sans_zones_pour_un_rectangle_ou_un_feature(cfg, tmp_path):
+    cfg()
+    r = '35.000,36.000,35.008,36.012'
+    ecrire_passe(args('capture', 'Syria', zoom=15, rectangle=r), Monde('alt'))
+    assert ft.main(args('tuiler', 'Syria', zoom=15, rectangle=r) + ['--zoom-min=15', '--processus=1']) == 0
+    man = _lire_manifeste(f10capture.CFG.work_dir, 'alt-syria-rect')
+    assert 'zones' not in man and list(man) == ['layer', 'theatre', 'zone', 'zoom', 'format', 'parts', 'tiles_per_zoom', 'tiles_total']
+    feat = {'type': 'Feature', 'properties': {}, 'geometry': {'type': 'Polygon', 'coordinates': [[[36.0, 35.0], [36.012, 35.0], [36.012, 35.008], [36.0, 35.008], [36.0, 35.0]]]}}
+    p = tmp_path / 'feat.geojson'
+    p.write_text(json.dumps(feat), encoding='utf-8')
+    argv = args('capture', 'Syria', zoom=15, emprise=p, nom='feat')
+    z, _ = ecrire_passe(argv, Monde('alt'))
+    assert z.zones == []
+    assert ft.main(args('tuiler', 'Syria', zoom=15, emprise=p, nom='feat') + ['--zoom-min=15', '--processus=1']) == 0
+    assert 'zones' not in _lire_manifeste(f10capture.CFG.work_dir, 'alt-syria-feat')
+
+
+# ------------------------------------------------------------------ `zones-aerodromes` et les `zones` d'`aerodromes`
+
+def _boites_du_geojson(doc):
+    out = []
+    for f in doc['features']:
+        (o, s), (e, s2), (e2, n), (o2, n2), (o3, s3) = f['geometry']['coordinates'][0]
+        assert (s2, e2, n2, o2, s3, o3) == (s, e, n, o, s, o)
+        out.append([s, o, n, e])
+    return out
+
+
+def test_zones_aerodromes_ecrit_un_rectangle_par_base(deux_bases):
+    work, racine, monde = deux_bases
+    assert ft.main(['f10tiles.py', 'zones-aerodromes', 'Syria']) == 0
+    chemin = work / 'out' / 'tuiles' / 'zones-aerodromes-syria.geojson'
+    texte = chemin.read_text(encoding='utf-8')
+    doc = json.loads(texte)
+    assert doc['type'] == 'FeatureCollection' and [f['properties'] for f in doc['features']] == [{'nom': 'BaseA'}, {'nom': 'BaseB'}]
+    assert all(f['type'] == 'Feature' and f['geometry']['type'] == 'Polygon' and len(f['geometry']['coordinates'][0]) == 5
+               for f in doc['features'])
+    assert not list(chemin.parent.glob('*.tmp'))
+    # les memes boites, a l'octet de leurs flottants, que les `zones` du manifeste d'`aerodromes`
+    assert ft.main(['f10tiles.py', 'aerodromes', 'Syria']) == 0
+    man = _lire_manifeste(work, 'alt-syria-aerodromes')
+    assert man['bases'] == ['BaseA', 'BaseB'] and len(man['zones']) == 2
+    assert _boites_du_geojson(doc) == man['zones']
+    assert [json.dumps(b) for b in _boites_du_geojson(doc)] == [json.dumps(b) for b in man['zones']]
+    assert list(man)[:7] == ['layer', 'theatre', 'zone', 'zoom', 'format', 'bases', 'zones']
+    # la boite est celle de la couverture de la mosaique
+    proj = ft._projection('Syria')
+    from render import georef
+    for nom, boite in zip(('BaseA', 'BaseB'), man['zones']):
+        g = georef.georef_from_base(georef.load_base_json(racine / nom))
+        o, s, e, n = ft._couverture_lonlat(g, proj).bounds
+        assert boite == [s, o, n, e]
+    # et le fichier sert tel quel d'emprise : la passe a ses zones, dans l'ordre
+    cfg_args = args('plan', 'Syria', couche='sat', zoom=17, emprise=chemin, nom='aerodromes')
+    z = ft.Zone(ft._parser().parse_args(ft._recoller_rectangle(cfg_args[1:])))
+    assert z.zones == man['zones']
+
+
+def test_zones_aerodromes_sortie_choisie_et_bases_nommees(deux_bases, tmp_path):
+    work, racine, monde = deux_bases
+    sortie = tmp_path / 'nouveau' / 'dossier' / 'z.geojson'
+    assert ft.main(['f10tiles.py', 'zones-aerodromes', 'Syria', 'BaseB', '--sortie', str(sortie)]) == 0
+    doc = json.loads(sortie.read_text(encoding='utf-8'))
+    assert [f['properties']['nom'] for f in doc['features']] == ['BaseB']
+    assert not (work / 'out' / 'tuiles' / 'zones-aerodromes-syria.geojson').exists()
+
+
+def test_zones_aerodromes_ignore_les_bases_que_aerodromes_ignore(deux_bases):
+    """Une base sans mosaique, une base dont la mosaique n'a pas la taille de base.json : ignorees, comme par `aerodromes`."""
+    work, racine, monde = deux_bases
+    _ecrire_base(racine, 'BaseSans', 219500.0, -49000.0, 0.45, 2000, 1560, monde)
+    (racine / 'BaseSans' / 'mosaic.png').unlink()
+    _ecrire_base(racine, 'BaseGrande', 219500.0, -50000.0, 0.45, 2000, 1560, monde)
+    bj = json.loads((racine / 'BaseGrande' / 'base.json').read_text(encoding='utf-8'))
+    bj['mosaic_px'] = [2100, 1560]
+    (racine / 'BaseGrande' / 'base.json').write_text(json.dumps(bj), encoding='utf-8')
+    noms = ['BaseA', 'BaseSans', 'BaseGrande', 'BaseB']
+    assert ft.main(['f10tiles.py', 'zones-aerodromes', 'Syria', *noms]) == 0
+    doc = json.loads((work / 'out' / 'tuiles' / 'zones-aerodromes-syria.geojson').read_text(encoding='utf-8'))
+    assert [f['properties']['nom'] for f in doc['features']] == ['BaseA', 'BaseB']
+    assert ft.main(['f10tiles.py', 'aerodromes', 'Syria', *noms]) == 0
+    man = _lire_manifeste(work, 'alt-syria-aerodromes')
+    assert man['bases'] == ['BaseA', 'BaseB'] and _boites_du_geojson(doc) == man['zones']
+
+
+def test_zones_aerodromes_refuse_s_il_ne_reste_aucune_base(deux_bases, capsys):
+    work, racine, monde = deux_bases
+    _ecrire_base(racine, 'BaseSans', 219500.0, -49000.0, 0.45, 2000, 1560, monde)
+    (racine / 'BaseSans' / 'mosaic.png').unlink()
+    with pytest.raises(SystemExit) as e:
+        ft.main(['f10tiles.py', 'zones-aerodromes', 'Syria', 'BaseSans'])
+    assert e.value.code == 2 and 'ARRET' in capsys.readouterr().err
+    assert not (work / 'out' / 'tuiles' / 'zones-aerodromes-syria.geojson').exists()
+    with pytest.raises(SystemExit) as e:                                   # un dossier de theatre introuvable
+        ft.main(['f10tiles.py', 'zones-aerodromes', 'Caucasus'])
+    assert e.value.code == 2
+
+
+# ------------------------------------------------------------------ le point de controle du mode
+
+def test_point_controle_mode_syria_est_hmed16(cfg):
+    cfg()
+    assert ft.POINTS_CONTROLE_MODE == {'syria': 'HMed16'} and ft.ZOOM_CONTROLE_MODE == 15
+    p = ft.point_controle_mode('Syria', 0.0, 0.0)                      # (x, z) ne compte pas : le point est fixe
+    assert p['airfield'] == 'HMed16'
+    assert p['x'] == pytest.approx(-35051.175781, abs=1e-6) and p['z'] == pytest.approx(74810.96875, abs=1e-6)
+    assert p['alt_m'] == pytest.approx(7825, abs=1.0)
+    assert ft.point_controle_mode('Syria', 200000.0, -40000.0) == p
+    lat, _ = ft._projection('Syria').to_latlon(p['x'], p['z'])
+    assert p['alt_m'] == T.altitude_commandee(T.mpp_tuile(15, float(lat)))
+
+
+def test_point_controle_mode_theatre_absent_de_la_table_prend_l_aerodrome_le_plus_proche(cfg):
+    cfg()
+    x, z = 11000.0, 560000.0
+    nom, ax, az = ft._terrain_aerodrome_proche('Caucasus', x, z)
+    p = ft.point_controle_mode('Caucasus', x, z)
+    assert p['airfield'] == nom
+    assert p['x'] == pytest.approx(ax + f10capture.MARGIN_ZONE_M) and p['z'] == pytest.approx(az - f10capture.MARGIN_ZONE_M)
+    assert math.isfinite(p['alt_m']) and 7000 < p['alt_m'] < 9000
+
+
+def test_point_controle_mode_aerodrome_absent_des_donnees_du_jeu(cfg, monkeypatch):
+    cfg()
+    monkeypatch.setitem(ft.POINTS_CONTROLE_MODE, 'syria', 'Inexistant')
+    with pytest.raises(f10capture.AskCdP) as e:
+        ft.point_controle_mode('Syria', 0.0, 0.0)
+    assert 'Inexistant' in str(e.value)
+
+
+# ------------------------------------------------------------------ `_etalonner` : la prise du mode
+
+def _passe_planifiee(couche='alt'):
+    z = ft.Zone(ft._parser().parse_args(ft._recoller_rectangle(args('plan', 'Syria', couche=couche, zoom=15, rectangle='35.00,36.00,35.02,36.02')[1:])))
+    return z, ft.assurer_grille(z)
+
+
+def test_etalonner_prend_le_point_de_controle_en_premier(cfg, monkeypatch):
+    cfg(ecran=ECRAN_MOYEN)
+    dcs = FauxDcs(Monde('bruit'), ECRAN_MOYEN).installer(monkeypatch)
+    monkeypatch.setattr(T, 'mode_de_image', lambda img: ('alt', 0.5, 100.0))
+    z, g = _passe_planifiee()
+    cal = ft._etalonner(z, g)
+    p = ft.point_controle_mode('Syria', 0.0, 0.0)
+    assert dcs.prises[0] == (round(p['x'], 3), round(p['z'], 3), round(p['alt_m'], 1))      # avant toute prise de l'etalonnage
+    assert dcs.prises[0][2] != round(g['commanded_alt_m'], 1) and len(dcs.prises) == 7        # et pas a l'altitude de la passe
+    assert all(q[2] == round(g['commanded_alt_m'], 1) for q in dcs.prises[1:])
+    mode_png = z.dossier / cal['folder'] / 'mode.png'
+    assert mode_png.is_file() and cal['mode_image'] == 'mode.png' and cal['mode_airfield'] == 'HMed16'
+    assert cal['mode_alt_m'] == pytest.approx(p['alt_m']) and cal['mode'] == 'alt' and (cal['aplat'], cal['saturation']) == (0.5, 100.0)
+    assert cal['airfield'] != 'HMed16'                              # l'etalonnage reste a l'aerodrome le plus proche du centre
+
+
+def test_etalonner_un_monde_sat_refuse_une_passe_alt(cfg, monkeypatch):
+    cfg(ecran=ECRAN_REEL)
+    dcs = FauxDcs(Monde('alt'), ECRAN_REEL, bruit_cols=3440).installer(monkeypatch)          # la texture du Sat
+    z, g = _passe_planifiee('alt')
+    with pytest.raises(f10capture.AskCdP) as e:
+        ft._etalonner(z, g)
+    msg = str(e.value)
+    assert msg.startswith('Mode de la carte : sat (aplat ') and 'au lieu de alt' in msg and 'poser le mode ALT' in msg
+    assert msg.endswith(f'; image {z.dossier / "etalonnage_001" / "mode.png"}, point HMed16')
+    assert 'mode.png' in msg and 'HMed16' in msg
+    assert (z.dossier / 'etalonnage_001' / 'mode.png').is_file() and len(dcs.prises) == 1       # aucune prise de l'etalonnage
+
+
+def test_etalonner_une_prise_non_stable_au_point_de_controle_est_illisible(cfg, monkeypatch):
+    cfg(ecran=ECRAN_MOYEN)
+    dcs = FauxDcs(Monde('bruit'), ECRAN_MOYEN).installer(monkeypatch)
+    reel = f10capture.move_and_stabilize
+    monkeypatch.setattr(f10capture, 'move_and_stabilize', lambda x, z, alt, *a, **k: (reel(x, z, alt, *a, **k)[0], 10.2, 4, False, (x, z, alt)))
+    z, g = _passe_planifiee()
+    with pytest.raises(f10capture.AskCdP) as e:
+        ft._etalonner(z, g)
+    assert str(e.value).startswith('Mode de la carte illisible : image non stable au point de controle (HMed16)')
+    assert len(dcs.prises) == 1 and not (z.dossier / 'etalonnage_001' / 'mode.png').exists()
+
+
+def test_etalonner_lit_le_mode_une_seule_fois_sur_mode_png(cfg, monkeypatch):
+    """Une seule lecture du mode, sur l'image recadree enregistree sous mode.png ; `calib/nw_c0.png` n'y est pour rien."""
+    cfg(ecran=ECRAN_MOYEN)
+    FauxDcs(Monde('bruit'), ECRAN_MOYEN).installer(monkeypatch)
+    lus = []
+    monkeypatch.setattr(T, 'mode_de_image', lambda img: (lus.append(img), ('alt', 0.5, 100.0))[1])
+    z, g = _passe_planifiee()
+    cal = ft._etalonner(z, g)
+    assert len(lus) == 1
+    assert (lus[0] == f10capture.load_png(z.dossier / cal['folder'] / 'mode.png')).all()
+    assert (lus[0].shape[1], lus[0].shape[0]) == tuple(f10capture.usable_px())

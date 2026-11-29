@@ -120,6 +120,11 @@ def test_aerodromes_archives_manifeste_et_config(deux_bases):
     man = json.loads((out / 'alt-syria-aerodromes.json').read_text(encoding='utf-8'))
     assert [p['name'] for p in man['parts']] == ['alt-syria-aerodromes_z17_001.tar', 'alt-syria-aerodromes_z18_001.tar']
     assert set(man['tiles_per_zoom']) == {'17', '18'} and man['bases'] == ['BaseA', 'BaseB']
+    assert len(man['zones']) == len(man['bases']) == 2                    # une boite [lat_s, lon_o, lat_n, lon_e] par base, dans l'ordre
+    assert all(len(b) == 4 and b[0] < b[2] and b[1] < b[3] for b in man['zones'])
+    sb, ob, nb, eb = json.loads((out / 'alt-syria-aerodromes.config.json').read_text(encoding='utf-8'))['bounds']
+    assert (sb, ob) == (min(b[0] for b in man['zones']), min(b[1] for b in man['zones']))      # l'union des boites est l'enveloppe
+    assert (nb, eb) == (max(b[2] for b in man['zones']), max(b[3] for b in man['zones']))
     for p in man['parts']:
         assert T.sha256_fichier(out / p['name']) == p['sha256']
         with tarfile.open(out / p['name']) as tf:

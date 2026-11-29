@@ -9,6 +9,12 @@ Usage (python -I capture/f10tiles.py ...) :
                 -> les tuiles du zoom cible, la pyramide jusqu'a --zoom-min (defaut 8), les archives sous <work_dir>/out/tuiles/
   aerodromes <Theatre> [<Base> ...]
                 -> les tuiles des zooms 17 et 18 des captures de charts out/<theatre>/<Base>/, archives de `alt-<theatre>-aerodromes`
+  zones-aerodromes <Theatre> [<Base> ...] [--sortie <geojson>]
+                -> les zones des aerodromes (couverture des mosaiques de charts) en GeoJSON, a donner comme --emprise d'une passe
+                   (defaut : <work_dir>/out/tuiles/zones-aerodromes-<theatre>.geojson ; ne touche pas DCS)
+  couche    <Theatre> --couche alt|sat --edition <YYYYMMDD> --passes <zone> [<zone> ...]
+                -> <work_dir>/out/tuiles/<couche>-<theatre>.tuiles.json : la couche faite de plusieurs passes, de la plus large a la
+                   plus fine (ne touche pas DCS)
 Option : --config <chemin> (sinon variable DCS_CHARTS_CONFIG, sinon capture/config.json ; voir config.example.json)
 
 Codes de sortie : 0 fait (ou arret propre `--duree-max-s`), 2 arguments ou grille refuses, 3 arret qui demande une decision
@@ -17,7 +23,7 @@ incomplete.
 
 La camera, l'ecran et l'etalonnage sont ceux de f10capture.py (importe, non modifie) ; la geometrie, la reprojection, la
 pyramide et les archives sont dans render/tiles.py. Le mode de la carte (Alt ou Sat) est pose a la main avant la nuit : l'outil
-le verifie et ne le change jamais.
+le verifie, sur une image prise a l'altitude du zoom 15 en un point de terre fixe, et ne le change jamais.
 """
 import argparse
 import json
@@ -56,6 +62,9 @@ ZOOMS = (8, 18)
 ZOOMS_AERODROMES = (17, 18)
 TAILLE_PART_O = T.TAILLE_PART_DEFAUT
 CODE_ARGUMENTS, CODE_QUESTION, CODE_INCOMPLET = 2, 3, 4
+POINTS_CONTROLE_MODE = {'syria': 'HMed16'}     # cle du theatre -> aerodrome du jeu dont le coin nord-ouest de la zone d'etalonnage sert au mode
+ZOOM_CONTROLE_MODE = 15                        # le mode se lit toujours a l'altitude de ce zoom, quel que soit le zoom de la passe
+EDITION_RE = re.compile(r'\d{8}(-[b-z])?')
 
 CALME_S = 3.0                   # secondes d'ecran immobile apres la commande : case uniforme prise telle quelle
 _horloge = time.monotonic       # remplacee par les tests
@@ -95,6 +104,15 @@ def _parser():
     sp = sub.add_parser('aerodromes')
     sp.add_argument('theatre')
     sp.add_argument('bases', nargs='*')
+    sp = sub.add_parser('zones-aerodromes')
+    sp.add_argument('theatre')
+    sp.add_argument('bases', nargs='*')
+    sp.add_argument('--sortie', default=None, help='fichier GeoJSON a ecrire')
+    sp = sub.add_parser('couche')
+    sp.add_argument('theatre')
+    sp.add_argument('--couche', required=True, choices=('alt', 'sat'))
+    sp.add_argument('--edition', required=True)
+    sp.add_argument('--passes', required=True, nargs='+', help='noms de zone des passes')
     return p
 
 
@@ -147,10 +165,12 @@ class Zone:
                 _refus(f'emprise introuvable : {p}')
             try:
                 self.emprise, sha = T.charger_emprise(p)
+                self.zones = T.zones_emprise(p)
             except (ValueError, KeyError, TypeError) as e:
                 _refus(f'emprise illisible : {p} ({e})')
             self.id_emprise = {'geojson_sha256': sha}
         else:
+            self.zones = []
             v = _lire_rectangle(a.rectangle)
             try:
                 self.emprise = T.emprise_rectangle(*v)
@@ -316,45 +336,70 @@ def _dossier_etalonnage(dossier):
     return odir
 
 
+def _terrain_aerodrome_nomme(theatre, nom):
+    """(x, z) de l'aerodrome `nom` du theatre (le jeu), ou AskCdP s'il n'y est pas."""
+    from render import dcsdata
+    for ap in dcsdata.load_terrain(theatre).airports.values():
+        if ap.name == nom:
+            return float(ap.position.x), float(ap.position.y)
+    raise f10capture.AskCdP(f'ARRET : le point de controle du mode {nom} est absent des donnees du jeu pour {theatre}')
+
+
+def point_controle_mode(theatre, x, z):
+    """Point ou se lit le mode de la carte : le coin nord-ouest de la zone d'etalonnage de l'aerodrome de POINTS_CONTROLE_MODE pour
+    ce theatre, a defaut de l'aerodrome le plus proche de (x, z) ; a l'altitude du zoom ZOOM_CONTROLE_MODE a la latitude du point.
+    Retourne {'airfield', 'x', 'z', 'alt_m'}."""
+    nom = POINTS_CONTROLE_MODE.get(_theatre_cle(theatre))
+    if nom is not None:
+        ax, az = _terrain_aerodrome_nomme(theatre, nom)
+    else:
+        nom, ax, az = _terrain_aerodrome_proche(theatre, x, z)
+    px, pz = ax + f10capture.MARGIN_ZONE_M, az - f10capture.MARGIN_ZONE_M
+    lat, _ = _projection(theatre).to_latlon(px, pz)
+    return {'airfield': nom, 'x': px, 'z': pz, 'alt_m': T.altitude_commandee(T.mpp_tuile(ZOOM_CONTROLE_MODE, float(lat)))}
+
+
 def _etalonner(z, g):
-    """Etalonnage de l'echelle a l'altitude commandee de la passe, sur l'aerodrome le plus proche du centre de la zone ;
-    controle du mode de la carte sur la premiere image. Retourne l'enregistrement de l'etalonnage (note au grille.json).
+    """Controle du mode de la carte, puis etalonnage de l'echelle. Le mode se lit sur une image prise avant l'etalonnage au point de
+    controle du theatre (point_controle_mode : de la terre, a l'altitude du zoom 15, quel que soit le zoom de la passe), enregistree
+    sous `mode.png` dans le dossier d'etalonnage neuf. Puis l'etalonnage, a l'altitude commandee de la passe, sur l'aerodrome le plus
+    proche du centre de la zone. Retourne l'enregistrement de l'etalonnage (note au grille.json).
     Le pas de `calibrate` (200 m, fixe) est porte pendant l'etalonnage a PAS_ETALONNAGE_PX pixels a l'echelle prevue, puis remis."""
     alt = g['commanded_alt_m']
     pred = T.mpp_camera(alt)
     xs = [c['x'] for c in g['cases']]
     zs = [c['z'] for c in g['cases']]
     cx, cz = (min(xs) + max(xs)) / 2, (min(zs) + max(zs)) / 2
+    pt = point_controle_mode(z.theatre, cx, cz)
     nom, ax, az = _terrain_aerodrome_proche(z.theatre, cx, cz)
     m = f10capture.MARGIN_ZONE_M
     zone = {'x_min': ax - m, 'x_max': ax + m, 'z_min': az - m, 'z_max': az + m}
     odir = _dossier_etalonnage(z.dossier)
-    echec = None
+    img, delai, _, stable, _ = f10capture.move_and_stabilize(pt['x'], pt['z'], pt['alt_m'])
+    if not stable:
+        raise f10capture.AskCdP(f'Mode de la carte illisible : image non stable au point de controle ({pt["airfield"]}) apres '
+                                f'{delai:.1f} s ; verifier la carte F10 et relancer')
+    img_mode = odir / 'mode.png'
+    f10capture.save_png(f10capture.crop(img), img_mode)
+    mode, aplat, sat = T.mode_de_image(f10capture.load_png(img_mode))
+    if mode != z.couche:
+        raise f10capture.AskCdP(
+            f'Mode de la carte : {mode} (aplat {aplat:.3f}, saturation {sat:.1f}) au lieu de {z.couche} : '
+            f'poser le mode {z.couche.upper()} dans la F10 puis relancer (l\'outil ne change jamais le mode) ; '
+            f'image {img_mode}, point {pt["airfield"]}')
     pas_avant = f10capture.CALIB_STEP_M
     f10capture.CALIB_STEP_M = PAS_ETALONNAGE_PX * pred
     try:
         cal = f10capture.calibrate(zone, alt, pred, odir, f'{nom} (tuiles)')
     except f10capture.CalibrationFailed as e:
-        echec, cal = e, None
+        raise f10capture.AskCdP(str(e))
     finally:
         f10capture.CALIB_STEP_M = pas_avant
-    img0 = odir / 'calib' / 'nw_c0.png'
-    mode = aplat = sat = None
-    if img0.is_file():
-        mode, aplat, sat = T.mode_de_image(f10capture.load_png(img0))
-        if mode != z.couche:
-            raise f10capture.AskCdP(
-                f'Mode de la carte : {mode} (aplat {aplat:.3f}, saturation {sat:.1f}) au lieu de {z.couche} : '
-                f'poser le mode {z.couche.upper()} dans la F10 puis relancer (l\'outil ne change jamais le mode)')
-    if echec is not None:
-        raise f10capture.AskCdP(str(echec))
-    if mode is None:
-        raise f10capture.AskCdP(f'Mode de la carte illisible : {img0} absente apres un etalonnage reussi ; '
-                                f'verifier le dossier {odir} et relancer')
     return {'time': datetime.now().isoformat(timespec='seconds'), 'airfield': nom, 'alt_m': alt, 'mpp_predicted': pred,
             'mpp': cal['mean'], 'measures': cal['measures'], 'spread_rel': cal['max_spread_rel'],
             'dev_vs_predicted_rel': cal['dev_vs_predicted_rel'], 'align_deg': cal['align_deg_max'],
-            'calib_step_px': PAS_ETALONNAGE_PX, 'mode': mode, 'aplat': aplat, 'saturation': sat, 'folder': odir.name}
+            'calib_step_px': PAS_ETALONNAGE_PX, 'mode': mode, 'aplat': aplat, 'saturation': sat, 'folder': odir.name,
+            'mode_airfield': pt['airfield'], 'mode_alt_m': pt['alt_m'], 'mode_image': img_mode.name}
 
 
 def cmd_capture(a):
@@ -517,6 +562,8 @@ def cmd_tuiler(a):
     parts = T.empaqueter(fichiers, f'{z.couche}-{z.cle}', out, z.nom_sortie, z.zoom, TAILLE_PART_O, provisoire=True)
     lon_o, lat_s, lon_e, lat_n = z.emprise.bounds
     meta = {'layer': z.couche, 'theatre': z.cle, 'zone': z.nom, 'zoom': z.zoom, 'format': T.EXTENSIONS[z.couche]}
+    if z.zones:
+        meta['zones'] = z.zones
     T.ecrire_manifeste(out / f'{z.nom_sortie}.json.tmp', meta, parts, par_zoom)
     T.ecrire_config(out / f'{z.nom_sortie}.config.json.tmp', z.couche, T.CLES_ROUTE_PLANNER.get(z.cle, z.theatre),
                     min(par_zoom), max(par_zoom), (lat_s, lon_o, lat_n, lon_e))
@@ -564,11 +611,12 @@ def _couverture_lonlat(g, proj):
     return shapely.Polygon(np.stack([np.asarray(lon), np.asarray(lat)], axis=1))
 
 
-def fabriquer_aerodromes(theatre, bases, racine_out, dossier, proj, zooms=ZOOMS_AERODROMES, log=_log):
-    """Tuiles des zooms `zooms` des mosaiques de charts `bases` (sous racine_out/<Base>/) ecrites sous `dossier`. Retourne
-    ({zoom: nombre de tuiles}, bounds lat/lon union (sud, ouest, nord, est), [bases traitees])."""
-    import shapely
-    xc, zc, mpp, w, h, cles, couv, noms = [], [], [], [], [], [], [], []
+def bases_gardees(bases, racine_out, proj, log=_log):
+    """Les bases de charts `bases` (sous racine_out/<Base>/) que `aerodromes` garde, dans l'ordre : celles dont la mosaique existe et
+    a la taille de base.json (les autres sont ignorees, une ligne de log). Une seule fonction, pour les tuiles, les `zones` du manifeste
+    d'`aerodromes` et `zones-aerodromes`. Retourne [{'nom', 'g', 'mosaique', 'couverture' (polygone lon/lat), 'boite'}], `boite` =
+    [lat_s, lon_o, lat_n, lon_e] de la couverture ; refus (code 2) s'il n'en reste aucune."""
+    gardees = []
     for b in bases:
         d = Path(racine_out) / b
         bj = georef.load_base_json(d)
@@ -582,16 +630,33 @@ def fabriquer_aerodromes(theatre, bases, racine_out, dossier, proj, zooms=ZOOMS_
             if im.size != (g.width, g.height):
                 log(f'{b} : mosaique {im.size[0]}x{im.size[1]} differente de base.json {g.width}x{g.height}, ignoree')
                 continue
+        couv = _couverture_lonlat(g, proj)
+        lon_o, lat_s, lon_e, lat_n = couv.bounds
+        gardees.append({'nom': b, 'g': g, 'mosaique': mos, 'couverture': couv,
+                        'boite': [float(lat_s), float(lon_o), float(lat_n), float(lon_e)]})
+    if not gardees:
+        _refus('aucune base a traiter (base.json et mosaic.png)')
+    return gardees
+
+
+def fabriquer_aerodromes(theatre, bases, racine_out, dossier, proj, zooms=ZOOMS_AERODROMES, log=_log, gardees=None):
+    """Tuiles des zooms `zooms` des mosaiques de charts `bases` (sous racine_out/<Base>/) ecrites sous `dossier`. Retourne
+    ({zoom: nombre de tuiles}, bounds lat/lon union (sud, ouest, nord, est), [bases traitees]). `gardees` : le retour de
+    `bases_gardees` s'il est deja calcule."""
+    import shapely
+    if gardees is None:
+        gardees = bases_gardees(bases, racine_out, proj, log)
+    xc, zc, mpp, w, h, cles, couv, noms = [], [], [], [], [], [], [], []
+    for bg in gardees:
+        g = bg['g']
         xc.append(g.x_top - g.height * g.mpp / 2)
         zc.append(g.z_left + g.width * g.mpp / 2)
         mpp.append(g.mpp)
         w.append(g.width)
         h.append(g.height)
-        cles.append(str(mos))
-        couv.append(_couverture_lonlat(g, proj))
-        noms.append(b)
-    if not noms:
-        _refus('aucune base a traiter (base.json et mosaic.png)')
+        cles.append(str(bg['mosaique']))
+        couv.append(bg['couverture'])
+        noms.append(bg['nom'])
     sources = T.Sources(xc, zc, mpp, w, h, cles)
     cache = T.CacheImages(T.charger_image_rgb, n=3)
     _supprimer_dossier(Path(dossier))
@@ -622,7 +687,9 @@ def cmd_aerodromes(a):
     raison = T.manifeste_refuse(out, nom, list(ZOOMS_AERODROMES))
     if raison:
         _refus(raison)
-    par_zoom, bounds, traitees = fabriquer_aerodromes(a.theatre, bases, f10capture.out_theatre(a.theatre), dossier, proj)
+    racine = f10capture.out_theatre(a.theatre)
+    gardees = bases_gardees(bases, racine, proj)
+    par_zoom, bounds, traitees = fabriquer_aerodromes(a.theatre, bases, racine, dossier, proj, gardees=gardees)
     out.mkdir(parents=True, exist_ok=True)
     T.nettoyer_provisoires(out, nom)
     fichiers = T.lister_tuiles(dossier, 'alt')
@@ -630,7 +697,7 @@ def cmd_aerodromes(a):
     for zoom in ZOOMS_AERODROMES:
         parts += T.empaqueter([f for f in fichiers if f[0] == zoom], f'alt-{cle}', out, nom, zoom, TAILLE_PART_O, provisoire=True)
     meta = {'layer': 'alt', 'theatre': cle, 'zone': 'aerodromes', 'zoom': list(ZOOMS_AERODROMES), 'format': 'png',
-            'bases': traitees}
+            'bases': traitees, 'zones': [bg['boite'] for bg in gardees]}
     T.ecrire_manifeste(out / f'{nom}.json.tmp', meta, parts, par_zoom)
     T.ecrire_config(out / f'{nom}.config.json.tmp', 'alt', T.CLES_ROUTE_PLANNER.get(cle, a.theatre), min(ZOOMS_AERODROMES),
                     max(ZOOMS_AERODROMES), bounds)
@@ -639,11 +706,128 @@ def cmd_aerodromes(a):
     return 0
 
 
+def cmd_zones_aerodromes(a):
+    cle = _theatre_cle(a.theatre)
+    bases = _bases_a_traiter(a.theatre, a.bases)
+    proj = _projection(a.theatre)
+    gardees = bases_gardees(bases, f10capture.out_theatre(a.theatre), proj)
+    sortie = Path(a.sortie) if a.sortie else f10capture.CFG.work_dir / 'out' / 'tuiles' / f'zones-aerodromes-{cle}.geojson'
+    doc = {'type': 'FeatureCollection', 'features': []}
+    for bg in gardees:
+        s, o, n, e = bg['boite']
+        doc['features'].append({'type': 'Feature', 'properties': {'nom': bg['nom']},
+                                'geometry': {'type': 'Polygon', 'coordinates': [[[o, s], [e, s], [e, n], [o, n], [o, s]]]}})
+    sortie.parent.mkdir(parents=True, exist_ok=True)
+    _ecrire_json(sortie, doc)
+    _log(f'{len(gardees)} zones sous {sortie}')
+    return 0
+
+
+# ------------------------------------------------------------------ couche
+
+def _lire_json_passe(chemin, zone, quoi):
+    try:
+        doc = json.loads(Path(chemin).read_text(encoding='utf-8'))
+    except (OSError, ValueError) as e:
+        _refus(f'passe {zone} : {quoi} {chemin} absent ou illisible ({e})')
+    if not isinstance(doc, dict):
+        _refus(f'passe {zone} : {quoi} {chemin} illisible (un objet JSON est attendu)')
+    return doc
+
+
+def _entier(v):
+    return isinstance(v, int) and not isinstance(v, bool)
+
+
+def _boite_valide(v):
+    return isinstance(v, list) and len(v) == 4 and all(isinstance(x, (int, float)) and not isinstance(x, bool)
+                                                       and math.isfinite(x) for x in v)
+
+
+def passages_de_couche(couche, cle, out, noms):
+    """Les passages de la couche, du plus large au plus fin, lus aux manifestes et descriptions de `noms` sous `out` (regle des
+    niveaux natifs : chaque zoom vient d'une seule passe). Refus (code 2) nommant la zone et la raison ; rien n'est ecrit."""
+    out = Path(out)
+    passes = []
+    for nom in noms:
+        base = f'{couche}-{cle}-{nom}'
+        man = _lire_json_passe(out / f'{base}.json', nom, 'le manifeste')
+        cfg = _lire_json_passe(out / f'{base}.config.json', nom, 'la description')
+        if man.get('layer') != couche or man.get('theatre') != cle:
+            _refus(f'passe {nom} : le manifeste est de la couche {man.get("layer")!r} du theatre {man.get("theatre")!r} '
+                   f'(attendu {couche!r}, {cle!r})')
+        zooms = man.get('zoom')
+        zooms = [zooms] if _entier(zooms) else zooms
+        if not isinstance(zooms, list) or not zooms or not all(_entier(v) for v in zooms):
+            _refus(f'passe {nom} : zoom du manifeste illisible ({man.get("zoom")!r})')
+        tpz = man.get('tiles_per_zoom')
+        try:
+            tpz = {int(k): int(v) for k, v in tpz.items()}
+        except (AttributeError, ValueError, TypeError):
+            _refus(f'passe {nom} : tiles_per_zoom du manifeste illisible')
+        bounds = cfg.get('bounds')
+        if not _boite_valide(bounds):
+            _refus(f'passe {nom} : bounds de la description illisible ({bounds!r})')
+        zones = man.get('zones') or []
+        if not isinstance(zones, list) or not all(_boite_valide(v) for v in zones):
+            _refus(f'passe {nom} : zones du manifeste illisibles')
+        passes.append({'nom': nom, 'cibles': zooms, 'tpz': tpz, 'bounds': bounds, 'zones': zones})
+    passes.sort(key=lambda p: min(p['cibles']))
+    passages, prec = [], None
+    for p in passes:
+        nom, mx = p['nom'], max(p['cibles'])
+        if prec is not None and min(p['cibles']) <= prec:
+            _refus(f'passe {nom} : son plus petit zoom cible {min(p["cibles"])} ne depasse pas le niveau {prec} de la passe '
+                   f'precedente (deux passes sur un meme niveau)')
+        avec_tuiles = sorted(k for k, n in p['tpz'].items() if n >= 1)
+        if prec is None:
+            if not avec_tuiles:
+                _refus(f'passe {nom} : aucune tuile dans tiles_per_zoom')
+            mn = avec_tuiles[0]
+        else:
+            mn = prec + 1
+        for niveau in range(mn, mx + 1):
+            if p['tpz'].get(niveau, 0) < 1:
+                _refus(f'passe {nom} : le niveau {niveau} (de {mn} a {mx}) n\'a aucune tuile dans tiles_per_zoom')
+        passage = {'nom': nom, 'minNativeZoom': mn, 'maxNativeZoom': mx, 'bounds': T.arrondi_exterieur(*p['bounds'])}
+        if p['zones']:
+            passage['zones'] = [T.arrondi_exterieur(*v) for v in p['zones']]
+        passages.append(passage)
+        prec = mx
+    return passages
+
+
+def cmd_couche(a):
+    cle = _theatre_cle(a.theatre)
+    if not EDITION_RE.fullmatch(a.edition):
+        _refus(f'--edition {a.edition!r} : AAAAMMJJ ou AAAAMMJJ-<lettre b a z> attendu')
+    for nom in a.passes:
+        if not re.fullmatch(r'[A-Za-z0-9_-]+', nom):
+            _refus(f'--passes {nom!r} : [A-Za-z0-9_-]+ attendu')
+    doublons = sorted({n for n in a.passes if a.passes.count(n) > 1})
+    if doublons:
+        _refus(f'zone donnee deux fois : {", ".join(doublons)}')
+    out = f10capture.CFG.work_dir / 'out' / 'tuiles'
+    passages = passages_de_couche(a.couche, cle, out, a.passes)
+    doc = {'format': 'dcs-tiles-layer-v1', 'couche': a.couche, 'theatre': cle, 'edition': a.edition,
+           'ext': T.EXTENSIONS[a.couche], 'passages': passages}
+    chemin = out / f'{a.couche}-{cle}.tuiles.json'
+    tmp = chemin.with_name(chemin.name + '.tmp')
+    tmp.write_text(json.dumps(doc, indent=1, ensure_ascii=False), encoding='utf-8')
+    os.replace(tmp, chemin)
+    for p in passages:
+        zones = f', {len(p["zones"])} zone(s)' if 'zones' in p else ''
+        _log(f'{p["nom"]} : niveaux {p["minNativeZoom"]} a {p["maxNativeZoom"]}, bounds {p["bounds"]}{zones}')
+    _log(f'{len(passages)} passage(s) sous {chemin}')
+    return 0
+
+
 # ------------------------------------------------------------------ main
 
 def main(argv):
     a = _parser().parse_args(_recoller_rectangle(argv[1:]))
-    return {'plan': cmd_plan, 'capture': cmd_capture, 'tuiler': cmd_tuiler, 'aerodromes': cmd_aerodromes}[a.commande](a)
+    return {'plan': cmd_plan, 'capture': cmd_capture, 'tuiler': cmd_tuiler, 'aerodromes': cmd_aerodromes,
+            'zones-aerodromes': cmd_zones_aerodromes, 'couche': cmd_couche}[a.commande](a)
 
 
 def executer(argv):

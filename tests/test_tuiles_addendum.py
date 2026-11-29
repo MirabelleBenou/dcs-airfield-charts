@@ -104,15 +104,13 @@ def test_tu13_de_bout_en_bout_au_z15_l_echelle_mesuree_vaut_presque_la_vraie(cfg
 
 # ------------------------------------------------------------------ TU15 : l'etalonnage (dossier neuf, mode illisible)
 
-def _faux_calibrate(odirs, ecrire_image=True, leve=None, pas=None):
+def _faux_calibrate(odirs, leve=None, pas=None):
     def calibrate(zone, alt, mpp_pred, odir, label, prog=None):
         odirs.append(odir)
         if pas is not None:
             pas.append(f10capture.CALIB_STEP_M)
         if leve is not None:
             raise leve
-        if ecrire_image:
-            f10capture.save_png(_image_alt(), odir / 'calib' / 'nw_c0.png')
         return {'measures': [mpp_pred] * 4, 'mean': mpp_pred, 'max_spread_rel': 0.0, 'predicted': mpp_pred,
                 'dev_vs_predicted_rel': 0.0, 'align_deg_max': 0.0, 'peaks': [1.0] * 4, 'detail': {}}
     return calibrate
@@ -133,32 +131,42 @@ def passe_planifiee(cfg, monkeypatch):
 
 def test_tu15_le_dossier_d_etalonnage_est_neuf_a_chaque_execution(passe_planifiee, monkeypatch):
     z, g = passe_planifiee
+    FauxDcs(Monde('bruit'), ECRAN_MOYEN).installer(monkeypatch)
+    monkeypatch.setattr(T, 'mode_de_image', lambda img: ('alt', 0.5, 100.0))
     (z.dossier / 'etalonnage_001' / 'calib').mkdir(parents=True)
     (z.dossier / 'etalonnage_005' / 'calib').mkdir(parents=True)
-    f10capture.save_png(_image_alt(), z.dossier / 'etalonnage_005' / 'calib' / 'nw_c0.png')      # une image d'une execution precedente
+    f10capture.save_png(_image_alt(), z.dossier / 'etalonnage_005' / 'mode.png')                  # une image d'une execution precedente
     odirs = []
     monkeypatch.setattr(f10capture, 'calibrate', _faux_calibrate(odirs))
     cal = ft._etalonner(z, g)
     assert [o.name for o in odirs] == ['etalonnage_006'] and cal['folder'] == 'etalonnage_006'     # le plus haut + 1, pas le nombre de reussis
+    assert (z.dossier / 'etalonnage_006' / 'mode.png').is_file() and cal['mode_image'] == 'mode.png'
     assert g['calibrations'] == []                                                                  # aucun etalonnage reussi note
+    f10capture.move_and_stabilize(0.0, 0.0, 1500.0)                                                 # la camera a bouge entre deux executions
     cal = ft._etalonner(z, g)
-    assert cal['folder'] == 'etalonnage_007'
+    assert cal['folder'] == 'etalonnage_007' and (z.dossier / 'etalonnage_007' / 'mode.png').is_file()
 
 
 def test_tu15_mode_illisible_arrete_la_passe_meme_avec_une_ancienne_image(passe_planifiee, monkeypatch):
     z, g = passe_planifiee
-    (z.dossier / 'etalonnage_001' / 'calib').mkdir(parents=True)
-    f10capture.save_png(_image_alt(), z.dossier / 'etalonnage_001' / 'calib' / 'nw_c0.png')         # un mode lisible, mais ancien
-    monkeypatch.setattr(f10capture, 'calibrate', _faux_calibrate([], ecrire_image=False))
+    (z.dossier / 'etalonnage_001').mkdir(parents=True)
+    f10capture.save_png(_image_alt(), z.dossier / 'etalonnage_001' / 'mode.png')                    # un mode lisible, mais ancien
+    odirs = []
+    monkeypatch.setattr(f10capture, 'calibrate', _faux_calibrate(odirs))
     argv = args('capture', 'Syria', zoom=15, rectangle=RECT_PETIT)
-    dcs = FauxDcs(Monde('alt'), ECRAN_MOYEN).installer(monkeypatch)
-    assert ft.executer(argv) == 3
-    q = _question()
-    assert 'illisible' in q and 'nw_c0.png' in q and dcs.prises == []
-    # un mode lisible et juste : la passe va au bout de l'etalonnage
+    dcs = FauxDcs(Monde('bruit'), ECRAN_MOYEN).installer(monkeypatch)
     monkeypatch.setattr(T, 'mode_de_image', lambda img: ('alt', 0.5, 100.0))
-    monkeypatch.setattr(f10capture, 'calibrate', _faux_calibrate([]))
-    assert ft.executer(argv) == 0
+    reel = f10capture.move_and_stabilize
+    monkeypatch.setattr(f10capture, 'move_and_stabilize', lambda x, z, alt, *a, **k: (reel(x, z, alt, *a, **k)[0], 10.1, 5, False, (x, z, alt)))
+    assert ft.executer(argv) == 3                                                                   # la prise au point de controle n'est pas stable
+    q = _question()
+    assert 'illisible' in q and 'image non stable au point de controle (HMed16)' in q
+    assert odirs == [] and not (z.dossier / 'etalonnage_002' / 'mode.png').exists()                # ni etalonnage, ni mode lu sur l'ancienne image
+    assert not list(z.dossier.glob('r*_c*.png')) and dcs.liberations >= 1                          # aucune case capturee, camera relachee
+    # un mode lisible et juste : la passe va au bout de l'etalonnage
+    monkeypatch.setattr(f10capture, 'move_and_stabilize', reel)
+    reel(0.0, 0.0, 1500.0)                                                                          # la camera a bouge entre deux executions
+    assert ft.executer(argv) == 0 and len(odirs) == 1
 
 
 def test_tu15_le_pas_d_etalonnage_est_remis_meme_sur_exception(passe_planifiee, monkeypatch):
@@ -375,20 +383,20 @@ def test_tu15_le_temps_d_une_case_non_stable_entre_dans_l_estimation(cfg, monkey
     def mesure(x, z, alt, expect_change=True, **kw):
         appels.append((x, z))
         img, delai, n, ok, cmd = reel(x, z, alt, expect_change, **kw)
-        if len(appels) == 7:                                       # la premiere case (l'etalonnage en prend 6) : instable et longue
+        if len(appels) == 8:                                       # la premiere case (le point de controle et l'etalonnage en prennent 7) : instable et longue
             horloge.t += 100.0
             return img, 100.0, n, False, cmd
         horloge.t += 10.0
         return img, delai, n, ok, cmd
     monkeypatch.setattr(f10capture, 'move_and_stabilize', mesure)
     argv = args('capture', 'Syria', zoom=15, rectangle=RECT)
-    # etalonnage : 60 s ; case instable : 100 s -> 160 s ; la moyenne des cases (100 s) ne tient plus dans 200 s : arret propre
+    # point de controle et etalonnage : 70 s ; case instable : 100 s -> 170 s ; la moyenne des cases (100 s) ne tient plus dans 200 s : arret propre
     assert ft.executer(argv + ['--duree-max-s=200']) == 0
     sortie = capsys.readouterr().out
     assert 'NON STABLE' in sortie and 'INCOMPLET 0/' in sortie
-    assert len(appels) == 7                                         # aucune autre case tentee apres l'instable
+    assert len(appels) == 8                                         # aucune autre case tentee apres l'instable
     # sans ce compte, l'estimation serait celle d'une case par defaut et la passe tenterait la suivante
-    assert f10capture.EST_PER_CAPTURE_S + 160.0 < 200.0
+    assert f10capture.EST_PER_CAPTURE_S + 170.0 < 200.0
 
 
 def test_tu15_tuiler_ne_depend_pas_de_l_ecran(passe, monkeypatch):

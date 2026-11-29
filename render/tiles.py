@@ -140,6 +140,30 @@ def emprise_rectangle(lat_s, lon_o, lat_n, lon_e):
     return shapely.box(lon_o, lat_s, lon_e, lat_n)
 
 
+def zones_emprise(chemin):
+    """Les zones d'une emprise GeoJSON : pour une `FeatureCollection`, la boite lon/lat de la geometrie de chaque Feature, dans
+    l'ordre du fichier, `[lat_s, lon_o, lat_n, lon_e]` (flottants non arrondis) ; liste vide pour un Feature, un Polygon ou un
+    MultiPolygon. Ne change pas `charger_emprise` (l'union reste l'emprise de la grille et des tuiles)."""
+    data = json.loads(Path(chemin).read_bytes().decode('utf-8-sig'))
+    if data.get('type') != 'FeatureCollection':
+        return []
+    zones = []
+    for f in data['features']:
+        lon_o, lat_s, lon_e, lat_n = _shape(f['geometry']).bounds
+        zones.append([float(lat_s), float(lon_o), float(lat_n), float(lon_e)])
+    return zones
+
+
+def arrondi_exterieur(lat_s, lon_o, lat_n, lon_e):
+    """`[[s, o], [n, e]]` d'une boite lon/lat, arrondi vers l'exterieur a 1e-4 degre (une valeur deja ronde reste telle quelle)."""
+    def bas(v):
+        return round(math.floor(v * 10000 + 1e-6) / 10000, 4)
+
+    def haut(v):
+        return round(math.ceil(v * 10000 - 1e-6) / 10000, 4)
+    return [[bas(lat_s), bas(lon_o)], [haut(lat_n), haut(lon_e)]]
+
+
 def _boites_tuiles(gx, gy, zoom):
     lat_h, lon_g = latlon_de_monde_px(gx * TILE, gy * TILE, zoom)
     lat_b, lon_d = latlon_de_monde_px((gx + 1) * TILE, (gy + 1) * TILE, zoom)

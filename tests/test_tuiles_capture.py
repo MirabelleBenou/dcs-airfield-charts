@@ -56,7 +56,7 @@ def test_tu4_reprise_chaque_case_une_fois_et_une_seule(monde_capture, monkeypatc
     dcs, horloge = monde_capture
     argv = args('capture', 'Syria', zoom=15, rectangle=RECT)
     z = _zone(argv)
-    n_calib = 6                                            # prises de vue de l'etalonnage a chaque execution
+    n_calib = 7                                            # prises de vue avant les cases : le point de controle du mode, puis l'etalonnage (6)
     ecrites = []
     ecrire = ft._ecrire_image
     monkeypatch.setattr(ft, '_ecrire_image', lambda img, chemin, couche: (ecrites.append(chemin.name), ecrire(img, chemin, couche))[1])
@@ -238,12 +238,13 @@ def test_disque_avec_la_taille_moyenne_des_images_deja_faites(monde_capture, mon
 
 # ------------------------------------------------------------------ l'etalonnage et le mode (TU10)
 
-def _calibrate_faux(dcs, ecrire_image=True):
-    """Remplace `calibrate` : une prise de vue au coin Nord-Ouest (crochet et ecran simules), enregistree comme le fait
-    l'etalonnage de f10capture, puis une mesure canned."""
+def _calibrate_faux(dcs, appels=None):
+    """Remplace `calibrate` : une prise de vue au coin Nord-Ouest (crochet et ecran simules), puis une mesure canned. Le mode de la
+    carte ne se lit plus sur l'etalonnage : l'image n'est pas enregistree. `appels` : liste qui compte les appels."""
     def calibrate(zone, alt, mpp_pred, odir, label, prog=None):
-        img, delai, n, ok, cmd = f10capture.move_and_stabilize(zone['x_max'], zone['z_min'], alt)
-        f10capture.save_png(f10capture.crop(img), odir / 'calib' / 'nw_c0.png')
+        if appels is not None:
+            appels.append(odir)
+        f10capture.move_and_stabilize(zone['x_max'], zone['z_min'], alt)
         return {'measures': [mpp_pred] * 4, 'mean': mpp_pred, 'max_spread_rel': 0.0, 'predicted': mpp_pred,
                 'dev_vs_predicted_rel': 0.0, 'align_deg_max': 0.0, 'peaks': [1.0] * 4, 'detail': {}}
     return calibrate
@@ -267,14 +268,18 @@ def test_tu10_la_passe_s_arrete_sur_un_mode_autre_que_la_couche(cfg, monkeypatch
     if bruit_cols is None:
         bruit_cols = _trouver_bruit_inconnu()
     dcs = FauxDcs(Monde(monde), ECRAN_REEL, bruit_cols=bruit_cols).installer(monkeypatch)
-    monkeypatch.setattr(f10capture, 'calibrate', _calibrate_faux(dcs))
+    appels = []
+    monkeypatch.setattr(f10capture, 'calibrate', _calibrate_faux(dcs, appels))
     argv = args('capture', 'Syria', zoom=15, rectangle='35.0,36.0,35.02,36.04')
     assert ft.executer(argv) == 3
     q = (f10capture.CFG.work_dir / 'sync' / 'QUESTION.txt').read_text(encoding='utf-8')
     assert f'Mode de la carte : {vu} (aplat ' in q and 'saturation ' in q and 'au lieu de alt' in q
     z = _zone(argv)
+    img_mode = z.dossier / 'etalonnage_001' / 'mode.png'
+    assert img_mode.is_file() and f'image {img_mode}, point HMed16' in q          # l'image du mode et le point de controle sont nommes
     assert not list(z.dossier.glob('r*_c*.png'))                                  # aucune case capturee
-    assert len(dcs.prises) == 1 and dcs.liberations >= 1                          # la camera est relachee
+    assert len(dcs.prises) == 1 and dcs.liberations >= 1 and appels == []         # une seule prise (le point de controle), pas d'etalonnage
+    assert dcs.prises[0][2] == round(ft.point_controle_mode('Syria', 0.0, 0.0)['alt_m'], 1)   # a l'altitude du z15, pas de la passe
     g = json.loads((z.dossier / 'grille.json').read_text(encoding='utf-8'))
     assert g['calibrations'] == []                                                # l'outil ne change jamais le mode ni n'avance
 
@@ -287,7 +292,10 @@ def test_tu10_un_mode_alt_est_accepte_en_couche_alt(cfg, monkeypatch):
     assert ft.executer(argv + ['--duree-max-s=3']) == 0
     z = _zone(argv)
     g = json.loads((z.dossier / 'grille.json').read_text(encoding='utf-8'))
-    assert g['calibrations'][0]['mode'] == 'alt' and g['calibrations'][0]['aplat'] >= 0.30
+    cal = g['calibrations'][0]
+    assert cal['mode'] == 'alt' and cal['aplat'] >= 0.30
+    assert cal['mode_airfield'] == 'HMed16' and cal['mode_image'] == 'mode.png' and cal['mode_alt_m'] == pytest.approx(7825, abs=15)
+    assert (z.dossier / cal['folder'] / cal['mode_image']).is_file()
 
 
 def test_etalonnage_refuse_arrete_la_passe(monde_capture, monkeypatch):
