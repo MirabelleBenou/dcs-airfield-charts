@@ -132,6 +132,7 @@ python -I capture/f10tiles.py tuiler    <same arguments> [--zoom-min <z>] [--pro
 python -I capture/f10tiles.py aerodromes <Theatre> [<Base> ...]
 python -I capture/f10tiles.py zones-aerodromes <Theatre> [<Base> ...] [--sortie <geojson>]
 python -I capture/f10tiles.py couche <Theatre> --couche alt|sat --edition <YYYYMMDD> --passes <zone> [<zone> ...]
+python -I capture/f10tiles.py retoucher <Theatre> --couche alt|sat --base <zone> --retouche <zone> [--zoom-min <z>]
 ```
 
 - `plan` computes the grid (the scale of the tiles of the target zoom at the highest latitude of the extent, the camera altitude it needs, the number of images and tiles, the disk space) and writes `grille.json` under `<work_dir>/tuiles_brut/<layer>-<theatre>-z<zoom>-<zone>/`. It does not touch DCS. The extent is a GeoJSON polygon (`--emprise`, used as it is) or a latitude/longitude rectangle (`--rectangle`).
@@ -140,6 +141,7 @@ python -I capture/f10tiles.py couche <Theatre> --couche alt|sat --edition <YYYYM
 - `aerodromes` turns the captures of the charts (`out/<theatre>/<Base>/`) into zoom 17 and 18 tiles of the `alt` layer, without any new capture. It keeps one series per zoom (17 and 18). Its manifest lists the area of each chart (`zones`).
 - `zones-aerodromes` writes those chart areas as a GeoJSON FeatureCollection, one rectangle per airfield (default `<work_dir>/out/tuiles/zones-aerodromes-<theatre>.geojson`), to use as the `--emprise` of a capture pass of the airfields (the Sat layer at zoom 17, for example). It does not touch DCS.
 - `couche` writes `<work_dir>/out/tuiles/<layer>-<theatre>.tuiles.json` from the manifests of the passes it is given (format `dcs-tiles-layer-v1`): the edition, then each pass from the widest to the finest, with its native zoom levels (`minNativeZoom`, `maxNativeZoom`), its bounds and, for a pass made of several areas, their rectangles (`zones`), rounded outwards to 0.0001°. Each zoom level comes from one pass: a pass serves its target zoom and the levels down to the one just above the previous pass. It refuses two passes that would serve the same level, and writes nothing then. It does not touch DCS.
+- `retoucher` writes `<work_dir>/out/tuiles/<layer>-<theatre>-<base>-<retouche>` (parts and manifest) from two passes of the same layer, theatre and target zoom: the tiles of the pass `--retouche` that it covers entirely, byte for byte, and the levels below rebuilt from them and from the tiles of the pass `--base`, down to `--zoom-min` (by default the target zoom minus one). Its parts use the same paths as those of the base pass, to be extracted over it. It refuses passes that do not match, a missing part, or a small pass that covers no tile entirely, and writes nothing then. It does not touch DCS.
 
 The F10 camera scale follows a measured law: metres per pixel = 0.00033555 x h, where h is the camera altitude up to 5,232.6 m and altitude squared over 5,232.6 above; the tool uses it to set the altitude from the scale it wants.
 

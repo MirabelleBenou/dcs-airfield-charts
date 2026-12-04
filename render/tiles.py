@@ -494,6 +494,12 @@ def encoder(rgba, couche):
     return encoder_png_palette(rgba) if couche == 'alt' else encoder_webp(rgba)
 
 
+def decoder_tuile(data):
+    """Les octets d'une tuile (PNG ou WebP) decodes en RGBA (256, 256, 4) uint8."""
+    with Image.open(io.BytesIO(data)) as im:
+        return np.array(im.convert('RGBA'))
+
+
 def chemin_tuile(dossier, z, x, y, couche):
     return Path(dossier) / str(z) / str(x) / f'{y}.{EXTENSIONS[couche]}'
 

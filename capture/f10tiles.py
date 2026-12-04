@@ -15,6 +15,9 @@ Usage (python -I capture/f10tiles.py ...) :
   couche    <Theatre> --couche alt|sat --edition <YYYYMMDD> --passes <zone> [<zone> ...]
                 -> <work_dir>/out/tuiles/<couche>-<theatre>.tuiles.json : la couche faite de plusieurs passes, de la plus large a la
                    plus fine (ne touche pas DCS)
+  retoucher <Theatre> --couche alt|sat --base <zone> --retouche <zone> [--zoom-min <z>]
+                -> <work_dir>/out/tuiles/<couche>-<theatre>-<base>-<retouche> : les tuiles de la retouche qui la couvrent entierement, et les
+                   niveaux du dessous refaits ; a decompresser par-dessus la base (ne touche pas DCS)
 Option : --config <chemin> (sinon variable DCS_CHARTS_CONFIG, sinon capture/config.json ; voir config.example.json)
 
 Codes de sortie : 0 fait (ou arret propre `--duree-max-s`), 2 arguments ou grille refuses, 3 arret qui demande une decision
@@ -33,6 +36,7 @@ import os
 import re
 import shutil
 import sys
+import tarfile
 import time
 from datetime import datetime
 from pathlib import Path
@@ -114,6 +118,12 @@ def _parser():
     sp.add_argument('--couche', required=True, choices=('alt', 'sat'))
     sp.add_argument('--edition', required=True)
     sp.add_argument('--passes', required=True, nargs='+', help='noms de zone des passes')
+    sp = sub.add_parser('retoucher')
+    sp.add_argument('theatre')
+    sp.add_argument('--couche', required=True, choices=('alt', 'sat'))
+    sp.add_argument('--base', required=True)
+    sp.add_argument('--retouche', required=True)
+    sp.add_argument('--zoom-min', type=int, default=None)
     return p
 
 
@@ -838,12 +848,145 @@ def cmd_couche(a):
     return 0
 
 
+# ------------------------------------------------------------------ retoucher
+
+def _manifeste_retouche(out, couche, cle, zone, quoi):
+    """Le manifeste `<couche>-<cle>-<zone>.json` sous `out`, ses parts verifiees (existence et taille). Refus (code 2) sinon."""
+    doc = _lire_json_passe(Path(out) / f'{couche}-{cle}-{zone}.json', zone, f'le manifeste ({quoi})')
+    if doc.get('layer') != couche or doc.get('theatre') != cle:
+        _refus(f'{quoi} {zone} : le manifeste est de la couche {doc.get("layer")!r} du theatre {doc.get("theatre")!r} '
+               f'(attendu {couche!r}, {cle!r})')
+    if not _entier(doc.get('zoom')):
+        _refus(f'{quoi} {zone} : zoom du manifeste illisible ({doc.get("zoom")!r})')
+    try:
+        tpz = {int(k): int(v) for k, v in doc['tiles_per_zoom'].items()}
+        parts = [(p['name'], int(p['bytes'])) for p in doc['parts']]
+    except (KeyError, AttributeError, ValueError, TypeError):
+        _refus(f'{quoi} {zone} : tiles_per_zoom ou parts du manifeste illisibles')
+    for nom, taille in parts:
+        if not isinstance(nom, str) or nom != Path(nom).name:
+            _refus(f'{quoi} {zone} : nom de part illisible ({nom!r})')
+        chemin = Path(out) / nom
+        if not chemin.is_file() or chemin.stat().st_size != taille:
+            _refus(f'{quoi} {zone} : la part {nom} manque ou n\'a pas la taille du manifeste ({taille} octets)')
+    return {'zoom': doc['zoom'], 'tpz': tpz, 'parts': [Path(out) / nom for nom, _ in parts]}
+
+
+def _lire_parts(parts, prefixe, ext, voulues=None):
+    """Les tuiles des parts `parts`, lues en flux dans l'ordre : dict {(z, x, y): octets}. `voulues` : ensemble de (z, x, y) ;
+    la lecture s'arrete des qu'elles sont toutes trouvees (None : tout lire). Retourne (tuiles, nombre de parts lues)."""
+    motif = re.compile(re.escape(prefixe) + r'/(\d+)/(\d+)/(\d+)\.' + re.escape(ext))
+    trouvees, lues = {}, 0
+    if voulues is not None and not voulues:
+        return trouvees, lues
+    for chemin in parts:
+        lues += 1
+        with tarfile.open(chemin, 'r|') as tf:
+            for m in tf:
+                r = motif.fullmatch(m.name) if m.isfile() else None
+                if r is None:
+                    continue
+                k = tuple(int(v) for v in r.groups())
+                if voulues is None or k in voulues:
+                    trouvees[k] = tf.extractfile(m).read()
+                    if voulues is not None and len(trouvees) == len(voulues):
+                        return trouvees, lues
+    return trouvees, lues
+
+
+def cmd_retoucher(a):
+    cle, couche = _theatre_cle(a.theatre), a.couche
+    for nom in (a.base, a.retouche):
+        if not re.fullmatch(r'[A-Za-z0-9_-]+', nom):
+            _refus(f'zone {nom!r} : [A-Za-z0-9_-]+ attendu')
+    if a.base == a.retouche:
+        _refus('--base et --retouche sont la meme zone')
+    out = f10capture.CFG.work_dir / 'out' / 'tuiles'
+    mb = _manifeste_retouche(out, couche, cle, a.base, 'base')
+    mr = _manifeste_retouche(out, couche, cle, a.retouche, 'retouche')
+    zmax = mb['zoom']
+    if mr['zoom'] != zmax:
+        _refus(f'zoom different : base {zmax}, retouche {mr["zoom"]}')
+    zmin = a.zoom_min if a.zoom_min is not None else zmax - 1
+    if zmin > zmax:
+        _refus(f'--zoom-min {zmin} depasse le zoom cible {zmax}')
+    for niveau in range(zmin, zmax + 1):
+        if mb['tpz'].get(niveau, 0) < 1:
+            _refus(f'base {a.base} : le niveau {niveau} n\'a aucune tuile dans tiles_per_zoom')
+    prefixe, ext = f'{couche}-{cle}', T.EXTENSIONS[couche]
+    brutes, _ = _lire_parts(mr['parts'], prefixe, ext)
+    changees = {}                                   # (x, y) du niveau zmax -> (octets, rgba)
+    for (zz, x, y), data in sorted(brutes.items()):
+        if zz != zmax:
+            continue
+        rgba = T.decoder_tuile(data)
+        if (rgba[:, :, 3] == 255).all():
+            changees[(x, y)] = (data, rgba)
+    if not changees:
+        _refus(f'retouche {a.retouche} : aucune tuile du niveau {zmax} n\'est entierement opaque')
+    _log(f'{len(changees)} tuile(s) retenue(s) au zoom {zmax}')
+    # les niveaux a refaire, et d'avance les tuiles de la base dont ils ont besoin
+    niveaux = {zmax: set(changees)}
+    voulues = set()
+    for niveau in range(zmax - 1, zmin - 1, -1):
+        niveaux[niveau] = {(x // 2, y // 2) for x, y in niveaux[niveau + 1]}
+        for px, py in niveaux[niveau]:
+            for dx in (0, 1):
+                for dy in (0, 1):
+                    f = (2 * px + dx, 2 * py + dy)
+                    if f not in niveaux[niveau + 1]:
+                        voulues.add((niveau + 1, *f))
+    base_tuiles, n_lues = _lire_parts(mb['parts'], prefixe, ext, voulues)
+    _log(f'{n_lues} part(s) de la base lue(s) sur {len(mb["parts"])}')
+    nom = f'{couche}-{cle}-{a.base}-{a.retouche}'
+    travail = out / f'{nom}_travail'
+    _supprimer_dossier(travail)
+    try:
+        rgbas = {(zmax, *k): v[1] for k, v in changees.items()}
+        for k, (data, _) in changees.items():
+            p = T.chemin_tuile(travail, zmax, k[0], k[1], couche)
+            p.parent.mkdir(parents=True, exist_ok=True)
+            p.write_bytes(data)
+        for niveau in range(zmax - 1, zmin - 1, -1):
+            for px, py in sorted(niveaux[niveau]):
+                filles = {}
+                for dx in (0, 1):
+                    for dy in (0, 1):
+                        k = (niveau + 1, 2 * px + dx, 2 * py + dy)
+                        if k in rgbas:
+                            filles[(dx, dy)] = rgbas[k]
+                        elif k in base_tuiles:
+                            filles[(dx, dy)] = T.decoder_tuile(base_tuiles[k])
+                        else:
+                            filles[(dx, dy)] = None
+                rgba = T.reduire(filles)
+                if rgba is None:
+                    continue
+                rgbas[(niveau, px, py)] = rgba
+                T.ecrire_tuile(travail, niveau, px, py, couche, rgba)
+        fichiers = T.lister_tuiles(travail, couche)
+        par_zoom = {}
+        for zz, _, _, _ in fichiers:
+            par_zoom[zz] = par_zoom.get(zz, 0) + 1
+        _log('tuiles par zoom : ' + ', '.join(f'z{k} {v}' for k, v in sorted(par_zoom.items())))
+        T.nettoyer_provisoires(out, nom)
+        parts = T.empaqueter(fichiers, prefixe, out, nom, zmax, TAILLE_PART_O, provisoire=True)
+        meta = {'layer': couche, 'theatre': cle, 'zone': a.base, 'retouche': a.retouche, 'zoom': zmax, 'format': ext}
+        T.ecrire_manifeste(out / f'{nom}.json.tmp', meta, parts, par_zoom)
+        T.publier(out, nom, [zmax], parts, [f'{nom}.json'])
+    finally:
+        _supprimer_dossier(travail)
+    _log(f'{len(parts)} part(s) ecrite(s) sous {out}')
+    return 0
+
+
 # ------------------------------------------------------------------ main
 
 def main(argv):
     a = _parser().parse_args(_recoller_rectangle(argv[1:]))
     return {'plan': cmd_plan, 'capture': cmd_capture, 'tuiler': cmd_tuiler, 'aerodromes': cmd_aerodromes,
-            'zones-aerodromes': cmd_zones_aerodromes, 'couche': cmd_couche}[a.commande](a)
+            'zones-aerodromes': cmd_zones_aerodromes, 'couche': cmd_couche,
+            'retoucher': cmd_retoucher}[a.commande](a)
 
 
 def executer(argv):

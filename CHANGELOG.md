@@ -52,6 +52,10 @@ Each version is a GitHub release, tagged `AC-V<major>.<minor>.<patch>`. A new ve
 
 - Before each capture, the tool now reads the map mode (Alt or Sat) on one image taken at the altitude of zoom 15 over a fixed point on land (in Syria, a heliport in Homs), instead of the first calibration image. Near a coastal airfield that image could show mostly sea, and over a dense town at the closest zooms it was too detailed: the mode was then misread, in 5 of 30 test passes on a map that was in the right mode. It costs three more camera moves per run.
 
+**Map tiles: a small capture can mend a few tiles of a larger pass.**
+
+- A new `retoucher` command takes a small capture pass made at the same zoom as a larger one (for example where an element of the F10 map interface showed in the images) and writes a small archive of the tiles that replace those of the larger pass: the tiles the small pass covers entirely, unchanged, and the zoom levels below rebuilt from them, down to `--zoom-min` (one level by default). Extracted over the larger pass, the archive mends it without capturing or rebuilding it again. It does not touch DCS.
+
 ## AC-V1.12.0 — 26 November 2026
 
 **A website to find, view and download the charts.**
