@@ -475,9 +475,10 @@ def konya_logs(work):
 def test_konya_10_9_taxiway_log_lines(konya_logs):
     logs, pages = konya_logs
     assert any(m.startswith('etiquettes placees : ') for m in logs)
-    assert 'etiquettes placees : 20/20' in logs
-    assert 'etiquettes : passe 1 18, passe 2 0, passe 3 0, deportees 2' in logs
-    assert 'etiquette deportee : C a 3 mm, 6 pt' in logs and 'etiquette deportee : D3 a 6 mm, 6 pt' in logs
+    assert 'etiquettes placees : 8/8' in logs and 'etiquettes sans entree de piste : 6' in logs
+    assert 'etiquettes : passe 1 5, passe 2 0, passe 3 0, deportees 3' in logs
+    assert "etiquette deportee : A2 a 8 mm, 6 pt (point d'attache deplace)" in logs
+    assert "etiquette deportee : D2 a 4.5 mm, 6 pt (point d'attache deplace)" in logs and 'etiquette deportee : D3 a 6 mm, 6 pt' in logs
     assert not any('ERREUR' in m for m in logs)
 
 

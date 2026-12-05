@@ -48,8 +48,17 @@ def test_helicopter_mode_der_salman(heli):
 
 def test_second_pass_is_what_finds_the_helicopter_runway(work, monkeypatch):
     monkeypatch.setattr(runways, 'HELI_SPARE_SEGMENT_MIN_M', None)
-    with pytest.raises(analysis.ChartError):
-        analysis.analyze(work, 'Syria', 'Der_Salman', 1985, log=lambda *a: None)
+    # Depuis la recherche des pistes d'apres le cap du jeu (lot ac-germany-2932), l'absence de seconde passe ne leve plus d'erreur : la piste
+    # declaree par le jeu (170 m, aucune piste detectee sur la F10) prend le relais. La seconde passe reste ce qui trouve la piste vue : 202 m.
+    lines = []
+    data = analysis.analyze(work, 'Syria', 'Der_Salman', 1985, log=lines.append)
+    assert any(ln.startswith('AVERTISSEMENT piste declaree par le jeu') for ln in lines)
+    assert len(data.runways) == 1 and data.runways[0].length == pytest.approx(170, abs=10)
+    monkeypatch.undo()
+    lines = []
+    data = analysis.analyze(work, 'Syria', 'Der_Salman', 1985, log=lines.append)
+    assert not any(ln.startswith('AVERTISSEMENT piste declaree par le jeu') for ln in lines)
+    assert len(data.runways) == 1 and data.runways[0].length == pytest.approx(202, abs=10)
 
 
 def test_every_helicopter_area_has_exactly_one_number(heli):

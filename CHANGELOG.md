@@ -79,6 +79,7 @@ Each version is a GitHub release, tagged `AC-V<major>.<minor>.<patch>`. A new ve
 **Taxiway names: from the game only.**
 
 - Taxiway names now come only from the taxiway signs read in DCS. OpenStreetMap names are no longer used: an airfield whose signs have not been read yet has no taxiway labels. OpenStreetMap still gives the ICAO code, credited in the footer.
+- Taxiway labels no longer touch a runway heading box by the width of their outline.
 
 ## AC-V1.12.0 — 26 November 2026
 

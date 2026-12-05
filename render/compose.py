@@ -22,6 +22,7 @@ from .svgdoc import BAND, INK, INK2, TAXI, Doc, circle, f, line, rect, slug, tex
 NORTH_WH = (16.0, 20.0)
 SCALE_H = 10.0
 LABEL_H, LABEL_PAD = 3.0, 1.6
+LABEL_STROKE_HALF_MM = 0.1   # le trait de 0,2 mm du cadre d'etiquette, compte par `elem_geom`, ne l'est pas par `free()` : zones interdites elargies d'autant
 LOG_ERROR_LABEL = 'ERREUR etiquette de taxiway sans place'
 RW_EXT_M, RW_EXT_W = 120.0, 8.0
 JONCTION_M = 15.0                    # un taxiway nomme touche une piste s'il passe a moins de 15 m de son bord ou de son bout
@@ -378,7 +379,8 @@ def taxiway_labels(doc, data, view, frame, corners, extra_forbidden, park_xy, lo
         entries, n_no_entry = runway_entries(data.osm_ways, data.runways, stats)
         shown = {key: nm for key, nm, _, _ in entries}            # cle interne -> texte affiche
         ways = [(key, view.pts(pts), length) for key, _, pts, length in entries]
-        forbidden = [(r[0] - 1.5, r[1] - 1.5, r[2] + 1.5, r[3] + 1.5) for r in corners] + list(extra_forbidden)
+        forbidden = [(r[0] - 1.5, r[1] - 1.5, r[2] + 1.5, r[3] + 1.5) for r in corners] \
+            + [e if isinstance(e, tuple) else e.buffer(LABEL_STROKE_HALF_MM) for e in extra_forbidden]
         for rw in data.runways:
             u, n, L = rw_axes(rw)
             P0, P1 = np.array(rw.p0) - u * RW_EXT_M, np.array(rw.p1) + u * RW_EXT_M

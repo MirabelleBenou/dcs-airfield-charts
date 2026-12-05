@@ -93,7 +93,7 @@ def test_p1_10_9_of_konya_has_the_table_texts(rendered):
     t = set(page_texts(pages['10-9'].svg))
     want = {'AIRFIELD', 'NAVAIDS', 'RWY', 'MAG HDG', 'LENGTH × WIDTH', 'THR ELEV', 'ILS', 'OPEN', 'SHELTER (HAS, HANGAR)',
             'HELICOPTER ONLY', f'ELEV {data.elev_ft} FT', f'PARKING: {len(data.parkings)} ({data.n_shelter} SHELTERED)',
-            'DCS AIRFIELD CHARTS · data: F10 map and DCS World files (Eagle Dynamics) · taxiways © OpenStreetMap contributors',
+            'DCS AIRFIELD CHARTS · data: F10 map and DCS World files (Eagle Dynamics) · ICAO © OpenStreetMap contributors',
             'NOT FOR REAL-WORLD NAVIGATION'}
     assert want <= t, want - t
     assert '11037 × 188 FT (3364 × 57 M)' in t                      # pas de separateur des milliers

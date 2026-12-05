@@ -226,4 +226,4 @@ def test_paphos_h_label_touches_no_navaid(work):
     rects = [elem_geom(ln) for ln in layer_lines(svg, 'Taxiway labels') if ln.startswith(('<rect', '<line', '<circle'))]
     assert not any(r.intersects(n) for r in rects for n in nav)
     names = sorted(re.search(r'>([^<]*)</text>', ln).group(1) for ln in layer_lines(svg, 'Taxiway labels') if ln.startswith('<text'))
-    assert names == ['A', 'B', 'C', 'D', 'E', 'G', 'H', 'J', 'K', 'M', 'U', 'V', 'W', 'Y']
+    assert names == ['A', 'E']                 # une etiquette par entree de piste : seuls A et E touchent une piste a Paphos

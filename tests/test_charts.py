@@ -97,7 +97,7 @@ def test_c5_konya_taxiways(charts):
     data, pages = charts['Konya']
     assert data.osm_kept == ['A', 'A1', 'A2', 'A3', 'B', 'B1', 'B2', 'B3', 'C', 'C1', 'C2', 'C3', 'D1', 'D2', 'D3', 'E', 'F', 'H', 'N', 'S']
     labels = pages[0].info['labels']
-    assert len(labels) >= 18
+    assert len(labels) == 8                  # une etiquette par entree de piste (bouts a 400 m, sorties rapides a 50 degres), chaque nom une fois par piste
     from shapely.geometry import Point, Polygon
     from render.page import rw_axes
     # aucune etiquette sur une piste : on teste les centres sur le rectangle de chaque piste, en coordonnees page
