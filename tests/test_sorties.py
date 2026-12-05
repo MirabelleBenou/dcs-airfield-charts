@@ -423,6 +423,19 @@ def test_visee_without_capture_is_the_rn5_alone_with_the_journal_line(visee):
     assert len(doc['vues']) == len(views) and all(v['sortie'] is None for v in doc['vues'])
     assert not [v for v in doc['vues'] if v['sens'].endswith('(sortie vue)')]
     assert all('sorties :' not in l for l in log)
+    s = json.loads((out.parent / 'visee.json').read_text(encoding='utf-8'))['bases']['Test']
+    assert [s[k] for k in ('sorties_vues_hors_graphe', 'sorties_candidates', 'sorties_rn5_seules', 'vues_retirees_piste')] == [None] * 4
+    raw = (out.parent / 'visee.json').read_text(encoding='utf-8')
+    assert '"sorties_vues_hors_graphe": null' in raw and '"vues_retirees_piste": null' in raw
+
+
+def test_visee_with_a_discarded_base_still_counts_zero_not_none(visee):
+    # base ecartee (aucune piste revetue) mais avec capture : c'est une mesure, les comptes sont des nombres
+    cfg, out = visee
+    fabriquer(cfg.work_dir / 'out' / 'syria' / 'Test', [])
+    summ = sc.cmd_visee(cfg, 'Syria', ['Test'], log=lambda *a: None)['Test']
+    assert json.loads((out / 'sorties.json').read_text(encoding='utf-8'))['ecartee']
+    assert [summ[k] for k in ('sorties_vues_hors_graphe', 'sorties_candidates', 'sorties_rn5_seules', 'vues_retirees_piste')] == [0, 0, 0, 0]
 
 
 @pytest.mark.parametrize('manque', ['base.json', 'mosaic.png', 'dossier'])

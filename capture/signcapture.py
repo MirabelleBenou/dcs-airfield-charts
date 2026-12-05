@@ -541,7 +541,8 @@ def summarize(g, views, brs, inter, entries=(), inv=None, retired=0):
     """Les bretelles (id, noeuds, vues 'piste' dont le point vise est a moins de 130 m d'un noeud ; les vues des entrees non
     typees et des sorties vues ne comptent pas, sauf celles d'une sortie vue qui porte la bretelle (rn5+vue) : elles comptent
     pour elle) et les comptes, dont les entrees non typees (ids) et celles sans aucune vue, et ceux de l'inventaire des
-    sorties (inv : sorties.Inventaire ou None ; retired : vues du .rn5 retirees parce qu'elles visaient la piste)."""
+    sorties (inv : sorties.Inventaire ou None, auquel cas ces quatre comptes valent None ; retired : vues du .rn5 retirees
+    parce qu'elles visaient la piste)."""
     not_near = (SENS_ENTRY_TO, SENS_ENTRY_FROM, SENS_EXIT_TO, SENS_EXIT_FROM)
     brets = []
     for nodes in brs:
@@ -557,16 +558,17 @@ def summarize(g, views, brs, inter, entries=(), inv=None, retired=0):
     seen = {v['bretelle'] for v in views if v['sens'] in (SENS_ENTRY_TO, SENS_ENTRY_FROM)}
     no_view = [i for i in entries if i not in seen]
     sorties = inv.sorties if inv is not None else []
+    mesure = inv is not None        # sans capture F10 rien n'est mesure : les comptes de l'inventaire sont None, pas 0
     counts = {
         'bretelles': len(brets), 'bretelles_laterales_sous_deux_vues': len(short),
         'entrees_de_seuil_sans_vue': len(nothing), 'intersections': len(inter), 'vues': len(views),
         'duree_estimee_s': round(len(views) * SECONDS_PER_VIEW, 1),
         'bretelles_laterales_sous_deux_vues_ids': short, 'entrees_de_seuil_sans_vue_ids': nothing,
         'entrees_non_typees': list(entries), 'entrees_non_typees_sans_vue_ids': no_view,
-        'sorties_vues_hors_graphe': sum(1 for ex in sorties if ex['provenance'] == 'vue'),
-        'sorties_candidates': sum(1 for ex in sorties if ex['statut'] == 'candidate'),
-        'sorties_rn5_seules': sum(1 for ex in sorties if ex['statut'] == 'rn5_seule'),
-        'vues_retirees_piste': retired,
+        'sorties_vues_hors_graphe': sum(1 for ex in sorties if ex['provenance'] == 'vue') if mesure else None,
+        'sorties_candidates': sum(1 for ex in sorties if ex['statut'] == 'candidate') if mesure else None,
+        'sorties_rn5_seules': sum(1 for ex in sorties if ex['statut'] == 'rn5_seule') if mesure else None,
+        'vues_retirees_piste': retired if mesure else None,
     }
     return brets, counts
 

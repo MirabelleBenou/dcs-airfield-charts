@@ -1235,8 +1235,12 @@ def test_the_counts_and_the_bretelle_credit_of_a_replaced_exit():
     assert [b['vues_piste'] for b in doc['bretelles']] == [2]                      # les vues de S1 comptent pour la bretelle 1
     assert counts['bretelles_laterales_sous_deux_vues'] == 0 and counts['vues'] == len(doc['vues']) == 4
     assert {v['sortie'] for v in doc['vues']} == {'S1', 'S2'}
-    # sans inventaire : les quatre comptes existent et valent zero
+    # sans inventaire (sans capture F10) : rien n'est mesure, les quatre comptes valent None, pas 0
     doc, counts = sc.build_vues_json('Syria', 'Test', 'Test.rn5', r)
+    assert (counts['sorties_vues_hors_graphe'], counts['sorties_candidates'], counts['sorties_rn5_seules'],
+            counts['vues_retirees_piste']) == (None, None, None, None)
+    # un inventaire vide (base ecartee) est une mesure : des nombres
+    doc, counts = sc.build_vues_json('Syria', 'Test', 'Test.rn5', r, FauxInventaire([]))
     assert (counts['sorties_vues_hors_graphe'], counts['sorties_candidates'], counts['sorties_rn5_seules'],
             counts['vues_retirees_piste']) == (0, 0, 0, 0)
 
