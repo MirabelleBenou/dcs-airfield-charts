@@ -387,9 +387,10 @@ class FakeHook:
     `release` -> `ok released`. Garde la camera courante."""
     GROUND = 100.0
 
-    def __init__(self, no_altitude_x=(), old=False):
+    def __init__(self, no_altitude_x=(), old=False, view_failed=False):
         self.no_altitude_x = set(no_altitude_x)
-        self.old = old                      # crochet ancien : ne connait pas `cam`
+        self.old = old                      # crochet ancien : ne connait pas `view` (`err bad_request`) ni `cam`
+        self.view_failed = view_failed      # `view` repond `err view_failed`
         self.cam = None
         self.lines = []
         self.srv = socket.socket()
@@ -415,7 +416,16 @@ class FakeHook:
                 line = data.decode().strip()
                 self.lines.append(line)
                 p = line.split()
-                if p[0] == 'cam' and self.old:
+                if p[0] == 'view':
+                    if self.old:
+                        reply = 'err bad_request'
+                    elif self.view_failed:
+                        reply = 'err view_failed'
+                    elif p in (['view', 'f10'], ['view', 'f11']):
+                        reply = f'ok view {p[1]}'
+                    else:
+                        reply = 'err bad_request'
+                elif p[0] == 'cam' and self.old:
                     reply = 'err unknown_command'
                 elif p[0] == 'cam':
                     x, z, h = float(p[1]), float(p[2]), float(p[3])
@@ -508,7 +518,8 @@ def test_capture_request_sequence_hold_and_index(capture_setup):
     finally:
         server.close()
     lines = [l for _, l in log]
-    assert lines[0] == 'cam 1001.000 -2001.000 3.0 91.0 -1.40'
+    assert lines[0] == 'view f11'
+    assert lines[1] == 'cam 1001.000 -2001.000 3.0 91.0 -1.40'
     assert lines[-1] == 'release' and lines.count('release') == 1
     cams = [(t, l) for t, l in log if l.startswith('cam')]
     # chaque vue : une premiere requete puis l'entretien, jamais plus de 2 s entre deux requetes d'une meme vue
@@ -556,7 +567,7 @@ def test_capture_moving_scene_is_faite_with_one_grab_per_view(capture_setup):
         server.close()
     idx = json.loads((base_dir / 'index.json').read_text(encoding='utf-8'))
     assert [e['statut'] for e in idx['vues']] == ['faite'] * 6
-    assert lines[:2] == ['Test_Base 1/6 faite', 'Test_Base 2/6 faite']
+    assert lines[:3] == ['Test_Base : vue F11 posee', 'Test_Base 1/6 faite', 'Test_Base 2/6 faite']
     for n in range(1, 6):
         t_a = [t for t, l in log if l.startswith(f'cam {1000 + n}.000')][0]
         t_b = [t for t, l in log if l.startswith(f'cam {1001 + n}.000')][0]
@@ -715,7 +726,7 @@ def test_capture_old_hook_stops_at_once_with_the_message(capture_setup):
             sc.capture_base(cfg, _make_env(server, clock, log=log), 'Syria', 'Test_Base', log=lambda *a: None)
     finally:
         server.close()
-    assert [l for _, l in log if l.startswith('cam')] == ['cam 1001.000 -2001.000 3.0 91.0 -1.40']    # aucune autre vue
+    assert [l for _, l in log if l.startswith('cam')] == []                                           # arret a `view`
     assert log[-1][1] == 'release'
     idx = json.loads((base_dir / 'index.json').read_text(encoding='utf-8'))
     assert idx['vues'] == []                                                                          # index ecrit
@@ -992,3 +1003,100 @@ def test_hook_cam_needs_exactly_five_plain_numbers(lua):
 
 def test_hook_header_mentions_the_free_camera():
     assert _hook_src().splitlines()[0].endswith('or the free camera (cam).')
+
+
+def _resume_setup(base_dir, done_n):
+    """Index d'une passe precedente : les vues 1 a done_n sont faites (fichiers presents)."""
+    (base_dir / 'img').mkdir(); (base_dir / 'vignettes').mkdir()
+    entries = []
+    for n in range(1, done_n + 1):
+        (base_dir / 'img' / f'{n:03d}.png').write_bytes(b'x')
+        (base_dir / 'vignettes' / f'{n:03d}.png').write_bytes(b'x')
+        entries.append({'numero': n, 'statut': 'faite', 'img': f'img/{n:03d}.png', 'vignette': f'vignettes/{n:03d}.png'})
+    import hashlib
+    digest = hashlib.sha256((base_dir / 'vues.json').read_bytes()).hexdigest()
+    (base_dir / 'index.json').write_text(json.dumps({'base': 'Test_Base', 'theatre': 'Syria', 'vues_sha256': digest,
+                                                     'vues': entries}), encoding='utf-8')
+
+
+def test_capture_view_f11_is_first_then_cam_after_the_settle_delay(capture_setup):
+    cfg, base_dir = capture_setup
+    server, clock, log, lines = FakeHook(), Clock(), [], []
+    try:
+        sc.capture_base(cfg, _make_env(server, clock, log=log), 'Syria', 'Test_Base', log=lines.append)
+    finally:
+        server.close()
+    reqs = [l for _, l in log if l.startswith(('view', 'cam', 'release'))]
+    assert reqs[0] == 'view f11' and reqs[1].startswith('cam ')
+    assert [l for _, l in log if l.startswith('view')] == ['view f11']                 # une seule requete view
+    t_view = log[0][0]
+    t_cam = next(t for t, l in log if l.startswith('cam'))
+    assert log[0][1] == 'view f11' and t_cam - t_view >= sc.VIEW_SETTLE_S
+    assert sc.VIEW_SETTLE_S == 1.0
+    assert lines[0] == 'Test_Base : vue F11 posee'
+
+
+def test_capture_view_f11_comes_just_before_the_first_view_really_taken(capture_setup):
+    cfg, base_dir = capture_setup
+    _resume_setup(base_dir, 3)
+    server, clock, log, lines = FakeHook(), Clock(), [], []
+    try:
+        sc.capture_base(cfg, _make_env(server, clock, log=log), 'Syria', 'Test_Base', log=lines.append)
+    finally:
+        server.close()
+    reqs = [l for _, l in log if l.startswith(('view', 'cam'))]
+    assert reqs[0] == 'view f11' and reqs[1].startswith('cam 1004.000 ')
+    assert [l for _, l in log if l.startswith('view')] == ['view f11']
+    assert lines[:4] == ['Test_Base 1/6 deja faite', 'Test_Base 2/6 deja faite', 'Test_Base 3/6 deja faite',
+                         'Test_Base : vue F11 posee']
+
+
+def test_capture_all_views_done_sends_no_view_request(capture_setup):
+    cfg, base_dir = capture_setup
+    _resume_setup(base_dir, 6)
+    server, clock, log = FakeHook(), Clock(), []
+    try:
+        assert sc.capture_base(cfg, _make_env(server, clock, log=log), 'Syria', 'Test_Base', log=lambda *a: None)
+    finally:
+        server.close()
+    assert [l for _, l in log] == ['release']
+
+
+def test_capture_old_hook_answering_bad_request_to_view_stops_before_any_cam(capture_setup):
+    cfg, base_dir = capture_setup
+    server, clock, log = FakeHook(old=True), Clock(), []
+    try:
+        with pytest.raises(sc.CaptureStop) as ei:
+            sc.capture_base(cfg, _make_env(server, clock, log=log), 'Syria', 'Test_Base', log=lambda *a: None)
+    finally:
+        server.close()
+    assert str(ei.value) == sc.OLD_HOOK_MESSAGE
+    assert [l for _, l in log] == ['view f11', 'release']
+    idx = json.loads((base_dir / 'index.json').read_text(encoding='utf-8'))
+    assert idx['vues'] == []
+
+
+def test_capture_view_failed_stops_with_the_reply_in_the_message(capture_setup):
+    cfg, base_dir = capture_setup
+    server, clock, log = FakeHook(view_failed=True), Clock(), []
+    try:
+        with pytest.raises(sc.CaptureStop, match='err view_failed') as ei:
+            sc.capture_base(cfg, _make_env(server, clock, log=log), 'Syria', 'Test_Base', log=lambda *a: None)
+    finally:
+        server.close()
+    assert not [l for _, l in log if l.startswith('cam')]
+    assert 'Test_Base' in str(ei.value) and log[-1][1] == 'release'
+    assert json.loads((base_dir / 'index.json').read_text(encoding='utf-8'))['vues'] == []
+
+
+def test_fakehook_view_requests():
+    server = FakeHook()
+    try:
+        def ask(line):
+            with socket.create_connection(('127.0.0.1', server.port), timeout=5) as s:
+                s.sendall((line + '\n').encode())
+                return s.recv(256).decode().strip()
+        assert ask('view f10') == 'ok view f10' and ask('view f11') == 'ok view f11'
+        assert ask('view f12') == 'err bad_request'
+    finally:
+        server.close()

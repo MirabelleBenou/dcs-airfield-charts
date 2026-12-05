@@ -56,6 +56,10 @@ Each version is a GitHub release, tagged `AC-V<major>.<minor>.<patch>`. A new ve
 
 - A new `retoucher` command takes a small capture pass made at the same zoom as a larger one (for example where an element of the F10 map interface showed in the images) and writes a small archive of the tiles that replace those of the larger pass: the tiles the small pass covers entirely, unchanged, and the zoom levels below rebuilt from them, down to `--zoom-min` (one level by default). Extracted over the larger pass, the archive mends it without capturing or rebuilding it again. It does not touch DCS.
 
+**Taxiway signs: the capture switches DCS to the free camera itself.**
+
+- `capture/signcapture.py capture` now asks the hook to switch DCS to the free camera (F11 view) before the first view it takes at each airfield. A capture started with the F10 map open used to photograph the map instead of the taxiways, and still marked every view as taken. The hook answers a new request for this, `view f10` or `view f11`: copy the new `ChartsCaptureHook.lua` before the next capture. With an older hook, the capture stops at once and says so.
+
 ## AC-V1.12.0 — 26 November 2026
 
 **A website to find, view and download the charts.**

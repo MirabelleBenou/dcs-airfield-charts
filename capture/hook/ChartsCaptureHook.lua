@@ -6,6 +6,7 @@
 --   "cam <x> <z> <h> <heading> <pitch>" -> free camera at ground height + h metres (ground height from LoGetAltitude(x, z)),
 --                              heading in degrees (0 = +x north, 90 = +z east), pitch in degrees (negative = down);
 --                              reply "ok <x> <y> <z>" (the y placed) or "err no_altitude" (nothing placed)
+--   "view f10" | "view f11"  -> switches DCS to the F10 map or to the free camera; reply "ok view f10|f11" or "err view_failed"
 -- Camera is commanded only after a request, and released on "release", mission stop,
 -- or automatically after 5 s without any request.
 
@@ -13,6 +14,8 @@ local ccSocket = require('socket')
 
 local cc = { server = nil, clients = {}, target = nil, lastReq = 0 }
 local CC_IDLE_RELEASE_S = 5 -- camera released if no request received for this long
+local COMMANDE_F10 = 15 -- iCommandViewAWACS
+local COMMANDE_F11 = 16 -- iCommandViewFree
 
 local prevStart = LuaExportStart
 local prevBefore = LuaExportBeforeNextFrame
@@ -40,8 +43,17 @@ local function ccHandleCam(line)
     return string.format('ok %.3f %.3f %.3f', x, y, z)
 end
 
+local function ccHandleView(line)
+    local word = line:match('^view (f1[01])%s*$')
+    if not word then return 'err bad_request' end
+    local ok = pcall(LoSetCommand, word == 'f10' and COMMANDE_F10 or COMMANDE_F11)
+    if not ok then return 'err view_failed' end
+    return 'ok view ' .. word
+end
+
 local function ccHandle(line)
     cc.lastReq = ccSocket.gettime()
+    if line:match('^view') then return ccHandleView(line) end
     if line:match('^cam[%s]') then return ccHandleCam(line) end
     local cmd, a, b, c = line:match('^(%a+)%s*([%-%d%.eE]*)%s*([%-%d%.eE]*)%s*([%-%d%.eE]*)')
     if cmd == 'release' then

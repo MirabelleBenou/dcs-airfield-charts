@@ -69,6 +69,7 @@ KEEP_DUE_S = 1.0              # la requete de tenue est renvoyee des qu'une seco
 FIRST_TRIES_ECHEC = 3         # trois premieres vues tentees d'une base toutes en echec : arret
 OLD_HOOK_MESSAGE = ('crochet ancien : recopier capture/hook/ChartsCaptureHook.lua dans '
                     'Saved Games\\...\\Scripts\\ChartsCapture\\')
+VIEW_SETTLE_S = 1.0            # attente apres la pose de la vue F11, avant la premiere requete `cam`
 SLICE_S = 0.5                 # pas des attentes (entretien de la vue entre deux)
 VIGNETTE_X, VIGNETTE_Y = 0.10, 0.30   # bande centrale : 10 % retires a gauche et a droite, 30 % en haut et en bas
 
@@ -713,6 +714,7 @@ def capture_base(cfg, env, theatre, base, log=print):
     idx['vues_sha256'] = digest
     done = {e['numero']: e for e in idx['vues']}
     tried = []
+    view_set = False
     try:
         for v in views:
             n = v['numero']
@@ -721,6 +723,15 @@ def capture_base(cfg, env, theatre, base, log=print):
             if e and e['statut'] == 'faite' and (out / e['img']).is_file() and (out / e['vignette']).is_file():
                 log(f'{base} {n}/{len(views)} deja faite')
                 continue
+            if not view_set:
+                reponse = env.hook('view f11').strip()
+                if reponse.split()[:2] in (['err', 'bad_request'], ['err', 'unknown_command']):
+                    raise CaptureStop(OLD_HOOK_MESSAGE)
+                if reponse != 'ok view f11':
+                    raise CaptureStop(f"{base} : la vue F11 n'a pas pu etre posee (reponse du crochet : {reponse})")
+                log(f'{base} : vue F11 posee')
+                env.sleep(VIEW_SETTLE_S)
+                view_set = True
             statut, img, pos, erreur = take_view(env, v, cfg.attente_vue_s)
             entry = {'numero': n, 'statut': statut, 'img': None, 'vignette': None,
                      'heure': datetime.now().isoformat(timespec='seconds'), 'position': pos, 'erreur': erreur,
