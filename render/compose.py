@@ -27,6 +27,9 @@ RW_EXT_M, RW_EXT_W = 120.0, 8.0
 JONCTION_M = 15.0                    # un taxiway nomme touche une piste s'il passe a moins de 15 m de son bord ou de son bout
 ENTREE_FUSION_M = 80.0               # les jonctions d'un meme nom sur une meme piste a moins de 80 m l'une de l'autre n'en font qu'une
 ENTREE_LONGUEUR_M = 120.0            # longueur (m) de la ligne d'une entree qui recoit l'etiquette, hors du rectangle de la piste
+SEUIL_M = 400.0                      # une entree est « bout de piste » si sa jonction est a 400 m au plus d'un bout de la piste, ou au dela
+SORTIE_DIR_M = 60.0                  # la direction d'une entree : de la jonction au point situe a 60 m le long de sa ligne (ou au bout)
+SORTIE_RAPIDE_DEG = 50.0             # une entree est « sortie rapide » si sa direction fait 50 degres au plus avec l'axe de la piste
 RUNWAY_FREE_M = 20.0
 PARKING_FREE_MM = 2.5
 NUM_SIZE = pt(6.0)
@@ -278,20 +281,24 @@ def draw_inset(doc, box, data, parkings_all, clip_prefix='clip-inset'):
     return len(members)
 
 
-def runway_entries(osm_ways, runways):
+def runway_entries(osm_ways, runways, stats=None):
     """Entrees de piste des taxiways nommes (jeu ou OSM). Une entree : un nom dont la ligne touche le rectangle d'une piste (axe, largeur,
     elargi de JONCTION_M de chaque cote et au dela de chaque bout). Jonction : chaque point ou la ligne entre dans ce rectangle ou en
     sort ; les jonctions d'un meme nom sur une meme piste a moins de ENTREE_FUSION_M m l'une de l'autre n'en font qu'une (celle dont la
     ligne dehors est la plus longue, a egalite la premiere dans l'ordre de `osm_ways`). La ligne d'une entree : la partie de la ligne hors du
     rectangle, depuis la jonction, sur ENTREE_LONGUEUR_M m au plus, en s'eloignant de la piste. Retourne ([(cle, nom, points (x, z), longueur m)],
-    nombre de noms sans entree) ; la cle est le nom seul si le nom n'a qu'une entree, sinon le nom suivi de `#n` (non affiche)."""
+    nombre de noms sans entree) ; la cle est le nom seul si le nom n'a qu'une entree, sinon le nom suivi de `#n` (non affiche).
+    Ensuite chaque entree est classee : « bout de piste » (jonction projetee sur l'axe a SEUIL_M m au plus d'un bout, ou au dela),
+    « sortie rapide » (direction de la jonction au point a SORTIE_DIR_M m de sa ligne : SORTIE_RAPIDE_DEG degres au plus avec l'axe), « autre »
+    (sans etiquette). Un nom n'est pose qu'une fois par piste : un bout de piste d'abord, puis une sortie rapide ; a egalite la ligne dehors
+    la plus longue, puis la premiere de `osm_ways`. `stats` (dict, si donne) recoit les nombres bout, sortie, autre, deja_pose."""
     rects = []
     for rw in runways:
         u, n, L = rw_axes(rw)
         P0, P1 = np.array(rw.p0, float) - u * JONCTION_M, np.array(rw.p1, float) + u * JONCTION_M
         h = rw.width / 2 + JONCTION_M
         rects.append(Polygon([tuple(q) for q in (P0 + n * h, P1 + n * h, P1 - n * h, P0 - n * h)]))
-    found = {}                                  # (nom, piste) -> [(longueur dehors, rang, points)]
+    found = {}                                  # (nom, piste) -> [(longueur dehors, rang, points, jonction)]
     names = []
     for rank, w in enumerate(osm_ways):
         nm = w['ref']
@@ -318,17 +325,39 @@ def runway_entries(osm_ways, runways):
                         cut = substring(cut, 0.0, ENTREE_LONGUEUR_M)
                     found.setdefault((nm, ri), []).append((cut.length, rank, np.asarray(cut.coords, float), np.asarray(oriented[0], float)))
     kept = {}                                   # nom -> [points]
+    n_bout = n_sortie = n_autre = n_dup = 0
     for (nm, ri), cands in found.items():
         chosen = []
         for length, rank, cut, junction in sorted(cands, key=lambda c: (-c[0], c[1])):
-            if all(math.hypot(*(junction - j)) >= ENTREE_FUSION_M for _, j in chosen):
-                chosen.append((cut, junction))
-        kept.setdefault(nm, []).extend(c for c, _ in chosen)
+            if all(math.hypot(*(junction - c[1])) >= ENTREE_FUSION_M for c in chosen):
+                chosen.append((cut, junction, length, rank))
+        u, _, L = rw_axes(runways[ri])
+        classed = []
+        for cut, junction, length, rank in chosen:
+            t = float(np.dot(junction - np.array(runways[ri].p0, float), u))
+            bout = t <= SEUIL_M or t >= L - SEUIL_M
+            v = np.asarray(substring(LineString(cut), 0.0, min(SORTIE_DIR_M, length)).coords, float)[-1] - junction
+            norm = float(np.hypot(*v))
+            sortie = norm > 0 and math.degrees(math.acos(min(1.0, abs(float(np.dot(v, u))) / norm))) <= SORTIE_RAPIDE_DEG
+            if bout:
+                n_bout += 1
+            elif sortie:
+                n_sortie += 1
+            else:
+                n_autre += 1
+                continue
+            classed.append((0 if bout else 1, -length, rank, cut))
+        if classed:
+            kept.setdefault(nm, []).append(min(classed, key=lambda c: c[:3])[3])
+            n_dup += len(classed) - 1
     out = []
     for nm in sorted(kept, key=dcsdata.natural_key):
         for i, cut in enumerate(kept[nm]):
             out.append((nm if len(kept[nm]) == 1 else f'{nm}#{i + 1}', nm, cut, float(LineString(cut).length)))
-    return out, len([nm for nm in names if nm not in kept])
+    found_names = {nm for nm, _ in found}
+    if stats is not None:
+        stats.update(bout=n_bout, sortie=n_sortie, autre=n_autre, deja_pose=n_dup)
+    return out, len([nm for nm in names if nm not in found_names])
 
 
 def taxiway_labels(doc, data, view, frame, corners, extra_forbidden, park_xy, log):
@@ -345,7 +374,8 @@ def taxiway_labels(doc, data, view, frame, corners, extra_forbidden, park_xy, lo
     taxi_rects = []
     if data.osm_ways:
         size = pt(6.0)
-        entries, n_no_entry = runway_entries(data.osm_ways, data.runways)
+        stats = {}
+        entries, n_no_entry = runway_entries(data.osm_ways, data.runways, stats)
         shown = {key: nm for key, nm, _, _ in entries}            # cle interne -> texte affiche
         ways = [(key, view.pts(pts), length) for key, _, pts, length in entries]
         forbidden = [(r[0] - 1.5, r[1] - 1.5, r[2] + 1.5, r[3] + 1.5) for r in corners] + list(extra_forbidden)
@@ -381,6 +411,8 @@ def taxiway_labels(doc, data, view, frame, corners, extra_forbidden, park_xy, lo
             doc.add('Taxiway labels', text(cx, cy + size * k * CAP_HEIGHT / 2, nm, size * k, 'bold', INK, 'middle'))
         log(f'taxiways OSM gardes : {data.osm_kept}')
         log(f'etiquettes sans entree de piste : {n_no_entry}')
+        log(f"entrees ecartees (ni bout de piste ni sortie rapide) : {stats['autre']}")
+        log(f"entrees ecartees (nom deja pose sur la piste) : {stats['deja_pose']}")
         log(f'etiquettes placees : {len(placed)}/{len(names_ok)}')
         log('etiquettes : ' + ', '.join(f'passe {n} {sum(1 for v in info.values() if v[0] == n)}' for n in (1, 2, 3))
             + f', deportees {sum(1 for v in info.values() if v[0] == 4)}')

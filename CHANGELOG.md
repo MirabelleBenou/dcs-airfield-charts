@@ -74,7 +74,7 @@ Each version is a GitHub release, tagged `AC-V<major>.<minor>.<patch>`. A new ve
 
 **Taxiway labels: only the runway entries.**
 
-- The airfield diagram (10-9) and the vicinity chart (10-8) now label only the taxiways that join a runway: one label per runway entry, next to the runway edge. Other taxiway names are no longer shown, which keeps large airports readable.
+- The airfield diagram (10-9) and the vicinity chart (10-8) now label only the taxiways that join a runway near its ends (within 400 m of a threshold) and the rapid exits (taxiways that leave the runway at 50° or less), each name once per runway, next to the runway edge. Other taxiway names are no longer shown, which keeps large airports readable.
 
 ## AC-V1.12.0 — 26 November 2026
 
