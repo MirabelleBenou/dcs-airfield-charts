@@ -1100,3 +1100,169 @@ def test_fakehook_view_requests():
         assert ask('view f12') == 'err bad_request'
     finally:
         server.close()
+
+
+# ---------- sorties vues sur le revetement (inventaire de capture/sorties.py, ici remplace par un faux) ----------
+class FauxInventaire:
+    """Ce que la visee lit de l'inventaire des sorties (sorties.Inventaire) : sorties, sortie(), liee(), dans_piste()."""
+
+    def __init__(self, sorties, liens=None, piste=None):
+        self.sorties = sorties
+        self._liens = liens or {}
+        self._piste = piste or (lambda x, z: False)
+
+    def sortie(self, sid):
+        return next((s for s in self.sorties if s['id'] == sid), None)
+
+    def liee(self, bretelle, troncon):
+        return self._liens.get((bretelle, troncon))
+
+    def dans_piste(self, x, z):
+        return self._piste(x, z)
+
+
+def _sortie(sid, x, z, statut='certaine', provenance='vue', longueur=175.0, **kw):
+    """Une sortie de l'inventaire dont l'axe part de (x, z) vers l'est (z croissant), un point tous les 5 m."""
+    n = int(longueur / 5.0)
+    return dict({'id': sid, 'x': x, 'z': z, 'axe': [[x, z + 3.0 + 5.0 * k] for k in range(n)], 'statut': statut,
+                 'provenance': provenance, 'piste': '01/19', 'cote': 'E', 'classe': 'large'}, **kw)
+
+
+def _piste_et_bretelle():
+    """Une piste de 1 000 m (axe x, z = 0) et une bretelle 1 (noeud 1 a (500, 0)) vers un poste a 150 m."""
+    nodes = [('rwy_point_takeoff_landing', 0, 0), ('runway_taxiway_t', 500, 0), ('rwy_point_takeoff_landing', 1000, 0),
+             ('stand_a', 500, 150)]
+    segs = [('runway_45m', 0, 1, [(0, 0), (500, 0)]), ('runway_45m', 1, 2, [(500, 0), (1000, 0)]),
+            ('taxiway_15m', 1, 3, [(500, 5), (500, 24), (500, 60), (500, 100), (500, 140)])]
+    return mk(nodes, segs)
+
+
+def test_a_certain_seen_exit_gives_two_views_with_the_exit_id():
+    r = _piste_et_bretelle()
+    inv = FauxInventaire([_sortie('S1', 300.0, 22.0)])
+    g, views, brs, inter, entries = sc.plan_base(r, inv)
+    ev = [v for v in views if v['sortie'] == 'S1']
+    assert [v['sens'] for v in ev] == [sc.SENS_EXIT_TO, sc.SENS_EXIT_FROM]
+    assert (sc.SENS_EXIT_TO, sc.SENS_EXIT_FROM) == ('vers la piste (sortie vue)', 'depuis la piste (sortie vue)')
+    assert all(v['genre'] == 'piste' and v['bretelle'] is None and v['troncon'] is None and v['intersection'] is None for v in ev)
+    to, frm = ev
+    a = (to['vise']['x'], to['vise']['z'])
+    assert a == (frm['vise']['x'], frm['vise']['z']) and 70.0 <= g.axis_foot(a)[1] < 74.0          # aim_s_entry : a 70 m de l'axe
+    assert to['distance'] == pytest.approx(60.0) and frm['distance'] == pytest.approx(70.0)       # camera a 60 m ; foot de l'axe a 70 m
+    assert g.axis_foot((to['camera']['x'], to['camera']['z']))[1] > g.axis_foot(a)[1]            # vers la piste : camera plus loin de l'axe
+    assert [v['numero'] for v in views] == list(range(1, len(views) + 1))
+    # l'ordre : les bretelles du .rn5, puis les vues des sorties vues
+    assert [v['sortie'] for v in views] == [None, None, 'S1', 'S1'] and views[0]['bretelle'] == 1
+
+
+def test_a_candidate_seen_exit_and_a_rn5_only_exit_give_no_view():
+    r = _piste_et_bretelle()
+    inv = FauxInventaire([_sortie('S1', 300.0, 22.0, statut='candidate', classe='etroite'),
+                          _sortie('S2', 400.0, 22.0, statut='rn5_seule', provenance='rn5', axe=[]),
+                          _sortie('S3', 200.0, 22.0, statut='certaine', provenance='rn5+vue')])
+    g, views, brs, inter, entries = sc.plan_base(r, inv)
+    assert not [v for v in views if v['sens'].endswith('(sortie vue)')]
+    assert len(views) == len(sc.plan_base(r)[1])
+
+
+def test_views_of_seen_exits_come_in_the_order_of_the_ids_before_intersections():
+    nodes = [('rwy_point_takeoff_landing', 0, 0), ('runway_taxiway_t', 500, 0), ('rwy_point_takeoff_landing', 1000, 0),
+             ('stand_a', 500, 150), ('taxiway_t', 600, 100), ('taxiway_t', 600, 160), ('taxiway_t', 700, 130), ('stand_b', 600, 220)]
+    segs = [('runway_45m', 0, 1, [(0, 0), (500, 0)]), ('runway_45m', 1, 2, [(500, 0), (1000, 0)]),
+            ('taxiway_15m', 1, 3, [(500, 5), (500, 24), (500, 60), (500, 100), (500, 140)]),
+            ('taxiway_15m', 4, 5, [(600, 105), (600, 130), (600, 155)]), ('taxiway_15m', 4, 6, [(605, 100), (650, 110), (695, 128)]),
+            ('taxiway_15m', 4, 7, [(600, 95), (600, 60), (600, 20)])]
+    r = mk(nodes, segs)
+    inv = FauxInventaire([_sortie('S1', 300.0, 22.0), _sortie('S2', 350.0, 22.0), _sortie('S3', 800.0, 22.0)])
+    g, views, brs, inter, entries = sc.plan_base(r, inv)
+    ids = [v['sortie'] for v in views if v['sens'].endswith('(sortie vue)')]
+    assert ids == ['S1', 'S1', 'S2', 'S2', 'S3', 'S3']
+    last = max(i for i, v in enumerate(views) if v['sens'].endswith('(sortie vue)'))
+    assert all(v['intersection'] is not None for v in views[last + 1:])            # les intersections viennent apres
+
+
+def _vise_la_piste(x, z):
+    """Le rectangle mesure de la piste : large de 200 m, pour que le point vise de la bretelle y tombe."""
+    return 0.0 <= x <= 1000.0 and abs(z) <= 100.0
+
+
+def test_a_rn5_view_that_aims_the_runway_is_replaced_by_the_views_of_its_matched_seen_exit():
+    r = _piste_et_bretelle()
+    sortie = _sortie('S1', 500.0, 22.0, provenance='rn5+vue', bretelle=1, noeud=1, troncon=2)
+    inv = FauxInventaire([sortie], liens={(1, 2): 'S1'}, piste=_vise_la_piste)
+    log = []
+    g, views, brs, inter, entries, retirees = sc._plan(r, inv, log.append)
+    assert retirees == 2 and log == ['vue 1 retiree (visee sur la piste)', 'vue 2 retiree (visee sur la piste)']
+    assert not [v for v in views if v['bretelle'] == 1]                               # plus aucune vue du .rn5
+    assert [(v['sens'], v['sortie']) for v in views] == [(sc.SENS_EXIT_TO, 'S1'), (sc.SENS_EXIT_FROM, 'S1')]
+
+
+def test_a_rn5_view_that_aims_the_runway_is_dropped_when_its_exit_is_not_seen():
+    r = _piste_et_bretelle()
+    for liens, sorties in (({}, []), ({(1, 2): 'S1'}, [_sortie('S1', 500.0, 22.0, statut='rn5_seule', provenance='rn5', axe=[])])):
+        inv = FauxInventaire(sorties, liens=liens, piste=_vise_la_piste)
+        log = []
+        g, views, brs, inter, entries, retirees = sc._plan(r, inv, log.append)
+        assert retirees == 2 and views == [] and len(log) == 2
+
+
+def test_a_rn5_view_that_does_not_aim_the_runway_is_kept_and_carries_its_exit_id():
+    r = _piste_et_bretelle()
+    inv = FauxInventaire([_sortie('S1', 500.0, 22.0, provenance='rn5+vue', bretelle=1, noeud=1, troncon=2)], liens={(1, 2): 'S1'})
+    g, views, brs, inter, entries, retirees = sc._plan(r, inv)
+    assert retirees == 0 and [v['sortie'] for v in views] == ['S1', 'S1']
+    assert all(v['sens'] in ('vers la piste', 'depuis la piste') for v in views)
+
+
+def test_without_inventory_the_plan_is_the_one_of_the_rn5_alone():
+    r = _piste_et_bretelle()
+    g, views, brs, inter, entries, retirees = sc._plan(r)
+    assert retirees == 0 and len(views) == 2 and all(v['sortie'] is None for v in views)
+    assert [sc._round_view(v)['sortie'] for v in views] == [None, None]
+    assert [(v['camera'], v['vise'], v['cap']) for v in sc.plan_base(r)[1]] == [(v['camera'], v['vise'], v['cap']) for v in views]
+
+
+def test_the_counts_and_the_bretelle_credit_of_a_replaced_exit():
+    r = _piste_et_bretelle()
+    inv = FauxInventaire([_sortie('S1', 500.0, 22.0, provenance='rn5+vue', bretelle=1, noeud=1, troncon=2,
+                                  rn5_liees=[{'bretelle': 1, 'noeud': 1, 'troncon': 2}]),
+                          _sortie('S2', 300.0, 22.0), _sortie('S3', 200.0, 22.0, statut='candidate', classe='etroite'),
+                          _sortie('S4', 100.0, 22.0, statut='rn5_seule', provenance='rn5', axe=[])],
+                         liens={(1, 2): 'S1'}, piste=_vise_la_piste)
+    doc, counts = sc.build_vues_json('Syria', 'Test', 'Test.rn5', r, inv)
+    assert (counts['sorties_vues_hors_graphe'], counts['sorties_candidates'], counts['sorties_rn5_seules'],
+            counts['vues_retirees_piste']) == (2, 1, 1, 2)
+    assert [b['vues_piste'] for b in doc['bretelles']] == [2]                      # les vues de S1 comptent pour la bretelle 1
+    assert counts['bretelles_laterales_sous_deux_vues'] == 0 and counts['vues'] == len(doc['vues']) == 4
+    assert {v['sortie'] for v in doc['vues']} == {'S1', 'S2'}
+    # sans inventaire : les quatre comptes existent et valent zero
+    doc, counts = sc.build_vues_json('Syria', 'Test', 'Test.rn5', r)
+    assert (counts['sorties_vues_hors_graphe'], counts['sorties_candidates'], counts['sorties_rn5_seules'],
+            counts['vues_retirees_piste']) == (0, 0, 0, 0)
+
+
+def test_build_vues_json_logs_retired_views_with_the_base_name():
+    r = _piste_et_bretelle()
+    inv = FauxInventaire([], piste=_vise_la_piste)
+    log = []
+    sc.build_vues_json('Syria', 'Konya', 'Konya.rn5', r, inv, log.append)
+    assert log == ['Konya : vue 1 retiree (visee sur la piste)', 'Konya : vue 2 retiree (visee sur la piste)']
+
+
+# digest de vues.json de Mahlwinkel tel que le produit la base de cette branche (sans la cle `sortie`)
+MAHL_VUES_SHA256 = 'fd883a4a6f07f07d5d12f309181d90f1780e6ac194c72e954173e2bf32a88fe2'
+
+
+def test_visee_without_capture_is_the_same_vues_json_but_for_the_sortie_key(samples, tmp_path):
+    import hashlib
+    cfg = _cfg_for(samples / 'dcs_install', tmp_path)
+    log = []
+    sc.cmd_visee(cfg, 'GermanyColdWar', ['Mahlwinkel'], log=log.append)
+    assert 'Mahlwinkel : sans capture F10, visee du .rn5 seul' in log
+    raw = (tmp_path / 'work' / 'panneaux' / 'GermanyColdWar' / 'Mahlwinkel' / 'vues.json').read_bytes()
+    doc = json.loads(raw)
+    assert all(v['sortie'] is None for v in doc['vues'])
+    for v in doc['vues']:
+        del v['sortie']
+    assert hashlib.sha256(sc._dump(doc)).hexdigest() == MAHL_VUES_SHA256
+    assert sorted(p.name for p in (tmp_path / 'work' / 'panneaux' / 'GermanyColdWar' / 'Mahlwinkel').iterdir()) == ['vues.json']

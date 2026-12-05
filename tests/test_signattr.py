@@ -430,6 +430,28 @@ def test_command_writes_attribution_and_the_game_file_and_two_passes_are_identic
     assert (game.read_bytes(), (d / 'attribution.json').read_bytes()) == first
 
 
+def test_attribute_base_ignores_views_of_seen_exits_with_no_bretelle(synth):
+    cfg, d, write_lecture, tb = synth
+    vdoc = json.loads((d / 'vues.json').read_text(encoding='utf-8'))
+    pos = (60.0, 103.0, 40.0)
+    vue = {'numero': 2, 'genre': 'piste', 'sens': sc.SENS_EXIT_TO, 'bretelle': None, 'intersection': None, 'troncon': None,
+           'sortie': 'S1', 'cap': 0.0, 'tangage': -2.0, 'hauteur': 3.0, 'camera': {'x': pos[0], 'z': pos[2]}}
+    vdoc['vues'].append(vue)
+    (d / 'vues.json').write_text(json.dumps(vdoc), encoding='utf-8')
+    index = json.loads((d / 'index.json').read_text(encoding='utf-8'))
+    index['vues'].append({'numero': 2, 'statut': 'faite', 'img': None, 'position': list(pos)})
+    (d / 'index.json').write_text(json.dumps(index), encoding='utf-8')
+    tc = project(cam_of(vue, pos), spot(120.0, 40.0))
+    lecture = json.loads((d / 'lecture.json').read_text(encoding='utf-8'))
+    lecture['vues'].append({'vue': 2, 'image': 'lue', 'tuiles': [dict(tc, car='C', score=0.9, depart=0.9, ecart=1.0, attente=False,
+                                                                        coupee=False)]})
+    (d / 'lecture.json').write_text(json.dumps(lecture), encoding='utf-8')
+    lines = _run(cfg)                                          # ne leve rien
+    att = json.loads((d / 'attribution.json').read_text(encoding='utf-8'))
+    assert len(lines) == 1 and att['comptes']['lettres'] == 2
+    assert sorted(L['vue'] for L in att['lettres']) == [1, 2] and all('sortie' in L for L in att['lettres'])
+
+
 def test_command_writes_nothing_else(synth):
     cfg, d, _, _ = synth
     _run(cfg)

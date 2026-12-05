@@ -60,6 +60,11 @@ Each version is a GitHub release, tagged `AC-V<major>.<minor>.<patch>`. A new ve
 
 - `capture/signcapture.py capture` now asks the hook to switch DCS to the free camera (F11 view) before the first view it takes at each airfield. A capture started with the F10 map open used to photograph the map instead of the taxiways, and still marked every view as taken. The hook answers a new request for this, `view f10` or `view f11`: copy the new `ChartsCaptureHook.lua` before the next capture. With an older hook, the capture stops at once and says so.
 
+**Taxiway signs: the views now cover the runway exits seen on the F10 map.**
+
+- `capture/signcapture.py visee` now reads the airfield's F10 capture and lists its runway exits: those of the game's taxi graph, and those seen on the map's pavement. The taxi graph is what the AI uses and misses some exits; a wide exit (10 m or more) seen on the map now gets its two views, a narrow one seen only on the map is listed but not viewed. A view of the taxi graph that would look at the runway itself is replaced by the views of the exit it belongs to, or dropped.
+- The list goes to `sorties.json`, next to `vues.json`, with a control image, `sorties_controle.png`. Without an F10 capture, the views are those of the taxi graph alone, as before.
+
 ## AC-V1.12.0 — 26 November 2026
 
 **A website to find, view and download the charts.**

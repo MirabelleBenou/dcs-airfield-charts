@@ -1,7 +1,8 @@
 """Panneaux de taxiway : la visee (sans DCS) et la prise de vues (DCS, Windows).
 
 Usage (python -I capture/signcapture.py ...) :
-  visee   <Theatre> [<Base> ...]   -> <work_dir>/panneaux/<Theatre>/<Base>/vues.json et <work_dir>/panneaux/<Theatre>/visee.json
+  visee   <Theatre> [<Base> ...]   -> <work_dir>/panneaux/<Theatre>/<Base>/{vues.json, sorties.json, sorties_controle.png} et
+                                      <work_dir>/panneaux/<Theatre>/visee.json (sorties.* : seulement avec la capture F10)
   capture <Theatre> <Base> [...]   -> <work_dir>/panneaux/<Theatre>/<Base>/{img/,vignettes/,index.json}
   lire    <Theatre> <Base> [...]   -> <work_dir>/panneaux/<Theatre>/<Base>/{lecture.json,lecture.tsv} (capture/signread.py)
   attribuer <Theatre> <Base> [...] [--champ 90]  -> <work_dir>/panneaux/<Theatre>/<Base>/attribution.json et
@@ -9,7 +10,9 @@ Usage (python -I capture/signcapture.py ...) :
 Option : --config <chemin> (sinon variable DCS_CHARTS_CONFIG, sinon capture/config.json ; voir config.example.json)
 
 La visee lit le graphe des voies du .rn5 de chaque base (rn5.py) et planifie ou regarder pour voir les panneaux : sorties de
-piste (bretelles) et intersections de taxiways. La prise de vues les realise dans DCS, camera libre (vue F11), DCS au premier
+piste (bretelles) et intersections de taxiways. Quand la capture F10 de la base existe (<work_dir>/out/<theatre>/<Base>/), elle
+en tire aussi les sorties de piste vues sur le revetement (sorties.py : sorties.json et sorties_controle.png a cote de
+vues.json), que le graphe des IA ne porte pas toutes. La prise de vues les realise dans DCS, camera libre (vue F11), DCS au premier
 plan, avec le crochet de ce depot (commande `cam`). La lecture des panneaux est dans signread.py (commande `lire`) ; rien n'est ecrit hors de
 <work_dir>/panneaux/, sauf par `attribuer` (<work_dir>/taxiways_dcs/).
 L'attribution situe chaque lettre lue au sol, la rattache a une sortie de piste du graphe et ecrit pour le moteur des charts un
@@ -59,6 +62,8 @@ INTERSECTION_TYPES = ('taxiway_t', 'taxiway_cross', 'taxiway_x')
 SENS_ENTRY_TO = 'vers la piste (entrée non typée)'
 SENS_ENTRY_FROM = 'depuis la piste (entrée non typée)'
 SENS_INTERSECTION = 'vers l\'intersection (40 m)'
+SENS_EXIT_TO = 'vers la piste (sortie vue)'
+SENS_EXIT_FROM = 'depuis la piste (sortie vue)'
 
 # ---------- constantes de la prise de vues ----------
 WAIT_S = 3.0                  # attente apres la pose de la vue
@@ -280,7 +285,7 @@ def stand_branch(g, node_id, seg_id):
 
 
 # ---------- les vues ----------
-def make_view(c, a, genre, sens, bretelle, intersection, troncon):
+def make_view(c, a, genre, sens, bretelle, intersection, troncon, sortie=None):
     d = _dist(c, a)
     return {
         'genre': genre,
@@ -288,6 +293,7 @@ def make_view(c, a, genre, sens, bretelle, intersection, troncon):
         'bretelle': bretelle,
         'intersection': intersection,
         'troncon': troncon,
+        'sortie': sortie,
         'camera': {'x': c[0], 'z': c[1]},
         'hauteur': CAM_HEIGHT_M,
         'cap': _heading(c, a),
@@ -451,17 +457,54 @@ def dedupe(views):
     return kept
 
 
-def plan_base(r):
-    """La visee d'une base. Retourne (graphe, vues, bretelles, intersections, entrees non typees) ; vues numerotees a partir
-    de 1, sans arrondi. Ordre avant dedoublonnage : les bretelles, les entrees non typees, les intersections."""
+def views_exit(g, ex):
+    """Les vues d'une sortie vue (sortie de l'inventaire, sorties.py) : comme views_entry, sur une marche faite de son axe
+    (elle part du point de sortie) ; abscisse visee par aim_s_entry, vue vers la piste (camera_toward) et vue depuis la
+    piste (camera_from_runway). bretelle et troncon sont None, sortie est l'id de la sortie."""
+    w = Walk((ex['x'], ex['z']))
+    w.add([(p[0], p[1]) for p in ex['axe']])
+    s = aim_s_entry(g, w)
+    a = w.at(s)
+    out = []
+    c = camera_toward(w, s, a)
+    if c is not None:
+        out.append(make_view(c, a, 'piste', SENS_EXIT_TO, None, None, None, ex['id']))
+    c = camera_from_runway(g, a)
+    if c is not None:
+        out.append(make_view(c, a, 'piste', SENS_EXIT_FROM, None, None, None, ex['id']))
+    return out
+
+
+def _plan(r, inv=None, log=None):
+    """La visee d'une base : (graphe, vues, bretelles, intersections, entrees non typees, nombre de vues retirees). inv :
+    l'inventaire des sorties (sorties.Inventaire) ou None (le .rn5 seul, comme avant)."""
+    log = log or (lambda *a: None)
     g = Graph(r)
     brs = bretelles(g)
-    views = []
+    rn5_views = []
     for nodes in brs:
-        views += views_bretelle(g, nodes, nodes[0])
+        rn5_views += views_bretelle(g, nodes, nodes[0])
     entries = untyped_entries(g)
     for nid in entries:
-        views += views_entry(g, nid)
+        rn5_views += views_entry(g, nid)
+    views, retired, redo = [], 0, set()
+    for n, v in enumerate(rn5_views, 1):          # n : rang de la vue parmi celles du .rn5 (bretelles, puis entrees non typees)
+        if inv is not None:
+            if inv.dans_piste(v['vise']['x'], v['vise']['z']):
+                # la vue du .rn5 vise la piste elle-meme : retiree ; si sa sortie est vue sur le revetement, les vues de la
+                # sortie vue la remplacent (plus bas), sinon rien
+                retired += 1
+                sid = inv.liee(v['bretelle'], v['troncon'])
+                if sid is not None and inv.sortie(sid)['provenance'] == 'rn5+vue':
+                    redo.add(sid)
+                log(f'vue {n} retiree (visee sur la piste)')
+                continue
+            v['sortie'] = inv.liee(v['bretelle'], v['troncon'])
+        views.append(v)
+    if inv is not None:
+        for ex in inv.sorties:                    # dans l'ordre des id
+            if (ex['statut'] == 'certaine' and ex['provenance'] == 'vue') or ex['id'] in redo:
+                views += views_exit(g, ex)
     inter = []
     for n in r.nodes:
         if n.type in INTERSECTION_TYPES:
@@ -472,14 +515,21 @@ def plan_base(r):
     views = dedupe(views)
     for i, v in enumerate(views, 1):
         v['numero'] = i
-    return g, views, brs, inter, entries
+    return g, views, brs, inter, entries, retired
+
+
+def plan_base(r, inv=None, log=None):
+    """La visee d'une base. Retourne (graphe, vues, bretelles, intersections, entrees non typees) ; vues numerotees a partir
+    de 1, sans arrondi. Ordre avant dedoublonnage : les bretelles, les entrees non typees, les vues des sorties vues (si un
+    inventaire est donne), les intersections."""
+    return _plan(r, inv, log)[:5]
 
 
 # ---------- sortie de la visee ----------
 def _round_view(v):
     return {
         'numero': v['numero'], 'genre': v['genre'], 'sens': v['sens'],
-        'bretelle': v['bretelle'], 'intersection': v['intersection'], 'troncon': v['troncon'],
+        'bretelle': v['bretelle'], 'intersection': v['intersection'], 'troncon': v['troncon'], 'sortie': v.get('sortie'),
         'camera': {'x': round(v['camera']['x'], 2), 'z': round(v['camera']['z'], 2)},
         'hauteur': v['hauteur'], 'cap': round(v['cap'], 1), 'tangage': round(v['tangage'], 2),
         'vise': {'x': round(v['vise']['x'], 2), 'z': round(v['vise']['z'], 2)},
@@ -487,33 +537,44 @@ def _round_view(v):
     }
 
 
-def summarize(g, views, brs, inter, entries=()):
+def summarize(g, views, brs, inter, entries=(), inv=None, retired=0):
     """Les bretelles (id, noeuds, vues 'piste' dont le point vise est a moins de 130 m d'un noeud ; les vues des entrees non
-    typees ne comptent pas) et les comptes, dont les entrees non typees (ids) et celles sans aucune vue."""
+    typees et des sorties vues ne comptent pas, sauf celles d'une sortie vue qui porte la bretelle (rn5+vue) : elles comptent
+    pour elle) et les comptes, dont les entrees non typees (ids) et celles sans aucune vue, et ceux de l'inventaire des
+    sorties (inv : sorties.Inventaire ou None ; retired : vues du .rn5 retirees parce qu'elles visaient la piste)."""
+    not_near = (SENS_ENTRY_TO, SENS_ENTRY_FROM, SENS_EXIT_TO, SENS_EXIT_FROM)
     brets = []
     for nodes in brs:
-        n = sum(1 for v in views if v['genre'] == 'piste' and v['sens'] not in (SENS_ENTRY_TO, SENS_ENTRY_FROM)
+        n = sum(1 for v in views if v['genre'] == 'piste' and v['sens'] not in not_near
                 and any(_dist((v['vise']['x'], v['vise']['z']), g.pos[i]) < NEAR_NODE_M for i in nodes))
+        if inv is not None:
+            own = {ex['id'] for ex in inv.sorties if any(ln['bretelle'] == nodes[0] for ln in ex.get('rn5_liees', []))}
+            n += sum(1 for v in views if v['sens'] in (SENS_EXIT_TO, SENS_EXIT_FROM) and v['sortie'] in own)
         lateral = any(g.r.nodes[i].type.startswith('runway_taxiway') for i in nodes)
         brets.append({'id': nodes[0], 'noeuds': nodes, 'laterale': lateral, 'vues_piste': n})
     short = [b['id'] for b in brets if b['laterale'] and b['vues_piste'] < 2]
     nothing = [b['id'] for b in brets if not b['laterale'] and b['vues_piste'] == 0]
     seen = {v['bretelle'] for v in views if v['sens'] in (SENS_ENTRY_TO, SENS_ENTRY_FROM)}
     no_view = [i for i in entries if i not in seen]
+    sorties = inv.sorties if inv is not None else []
     counts = {
         'bretelles': len(brets), 'bretelles_laterales_sous_deux_vues': len(short),
         'entrees_de_seuil_sans_vue': len(nothing), 'intersections': len(inter), 'vues': len(views),
         'duree_estimee_s': round(len(views) * SECONDS_PER_VIEW, 1),
         'bretelles_laterales_sous_deux_vues_ids': short, 'entrees_de_seuil_sans_vue_ids': nothing,
         'entrees_non_typees': list(entries), 'entrees_non_typees_sans_vue_ids': no_view,
+        'sorties_vues_hors_graphe': sum(1 for ex in sorties if ex['provenance'] == 'vue'),
+        'sorties_candidates': sum(1 for ex in sorties if ex['statut'] == 'candidate'),
+        'sorties_rn5_seules': sum(1 for ex in sorties if ex['statut'] == 'rn5_seule'),
+        'vues_retirees_piste': retired,
     }
     return brets, counts
 
 
-def build_vues_json(theatre, base, source, r):
-    """(contenu de vues.json, comptes) d'une base lue."""
-    g, views, brs, inter, entries = plan_base(r)
-    brets, counts = summarize(g, views, brs, inter, entries)
+def build_vues_json(theatre, base, source, r, inv=None, log=None):
+    """(contenu de vues.json, comptes) d'une base lue. inv : l'inventaire des sorties (sorties.Inventaire) ou None."""
+    g, views, brs, inter, entries, retired = _plan(r, inv, None if log is None else (lambda m: log(f'{base} : {m}')))
+    brets, counts = summarize(g, views, brs, inter, entries, inv, retired)
     doc = {'base': base, 'theatre': theatre, 'source': source, 'bretelles': brets,
            'entrees_non_typees': list(entries), 'intersections': inter, 'vues': [_round_view(v) for v in views]}
     return doc, counts
@@ -558,8 +619,39 @@ def find_base(cfg, theatre, base):
     raise Stop(f'ARRET : {base}.rn5 introuvable dans {d}')
 
 
+def capture_dir(cfg, theatre, base):
+    """Le dossier de la capture F10 de la base (<work_dir>/out/<theatre en minuscules>/<base>/, ecrit par f10capture.py ; le
+    nom de la base est compare sans casse s'il le faut), ou None : dossier, base.json ou mosaic.png absent."""
+    d = cfg.work_dir / 'out' / theatre.lower()
+    if not d.is_dir():
+        return None
+    p = d / base
+    if not p.is_dir():
+        p = next((q for q in sorted(d.iterdir()) if q.is_dir() and q.name.lower() == base.lower()), None)
+        if p is None:
+            return None
+    if not (p / 'base.json').is_file() or not (p / 'mosaic.png').is_file():
+        return None
+    return p
+
+
+def _inventaire(cfg, theatre, name, r, log):
+    """L'inventaire des sorties de la base d'apres sa capture F10, ou None sans capture. Une capture illisible ou une erreur
+    de l'inventaire est un arret : on ne vise pas a moitie."""
+    folder = capture_dir(cfg, theatre, name)
+    if folder is None:
+        log(f'{name} : sans capture F10, visee du .rn5 seul')
+        return None
+    try:
+        import sorties
+        return sorties.inventaire_base(theatre, name, folder, r)
+    except Exception as e:      # capture illisible, donnees du jeu absentes...
+        raise Stop(f'ARRET : {name} : inventaire des sorties impossible ({type(e).__name__}: {e})')
+
+
 def cmd_visee(cfg, theatre, bases, log=print):
-    """Visee des bases nommees (ou de toutes). Ecrit vues.json par base et visee.json du theatre."""
+    """Visee des bases nommees (ou de toutes). Ecrit vues.json par base et visee.json du theatre ; avec la capture F10 de la
+    base, aussi sorties.json et sorties_controle.png (sorties.py)."""
     todo = [find_base(cfg, theatre, b) for b in bases] if bases else list_bases(cfg, theatre)
     out = panneaux_dir(cfg, theatre)
     vpath = out / 'visee.json'
@@ -572,11 +664,19 @@ def cmd_visee(cfg, theatre, bases, log=print):
     t0 = time.perf_counter()
     for name, path in todo:
         r = rn5mod.read(path)
-        doc, counts = build_vues_json(theatre, name, path.name, r)
+        inv = _inventaire(cfg, theatre, name, r, log)
+        doc, counts = build_vues_json(theatre, name, path.name, r, inv, log)
+        if inv is not None:
+            import sorties
+            sorties.ecrire(inv, out / name)
         _write(out / name / 'vues.json', _dump(doc))
         summary[name] = counts
-        log(f'{name} : {counts["bretelles"]} bretelles, {len(counts["entrees_non_typees"])} entrees non typees, '
-            f'{counts["intersections"]} intersections, {counts["vues"]} vues (~{counts["duree_estimee_s"] / 60:.1f} min)')
+        line = (f'{name} : {counts["bretelles"]} bretelles, {len(counts["entrees_non_typees"])} entrees non typees, '
+                f'{counts["intersections"]} intersections, {counts["vues"]} vues (~{counts["duree_estimee_s"] / 60:.1f} min)')
+        if inv is not None:
+            line += (f' ; sorties : {counts["sorties_vues_hors_graphe"]} vues hors graphe, {counts["sorties_candidates"]} candidates, '
+                     f'{counts["sorties_rn5_seules"]} .rn5 seules, {counts["vues_retirees_piste"]} vues retirees (visee sur la piste)')
+        log(line)
     _write(vpath, _dump({'theatre': theatre, 'bases': {k: summary[k] for k in sorted(summary, key=str.lower)}}))
     log(f'visee {theatre} : {len(todo)} base(s) en {time.perf_counter() - t0:.1f} s')
     return summary
