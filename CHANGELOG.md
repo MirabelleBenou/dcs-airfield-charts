@@ -76,6 +76,10 @@ Each version is a GitHub release, tagged `AC-V<major>.<minor>.<patch>`. A new ve
 
 - The airfield diagram (10-9) and the vicinity chart (10-8) now label only the taxiways that join a runway near its ends (within 400 m of a threshold) and the rapid exits (taxiways that leave the runway at 50° or less), each name once per runway, next to the runway edge. Other taxiway names are no longer shown, which keeps large airports readable.
 
+**Taxiway names: from the game only.**
+
+- Taxiway names now come only from the taxiway signs read in DCS. OpenStreetMap names are no longer used: an airfield whose signs have not been read yet has no taxiway labels. OpenStreetMap still gives the ICAO code, credited in the footer.
+
 ## AC-V1.12.0 — 26 November 2026
 
 **A website to find, view and download the charts.**

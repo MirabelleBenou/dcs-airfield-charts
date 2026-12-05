@@ -364,7 +364,7 @@ def build_vicinity_page(data, frame, folder, log=print, towns=None):
     tick_geoms = [elem_geom(ln) for ln, _ in grad_specs]
     nav_geoms, nav_info = compose.navaids(doc, view, frame, data, runway_geoms, cap_polys, halo=True, ticks=tick_geoms)
 
-    # ---- noms de taxiways (jeu ou OSM, comme la 10-9)
+    # ---- noms de taxiways (du jeu, comme la 10-9)
     placed, taxi_rects = compose.taxiway_labels(doc, data, view, frame, (rn, rs), cap_polys + list(nav_geoms), [], logp)
     taxi_geoms = [elem_geom(r) for r in taxi_rects]
 
@@ -405,7 +405,7 @@ def build_vicinity_page(data, frame, folder, log=print, towns=None):
     rows_y = [first_row + i * ROW_PITCH for i in range(n_rows)]
     runway_table(doc, data, fy + fh, head_y, rows_y, parking_count=False)
     legend(doc, LEGEND_Y)
-    footer(doc, data, bool(data.osm_ways))
+    footer(doc, data, True)
     info = {'scale': s, 'frame': frame, 'corners': (cn, cs), 'labels': placed, 'towns': town_info, 'positions': positions,
             'caps': [(ce.label, c[0], c[1], c[2]) for ce, c in zip(cap_ends, caps)], 'white': white,
             'navaid_positions': [(gp['lines'][0], p, free) for gp, p, free in nav_info]}

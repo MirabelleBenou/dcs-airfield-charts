@@ -430,23 +430,20 @@ FOOTER_RIGHT = 'NOT FOR REAL-WORLD NAVIGATION'
 FOOTER_MARGIN_MM = 3.0   # espace minimal entre le texte de gauche et la mention de droite
 
 
-def footer_text(data, osm):
-    """Texte de gauche du pied de page : OpenStreetMap n'est credite que pour ce qui vient d'OSM. Noms d'OSM (`osm` : des
-    taxiways gardes) : « taxiways © OpenStreetMap contributors » ; noms du jeu (data.taxiway_source == 'jeu', fichier taxiways_dcs,
-    couverts par « fichiers de DCS World ») : « OACI © OpenStreetMap contributors » si l'OACI vient du fichier OSM, sinon rien."""
+def footer_text(data, credit):
+    """Texte de gauche du pied de page. Les noms de taxiways viennent du jeu (couverts par « fichiers de DCS World ») : jamais de credit
+    pour eux. `credit` : la page porte le credit OpenStreetMap ; s'il est vrai et que l'ICAO vient du fichier OSM (data.osm_icao),
+    « ICAO © OpenStreetMap contributors » s'ajoute, quelle que soit la source des noms ; sinon rien apres « (Eagle Dynamics) »."""
     s = 'DCS AIRFIELD CHARTS · data: F10 map and DCS World files (Eagle Dynamics)'
-    if getattr(data, 'taxiway_source', 'osm') == 'jeu':
-        if data.osm_icao:
-            s += ' · ICAO © OpenStreetMap contributors'
-    elif osm:
-        s += ' · taxiways © OpenStreetMap contributors'
+    if credit and data.osm_icao:
+        s += ' · ICAO © OpenStreetMap contributors'
     return s
 
 
-def footer(doc, data, osm):
+def footer(doc, data, credit):
     L = 'Footer'
     doc.add(L, line(X0, FOOTER_RULE_Y, X1, FOOTER_RULE_Y, INK, 0.5))
-    doc.add(L, text(X0 + marque.TEXT_SHIFT_MM, FOOTER_Y, footer_text(data, osm), pt(6.1), 'regular', INK2))
+    doc.add(L, text(X0 + marque.TEXT_SHIFT_MM, FOOTER_Y, footer_text(data, credit), pt(6.1), 'regular', INK2))
     doc.add(L, text(X1, FOOTER_Y, FOOTER_RIGHT, pt(6.1), 'bold', INK, 'end'))
     doc.add(L, marque.block())
 

@@ -1,6 +1,6 @@
-"""Moteur : les noms de taxiways tires du jeu (<work_dir>/taxiways_dcs/<theatre>/<Base>.json, ecrit par `attribuer`) remplacent
-ceux du fichier OSM de la base, base par base. Les tests de read_osm travaillent sur un revetement factice ; ceux d'`analyze`
-demandent les echantillons (DCS_CHARTS_SAMPLES)."""
+"""Moteur : les noms de taxiways viennent seulement du releve du jeu (<work_dir>/taxiways_dcs/<theatre>/<Base>.json, ecrit par
+`attribuer`) ; sans releve, la base n'a aucune etiquette ; le fichier OSM ne donne que l'ICAO. Les tests de read_osm travaillent sur un
+revetement factice ; ceux d'`analyze` demandent les echantillons (DCS_CHARTS_SAMPLES)."""
 import json
 import re
 from types import SimpleNamespace
@@ -35,16 +35,16 @@ def write(path, doc):
     return path
 
 
-def test_read_osm_without_a_game_file_is_unchanged(tmp_path, pavement):
+def test_read_osm_without_a_game_file_gives_the_icao_and_no_ways(tmp_path, pavement):
     pav, g = pavement
     osm = write(tmp_path / 'osm.json', {'icao': 'EDXX', 'ways': [
         way('A', 100.0), way('B2', 101.0), way('C', 20.0),              # C : hors du revetement
         way('lower', 100.0), way('Z', 100.0, 'runway')]})               # ref invalide ; pas un taxiway
     icao, ways = analysis.read_osm(osm, IdentityProj(), pav, g, g.mpp)
-    assert icao == 'EDXX' and [w['ref'] for w in ways] == ['A', 'B2']
+    assert icao == 'EDXX' and ways == []                            # les ways du fichier OSM ne sont plus lues
 
 
-def test_the_game_file_ways_replace_the_osm_ways_and_the_icao_stays_the_osm_one(tmp_path, pavement):
+def test_the_game_file_ways_are_the_only_ways_and_the_icao_stays_the_osm_one(tmp_path, pavement):
     pav, g = pavement
     osm = write(tmp_path / 'osm.json', {'icao': 'EDXX', 'ways': [way('M', 100.0), way('N', 101.0)]})
     game = write(tmp_path / 'game.json', {'source': 'DCS', 'theatre': 'T', 'base': 'B', 'ways': [way('B', 100.0), way('F', 102.0)]})
@@ -113,14 +113,27 @@ def _write_game(cfg, doc):
     return p
 
 
-def test_without_a_game_file_nothing_changes_and_the_log_says_osm(fresh_work, konya_reference):
+def test_without_a_game_file_there_are_no_names_and_the_log_says_so(fresh_work, konya_reference):
+    from render import compose
     ref, _ = konya_reference
+    assert ref.osm_kept                                                # avec le releve de test, les echantillons gardent leurs noms
     lines = []
     data = analysis.analyze(fresh_work, 'Syria', 'Konya', 1985, log=lines.append)
-    assert data.osm_kept == ref.osm_kept and data.osm_icao == ref.osm_icao == 'LTAN' and data.taxiway_source == 'osm'
-    assert [w['ref'] for w in data.osm_ways] == [w['ref'] for w in ref.osm_ways]
-    src = [ln for ln in lines if ln.startswith('taxiways :')]
-    assert src == [f'taxiways : OSM ({fresh_work.work_dir / "osm" / "syria" / "Konya.json"})']
+    assert data.osm_ways == [] and data.osm_kept == [] and data.osm_icao == 'LTAN' and data.taxiway_source == 'aucun'
+    game = analysis.game_taxiways_path(fresh_work, 'Syria', 'Konya')
+    assert [ln for ln in lines if ln.startswith('taxiways :')] == [f'taxiways : aucun releve du jeu ({game}), aucune etiquette']
+    pages = compose.build_pages(data, log=lambda *a: None)
+    assert pages[0].id == '10-9' and pages[0].info['labels'] == {}
+
+
+def test_build_chart_without_a_game_file_exits_0(fresh_work, tmp_path, capsys):
+    from render import build_chart
+    assert build_chart.main(['build_chart.py', 'Syria', 'Adana', '--config', str(fresh_work.source), '--out', str(tmp_path / 'a')]) == 0
+    assert 'taxiways : aucun releve du jeu' in capsys.readouterr().out
+
+
+def test_the_data_default_source_is_none():
+    assert analysis.ChartData.__dataclass_fields__['taxiway_source'].default == 'aucun'
 
 
 def test_with_a_game_file_the_names_come_from_it_and_the_icao_from_the_osm_file(fresh_work, konya_reference):
@@ -134,23 +147,25 @@ def test_with_a_game_file_the_names_come_from_it_and_the_icao_from_the_osm_file(
     assert not any('OSM (' in ln for ln in lines)
 
 
-def test_with_an_explicit_osm_file_the_game_file_is_ignored_and_nothing_is_logged(fresh_work, konya_reference):
+def test_with_an_explicit_osm_file_the_names_come_from_the_game_file_and_the_icao_from_the_osm_file(fresh_work, konya_reference, tmp_path):
     ref, _ = konya_reference
-    _write_game(fresh_work, _game_doc(fresh_work, ref))
+    game = _write_game(fresh_work, _game_doc(fresh_work, ref))
     lines = []
-    osm = fresh_work.work_dir / 'osm' / 'syria' / 'Konya.json'
-    data = analysis.analyze(fresh_work, 'Syria', 'Konya', 1985, osm_path=str(osm), log=lines.append)
-    assert data.osm_kept == ref.osm_kept and data.osm_icao == 'LTAN' and data.taxiway_source == 'osm'
-    assert not any(ln.startswith('taxiways :') for ln in lines)
+    src = fresh_work.work_dir / 'osm' / 'syria' / 'Konya.json'
+    other = tmp_path / 'autre.json'
+    other.write_text(json.dumps({**json.loads(src.read_text(encoding='utf-8')), 'icao': 'LTXX'}), encoding='utf-8')
+    data = analysis.analyze(fresh_work, 'Syria', 'Konya', 1985, osm_path=str(other), log=lines.append)
+    assert data.osm_kept == ['Y', 'Z'] and data.osm_icao == 'LTXX' and data.taxiway_source == 'jeu'
+    assert [ln for ln in lines if ln.startswith('taxiways :')] == [f'taxiways : jeu ({game})']
 
 
-def test_another_airfield_without_a_game_file_keeps_its_osm_names(fresh_work, konya_reference):
+def test_another_airfield_without_a_game_file_has_no_names(fresh_work, konya_reference):
     ref, _ = konya_reference
     _write_game(fresh_work, _game_doc(fresh_work, ref))               # un fichier pour Konya seulement
     lines = []
     data = analysis.analyze(fresh_work, 'Syria', 'Adana', 1985, log=lines.append)
-    assert data.osm_kept == ['A', 'A1', 'B', 'B1', 'C', 'D', 'D1', 'D2', 'E']
-    assert [ln for ln in lines if ln.startswith('taxiways :')][0].startswith('taxiways : OSM (')
+    assert data.osm_kept == [] and data.osm_ways == [] and data.taxiway_source == 'aucun' and data.osm_icao
+    assert [ln for ln in lines if ln.startswith('taxiways :')][0].startswith('taxiways : aucun releve du jeu (')
 
 
 def test_a_game_file_without_an_osm_file_gives_the_names_and_no_icao(fresh_work, konya_reference):
@@ -189,35 +204,34 @@ def _data(source, icao):
 
 
 FOOTERS = [
-    ('osm', 'LTAN', True, BASE_FOOTER + ' · taxiways © OpenStreetMap contributors'),          # noms d'OSM : inchange
     ('jeu', 'LTAN', True, BASE_FOOTER + ' · ICAO © OpenStreetMap contributors'),               # noms du jeu, OACI d'OSM
-    ('jeu', 'LTAN', False, BASE_FOOTER + ' · ICAO © OpenStreetMap contributors'),              # idem, tous les ways du jeu ecartes
+    ('aucun', 'LTAN', True, BASE_FOOTER + ' · ICAO © OpenStreetMap contributors'),             # sans releve : l'OACI reste credite
+    ('jeu', 'LTAN', False, BASE_FOOTER),                                                       # page sans credit OSM (approches, insets)
     ('jeu', None, True, BASE_FOOTER),                                                          # noms du jeu, sans OACI d'OSM
-    ('osm', None, False, BASE_FOOTER),                                                         # ni noms d'OSM, ni jeu : inchange
+    ('aucun', None, False, BASE_FOOTER),
 ]
 
 
-@pytest.mark.parametrize('source, icao, osm, expected', FOOTERS)
-def test_footer_text_credits_osm_only_for_what_comes_from_osm(source, icao, osm, expected):
+@pytest.mark.parametrize('source, icao, credit, expected', FOOTERS)
+def test_footer_text_credits_osm_only_for_the_icao_and_never_for_taxiways(source, icao, credit, expected):
     from render import page
-    assert page.footer_text(_data(source, icao), osm) == expected
+    got = page.footer_text(_data(source, icao), credit)
+    assert got == expected and 'taxiways ©' not in got
 
 
-@pytest.mark.parametrize('source, icao, osm, expected', FOOTERS)
-def test_footer_never_touches_the_right_hand_notice_and_keeps_3_mm(source, icao, osm, expected):
+@pytest.mark.parametrize('source, icao, credit, expected', FOOTERS)
+def test_footer_never_touches_the_right_hand_notice_and_keeps_3_mm(source, icao, credit, expected):
     from render import page
     from render.fonts import pt, text_width
     from render import marque
-    left = text_width(page.footer_text(_data(source, icao), osm), 'regular', pt(6.1))
+    left = text_width(page.footer_text(_data(source, icao), credit), 'regular', pt(6.1))
     right = text_width(page.FOOTER_RIGHT, 'bold', pt(6.1))
     margin = (page.X1 - right) - (page.X0 + marque.TEXT_SHIFT_MM + left)          # le texte de gauche part 4,2 mm apres le pictogramme
     assert marque.TEXT_SHIFT_MM == 4.2
     assert margin >= page.FOOTER_MARGIN_MM == 3.0
-    if expected.endswith('taxiways © OpenStreetMap contributors'):
-        assert margin == pytest.approx(21.65 - 4.2, abs=0.01)        # sans « , via pydcs » : 13.73 - 4.2 avant
-    elif expected.endswith('ICAO © OpenStreetMap contributors'):
+    if expected.endswith('ICAO © OpenStreetMap contributors'):
         assert margin == pytest.approx(24.91 - 4.2, abs=0.01)        # 16.99 - 4.2 avant
-    print(f'marge {source}/{icao}/{osm} : {margin:.2f} mm')
+    print(f'marge {source}/{icao}/{credit} : {margin:.2f} mm')
 
 
 def test_footer_draws_the_text_in_the_svg():

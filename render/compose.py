@@ -282,7 +282,7 @@ def draw_inset(doc, box, data, parkings_all, clip_prefix='clip-inset'):
 
 
 def runway_entries(osm_ways, runways, stats=None):
-    """Entrees de piste des taxiways nommes (jeu ou OSM). Une entree : un nom dont la ligne touche le rectangle d'une piste (axe, largeur,
+    """Entrees de piste des taxiways nommes (du jeu). Une entree : un nom dont la ligne touche le rectangle d'une piste (axe, largeur,
     elargi de JONCTION_M de chaque cote et au dela de chaque bout). Jonction : chaque point ou la ligne entre dans ce rectangle ou en
     sort ; les jonctions d'un meme nom sur une meme piste a moins de ENTREE_FUSION_M m l'une de l'autre n'en font qu'une (celle dont la
     ligne dehors est la plus longue, a egalite la premiere dans l'ordre de `osm_ways`). La ligne d'une entree : la partie de la ligne hors du
@@ -361,7 +361,7 @@ def runway_entries(osm_ways, runways, stats=None):
 
 
 def taxiway_labels(doc, data, view, frame, corners, extra_forbidden, park_xy, log):
-    """Etiquettes de taxiways (jeu ou OSM) du plan : une etiquette jaune par entree de piste (`runway_entries` : les taxiways nommes qui
+    """Etiquettes de taxiways (du jeu) du plan : une etiquette jaune par entree de piste (`runway_entries` : les taxiways nommes qui
     touchent une piste, une etiquette a la jonction ; aucune autre), hors des coins (`corners` : les rectangles du nord
     et de l'echelle, agrandis de 1,5 mm), des geometries `extra_forbidden` (encarts, caps) et des pistes prolongees. Quatre passes
     (`layout.place_labels_passes`) : la plus longue ligne ; toutes les lignes, positions plus fines ; 5 pt ; etiquette deportee
@@ -409,7 +409,7 @@ def taxiway_labels(doc, data, view, frame, corners, extra_forbidden, park_xy, lo
             taxi_rects.append(rect(cx - w / 2, cy - h / 2, w, h, TAXI, INK, 0.2))
             doc.add('Taxiway labels', taxi_rects[-1])
             doc.add('Taxiway labels', text(cx, cy + size * k * CAP_HEIGHT / 2, nm, size * k, 'bold', INK, 'middle'))
-        log(f'taxiways OSM gardes : {data.osm_kept}')
+        log(f'noms de taxiways gardes : {data.osm_kept}')
         log(f'etiquettes sans entree de piste : {n_no_entry}')
         log(f"entrees ecartees (ni bout de piste ni sortie rapide) : {stats['autre']}")
         log(f"entrees ecartees (nom deja pose sur la piste) : {stats['deja_pose']}")
@@ -422,7 +422,7 @@ def taxiway_labels(doc, data, view, frame, corners, extra_forbidden, park_xy, lo
         for key in sorted(names_ok - set(placed), key=dcsdata.natural_key):
             log(f'{LOG_ERROR_LABEL} : {shown[key]}')
     else:
-        log('taxiways OSM gardes : []')
+        log('noms de taxiways gardes : []')
     return placed, taxi_rects
 
 
@@ -430,7 +430,6 @@ def build_pages(data, log=print):
     g = data.georef
     parkings = data.parkings
     zones = layout.make_zones(parkings)
-    osm = bool(data.osm_ways)
 
     # ---- page 10-9 : cadre
     doc = Doc()
@@ -577,7 +576,7 @@ def build_pages(data, log=print):
     rows_y = [first_row + i * ROW_PITCH for i in range(n_rows)]
     runway_table(doc, data, frame_bottom, head_y, rows_y)
     legend(doc, LEGEND_Y, x_right=X1, heli=data.heli_mode, fond=data.on_f10)
-    footer(doc, data, osm)
+    footer(doc, data, True)
 
     pages = [PageOut('10-9', doc.render(), {'mode': mode, 'zones': len(zones), 'labels': placed, 'n_numbers': n_numbers,
                                           'scale': s, 'frame': frame, 'f': decision.get('f'),

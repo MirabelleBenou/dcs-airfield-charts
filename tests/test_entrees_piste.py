@@ -163,7 +163,7 @@ def test_no_runway_no_label_and_no_error():
     doc, lines, placed = run([('A', bretelle()), ('B', u_shape(300.0, 600.0))], [])
     assert placed == {} and texts(doc) == [] and not any('ERREUR' in m for m in lines)
     assert 'etiquettes sans entree de piste : 2' in lines and 'etiquettes placees : 0/0' in lines
-    assert any(m.startswith('taxiways OSM gardes') for m in lines)
+    assert any(m.startswith('noms de taxiways gardes') for m in lines)
 
 
 def test_the_log_counts_the_names_without_entry_and_the_entries_placed():
