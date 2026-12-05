@@ -343,8 +343,16 @@ def analyze(cfg, theatre, base, year=1985.0, icao=None, osm_path=None, osm_dir=N
     if refs:
         rws = runways.detect_runways(img, pav, g, clear, refs=refs, heading_fn=mag_heading, log=log,
                                      second_pass_min=runways.HELI_SPARE_SEGMENT_MIN_M if heli_mode else None)
+        entry = []
+        if not rws:                                       # lot germany-2932 : le numero ne suit pas la piste vue -> le cap du jeu
+            entry = dcsdata.declared_runways(theatre, base, facts.name)     # les pistes que declare le jeu (runway_geometry)
+            if entry:
+                refs_game = runways.game_heading_refs(refs, [(m.name, o.name) for m, o in facts.rw_refs], entry, proj.convergence, decl)
+                rws = runways.detect_runways(img, pav, g, clear, refs=refs_game, heading_fn=mag_heading, log=log,
+                                             second_pass_min=runways.HELI_SPARE_SEGMENT_MIN_M if heli_mode else None)
+                if rws:
+                    log('pistes appariees au cap du jeu (runway_geometry) : ' + ', '.join(refs_game[r.ref][0] for r in rws))
         if not rws:                                       # lot terrains-herbe : la piste en herbe que declare le jeu
-            entry = dcsdata.declared_runways(theatre, base, facts.name)    # sans entree (Syria ...) : l'erreur d'origine
             dropped = []
             rws = runways.runways_from_declared(entry, [(m.name, o.name) for m, o in facts.rw_refs], dropped)
             for r in rws:

@@ -10,7 +10,8 @@ import pytest
 
 from render import analysis, dcsdata, naming, page, runways
 
-DATA = Path(__file__).resolve().parent.parent / 'render' / 'data' / 'runways_declared' / 'GermanyColdWar.json'
+RENDER_DATA = Path(__file__).resolve().parent.parent / 'render' / 'data'
+DATA = RENDER_DATA / 'game' / 'GermanyColdWar.json'
 THEATRE = 'GermanyColdWar'
 HERBE = ['Airracing Frankfurt', 'Airracing Koblenz', 'Airracing Lubeck', 'Bienenfarm', 'Dedelow', 'Gardelegen', 'Gelnhausen',
          'Glindbruchkippe', 'Grosse Wiese', 'Hasselfelde', 'Herrenteich', 'Hockenheim', 'Kammermark', 'Langenselbold',
@@ -25,32 +26,34 @@ def decl_rw(course, length, width=20.0, x=1000.0, z=2000.0, name=None):
     return {'Name': name, 'course': course, 'length': length, 'width': width, 'x': x, 'z': z}
 
 
-# ---------- 2.1 la donnee ----------
-def test_file_header_and_layout():
+# ---------- 2.1 la donnee : les faits du jeu (`runway_geometry`) ----------
+def test_game_facts_carry_the_runway_geometry():
     doc = json.loads(DATA.read_text(encoding='utf-8'))
-    assert list(doc)[:2] == ['theatre', 'source']
     assert doc['theatre'] == THEATRE
-    assert len(doc['airbases']) == 119
-    ids = [b['id'] for b in doc['airbases']]
+    assert len(doc['airdromes']) == 247
+    ids = [a['id'] for a in doc['airdromes']]
     assert ids == sorted(ids)
-    assert all(b['runways'] for b in doc['airbases'])
-    assert set(doc['airbases'][0]['runways'][0]) == {'Name', 'course', 'length', 'width', 'x', 'z'}
-    assert DATA.read_text(encoding='utf-8').endswith('}\n')
+    assert all('runway_geometry' in a for a in doc['airdromes'])
+    assert sum(1 for a in doc['airdromes'] if a['runway_geometry']) == 139            # les 108 heliports n'en ont pas
+    assert set(next(a for a in doc['airdromes'] if a['runway_geometry'])['runway_geometry'][0]) == {'name', 'course', 'length', 'width', 'x', 'z'}
+    assert not (RENDER_DATA / 'runways_declared').exists()                 # l'ancien fichier releve en 2.9.31 n'existe plus
 
 
 # ---------- 2.2 la lecture ----------
 def test_declared_runways_by_folder_then_pydcs_name_ignoring_case():
     r = dcsdata.declared_runways(THEATRE, 'bienenfarm')
     assert len(r) == 1 and r[0]['length'] == pytest.approx(898, abs=1)
-    assert dcsdata.declared_runways(THEATRE, 'Dossier inconnu', 'PINNOW')[0]['Name'] == 20
-    assert dcsdata.declared_runways(THEATRE, 'Pinnow', 'Bienenfarm')[0]['Name'] == 20      # le dossier prime
+    assert dcsdata.declared_runways(THEATRE, 'Dossier inconnu', 'PINNOW')[0]['Name'] == '20'
+    assert dcsdata.declared_runways(THEATRE, 'Pinnow', 'Bienenfarm')[0]['Name'] == '20'      # le dossier prime
     assert dcsdata.declared_runways(THEATRE, 'Dossier inconnu', 'Autre inconnue') == []
     assert dcsdata.declared_runways(THEATRE, 'Dossier inconnu') == []
 
 
-def test_declared_runways_other_theatre_has_no_file():
-    assert dcsdata.declared_runways('Syria', 'Konya', 'Konya') == []
-    assert dcsdata.declared_runways('Syria', 'Paphos') == []
+def test_declared_runways_other_theatres_read_the_game_facts():
+    assert [r['Name'] for r in dcsdata.declared_runways('Syria', 'Konya', 'Konya')] == ['1', '19']
+    assert dcsdata.declared_runways('Syria', 'Paphos')[0]['Name'] == '11'
+    assert dcsdata.declared_runways('Caucasus', 'Anapa-Vityazevo')[0]['Name'] == '22'
+    assert dcsdata.declared_runways('Nevada', 'Nellis') == []                      # theatre sans faits du jeu
 
 
 def test_declared_runways_returns_copies():
@@ -124,19 +127,11 @@ def _facts(name):
     return dcsdata.airport_facts(ap)
 
 
-# DCS 2.9.32 nomme la piste de Worms 06-24 (pydcs 84f6335, DCS 2.9.31 : 25-7) ; les pistes declarees (releve en mission
-# de 2.9.31) disent encore 25 : aucune piste du jeu ne leur correspond plus (avant : une).
-GAME_2932_RENAMED = {'Worms': [('06', '24')]}
-
-
 @pytest.mark.parametrize('name', HERBE)
 def test_all_grass_strips_have_one_runway_matched_by_name(name):
     facts = _facts(name)
     declared = dcsdata.declared_runways(THEATRE, name, facts.name)
     refs = [(m.name, o.name) for m, o in facts.rw_refs]
-    if name in GAME_2932_RENAMED:
-        assert refs == GAME_2932_RENAMED[name] and runways.matching_refs(declared[0]['Name'], refs) == []
-        return
     assert len(runways.matching_refs(declared[0]['Name'], refs)) == 1
     rws = runways.runways_from_declared(declared, refs)
     assert len(rws) == 1
@@ -157,8 +152,8 @@ def test_landstuhl_has_no_runway():
 
 def test_every_declared_base_is_handled_without_error():
     doc = json.loads(DATA.read_text(encoding='utf-8'))
-    for b in doc['airbases']:
-        for rw in runways.runways_from_declared(b['runways']):
+    for a in doc['airdromes']:
+        for rw in runways.runways_from_declared(dcsdata.declared_runways(THEATRE, a['name'])):
             assert rw.length >= 100.0 and rw.surface == 'herbe'
 
 
@@ -199,8 +194,9 @@ def test_table_hard_runway_has_no_grass_text():
 
 # ---------- 2.4 le repli : seulement pour une base qui a une entree declaree ----------
 def test_helicopter_base_without_declared_entry_keeps_the_error(work, monkeypatch):
-    """Der_Salman (Syria, aucun fichier de pistes declarees) : la detection sans seconde passe ne trouve rien -> l'erreur d'origine."""
+    """Der_Salman sans entree declaree : la detection sans seconde passe ne trouve rien -> l'erreur d'origine."""
     monkeypatch.setattr(runways, 'HELI_SPARE_SEGMENT_MIN_M', None)
+    monkeypatch.setattr(dcsdata, 'declared_runways', lambda theatre, base, name=None: [])
     with pytest.raises(analysis.ChartError, match='aucune piste detectee'):
         analysis.analyze(work, 'Syria', 'Der_Salman', 1985, log=lambda *a: None)
 
@@ -216,10 +212,10 @@ def test_helicopter_base_with_declared_entry_but_no_runway_is_a_helicopter_base(
 
 def test_declared_runways_folder_with_underscore_and_theatre_in_lowercase():
     assert dcsdata.declared_runways(THEATRE, 'Grosse_Wiese') == dcsdata.declared_runways(THEATRE, 'Grosse Wiese') != []
-    assert dcsdata.declared_runways(THEATRE, 'Airracing_Frankfurt')[0]['Name'] == 7
+    assert dcsdata.declared_runways(THEATRE, 'Airracing_Frankfurt')[0]['Name'] == '7'
     assert dcsdata.declared_runways('germanycoldwar', 'Bienenfarm') == dcsdata.declared_runways(THEATRE, 'Bienenfarm') != []
-    assert dcsdata.declared_runways('GERMANYCOLDWAR', 'Pinnow', None)[0]['Name'] == 20
-    assert dcsdata.declared_runways('syria', 'Konya') == []
+    assert dcsdata.declared_runways('GERMANYCOLDWAR', 'Pinnow', None)[0]['Name'] == '20'
+    assert dcsdata.declared_runways('syria', 'Konya') == dcsdata.declared_runways('Syria', 'Konya') != []
 
 
 # ---------- 3.2 le filtre : 100 m et numero qui suit le cap ----------
@@ -250,10 +246,10 @@ def test_the_24_strips_keep_their_runway_with_a_gap_of_20_degrees_or_less():
     worst = 0.0
     for name in HERBE:
         (gr,) = dcsdata.declared_runways(THEATRE, name)
-        gap = runways.heading_diff(gr['Name'] * 10.0, math.degrees(-gr['course']) % 360.0)
+        gap = runways.heading_diff(int(gr['Name']) * 10.0, math.degrees(-gr['course']) % 360.0)
         worst = max(worst, gap)
         assert len(runways.runways_from_declared([gr])) == 1
-    assert worst == pytest.approx(12.7, abs=0.05)                             # Uetersen
+    assert worst == pytest.approx(14.1, abs=0.05)                             # Worms (6)
 
 
 # ---------- 2.4 et 3.2 par analyze (Der_Salman, entrees declarees simulees) ----------
@@ -290,6 +286,6 @@ def test_analyze_entry_whose_number_does_not_follow_the_heading_raises(work, mon
 
 
 def test_declared_runways_underscore_folder_falls_back_on_the_pydcs_name():
-    assert dcsdata.declared_runways(THEATRE, 'Dossier_Inconnu', 'Grosse Wiese')[0]['Name'] == 26
-    assert dcsdata.declared_runways(THEATRE, 'Dossier_Inconnu', 'Grosse_Wiese')[0]['Name'] == 26
+    assert dcsdata.declared_runways(THEATRE, 'Dossier_Inconnu', 'Grosse Wiese')[0]['Name'] == '26'
+    assert dcsdata.declared_runways(THEATRE, 'Dossier_Inconnu', 'Grosse_Wiese')[0]['Name'] == '26'
     assert dcsdata.declared_runways(THEATRE, 'Dossier_Inconnu', 'Autre_Inconnue') == []

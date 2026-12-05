@@ -77,8 +77,8 @@ def end_number(name):
 
 
 def declared_numbers(name):
-    """Les deux numeros d'une piste declaree : `Name` du jeu et son oppose (Name + 18, ramene dans 1..36)."""
-    n = int(name)
+    """Les deux numeros d'une piste declaree : `Name` du jeu (texte : '9', '24') et son oppose (Name + 18, ramene dans 1..36)."""
+    n = end_number(name)
     return n, (n + 18 - 1) % 36 + 1
 
 
@@ -87,6 +87,29 @@ def matching_refs(name, refs):
     d'extremite sont exactement ceux de la piste declaree `name` (appariement par le nom, sans tolerance de cap)."""
     want = sorted(declared_numbers(name))
     return [i for i, (a, b) in enumerate(refs or []) if sorted([end_number(a), end_number(b)]) == want]
+
+
+def game_heading_refs(refs, names, declared, convergence, decl):
+    """Pistes de reference de `detect_runways` dont le cap vient du jeu (`runway_geometry`) quand le numero ne suit pas la
+    piste (Sniatowo : piste nommee 24-06, orientee vers 109 deg). `refs` : les references du numero, liste de (libelle, cap) ;
+    `names` : pour chaque piste du jeu, (nom d'extremite, nom de l'extremite opposee), dans l'ordre de `refs` ; `declared` :
+    `dcsdata.declared_runways` de la base ; `convergence(x, z)` : convergence de la grille (deg) ; `decl` : declinaison
+    magnetique (deg). Pour chaque piste, l'entree declaree dont le `Name` designe l'une des deux extremites (chiffres de tete,
+    sans zero a gauche) donne le cap grille `-course`, mis dans le repere du cap magnetique (convergence en son centre, moins
+    la declinaison), plus 180 deg quand elle designe l'extremite opposee ; sans entree, ou avec plusieurs, la reference du
+    numero reste telle quelle. Les libelles ne changent pas. Pure : ni image, ni fichier."""
+    out = []
+    for (label, heading), (main, opposite) in zip(refs, names):
+        n_main, n_opposite = end_number(main), end_number(opposite)
+        found = [(gr, end_number(gr['Name']) == n_opposite and end_number(gr['Name']) != n_main) for gr in declared
+                 if end_number(gr['Name']) in (n_main, n_opposite)]
+        if len(found) != 1:
+            out.append((label, heading))
+            continue
+        gr, is_opposite = found[0]
+        h = (-math.degrees(gr['course']) + convergence(gr['x'], gr['z']) - decl) % 360.0
+        out.append((label, (h + 180.0) % 360.0 if is_opposite else h))
+    return out
 
 
 def runways_from_declared(declared, refs=None, rejected=None):
@@ -105,10 +128,10 @@ def runways_from_declared(declared, refs=None, rejected=None):
             continue
         c = gr['course']
         grid = math.degrees(-c) % 360.0
-        gap = heading_diff(int(gr['Name']) * 10.0, grid)
+        gap = heading_diff(end_number(gr['Name']) * 10.0, grid)
         if gap > DECLARED_NUMBER_MAX_DEG:
             if rejected is not None:
-                rejected.append((gr, f'numero sans rapport avec le cap (numero {int(gr["Name"])}, cap grille {grid:.1f}, ecart {gap:.1f} deg)'))
+                rejected.append((gr, f'numero sans rapport avec le cap (numero {end_number(gr["Name"])}, cap grille {grid:.1f}, ecart {gap:.1f} deg)'))
             continue
         d = (math.cos(c), -math.sin(c))
         cx, cz = gr['x'], gr['z']
@@ -116,7 +139,7 @@ def runways_from_declared(declared, refs=None, rejected=None):
         m = matching_refs(gr['Name'], refs)
         ref = m[0] if len(m) == 1 else None
         out.append(Runway((cx - d[0] * h, cz - d[1] * h), (cx + d[0] * h, cz + d[1] * h), float(gr['width']), 0, d, ref,
-                          False, 'revetement', None, float(gr['length']), 'herbe', int(gr['Name'])))
+                          False, 'revetement', None, float(gr['length']), 'herbe', end_number(gr['Name'])))
     return out
 
 

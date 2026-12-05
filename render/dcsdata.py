@@ -1,7 +1,6 @@
 """Faits du jeu : les fichiers releves dans l'editeur de mission de DCS (`render/gamedata.py` : aerodromes, pistes,
 parkings, radios) et beacons.lua (balises).
 """
-import json
 import math
 import re
 from dataclasses import dataclass, field
@@ -152,37 +151,40 @@ def airport_facts(ap):
     return AirportFacts(ap.id, ap.name, ap.position.x, ap.position.y, atc_d, aps, slots, rw_refs)
 
 
-DECLARED_DIR = Path(__file__).resolve().parent / 'data' / 'runways_declared'
-
-
-@lru_cache(maxsize=None)
-def _declared_file(theatre):
-    """Fichier des pistes declarees d'un theatre ; le nom du theatre se compare sans tenir compte de la casse."""
-    if not DECLARED_DIR.is_dir():
-        return None
-    for path in DECLARED_DIR.glob('*.json'):
-        if path.stem.lower() == str(theatre).lower():
-            return json.loads(path.read_text(encoding='utf-8'))
-    return None
-
-
 def _norm_name(name):
     """Nom de base compare sans casse et avec `_` pour une espace (dossier `Grosse_Wiese` sur le PC)."""
     return str(name).lower().replace('_', ' ')
 
 
+@lru_cache(maxsize=None)
+def _declared_index(game_name):
+    """Pistes declarees d'un theatre (`runway_geometry` de ses aerodromes, faits du jeu) : nom normalise de l'aerodrome ->
+    liste de dicts {Name, course, length, width, x, z}. Les aerodromes sans `runway_geometry` n'y figurent pas."""
+    from . import gamedata
+    index = {}
+    for ap in gamedata._document(game_name)['airdromes']:
+        geometry = ap.get('runway_geometry')
+        if geometry:
+            index[_norm_name(ap['name'])] = [{'Name': str(g['name']), 'course': g['course'], 'length': g['length'],
+                                              'width': g['width'], 'x': g['x'], 'z': g['z']} for g in geometry]
+    return index
+
+
 def declared_runways(theatre, base, airport_name=None):
-    """Pistes declarees par le jeu (`Airbase:getRunways()`) d'une base d'un theatre : liste de dicts {Name, course, length,
-    width, x, z} (radians, metres). Le nom se cherche sans tenir compte de la casse, `_` valant une espace, par le nom du
-    dossier de la base (`base`) puis par le nom du jeu (`airport_name`) ; le theatre aussi se trouve sans tenir compte de la
-    casse. Liste vide si le theatre n'a pas de fichier ou la base pas d'entree."""
-    doc = _declared_file(theatre)
-    if not doc:
+    """Pistes declarees par le jeu (`runway_geometry` de `render/data/game/<Theatre>.json`) d'une base d'un theatre : liste de
+    dicts {Name, course, length, width, x, z} (radians, metres ; `Name` en texte, tel que le jeu l'ecrit). Le nom se cherche
+    sans tenir compte de la casse, `_` valant une espace, par le nom du dossier de la base (`base`) puis par le nom du jeu
+    (`airport_name`) ; le theatre aussi se trouve sans tenir compte de la casse. Liste vide si le theatre n'a pas de fichier
+    de faits, ou la base pas d'entree (inconnue, ou sans `runway_geometry`)."""
+    from . import gamedata
+    try:
+        game_name = gamedata.game_theatre(theatre)
+    except DataError:
         return []
-    by_name = {_norm_name(b['name']): b for b in doc['airbases']}
+    index = _declared_index(game_name)
     for key in (base, airport_name):
-        if key and _norm_name(key) in by_name:
-            return [dict(r) for r in by_name[_norm_name(key)]['runways']]
+        if key and _norm_name(key) in index:
+            return [dict(r) for r in index[_norm_name(key)]]
     return []
 
 

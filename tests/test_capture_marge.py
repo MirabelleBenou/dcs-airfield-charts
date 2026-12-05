@@ -114,21 +114,15 @@ def test_mahlwinkel_zone_plus_1500(f10):
 
 # ---------- dossier de sortie et base.json (capture simulee) ----------
 @pytest.fixture
-def fake_capture(f10, tmp_path, monkeypatch):
+def fake_world(f10, tmp_path, monkeypatch):
+    """Capture simulee, sans l'etalonnage (`calibrate` reste le vrai) : un terrain `Fake` d'une base `Zeta`, l'ecran et la
+    camera remplaces par des doublures."""
     terrains = tmp_path / 'terrains'
     d = terrains / 'Fake' / 'AirfieldsTaxiways'
     d.mkdir(parents=True)
     (d / 'Zeta.rn4').write_bytes(_rn4_bytes())
     work = tmp_path / 'work'
     monkeypatch.setattr(f10, 'CFG', SimpleNamespace(terrains=terrains, work_dir=work))
-    zones = []
-
-    def calibrate(zone, alt, mpp_pred, odir, label, prog=None):
-        zones.append(zone)
-        Path(odir).mkdir(parents=True, exist_ok=True)
-        (Path(odir) / 'calib.json').write_text('{}', encoding='utf-8')
-        return {'measures': [mpp_pred] * 6, 'mean': mpp_pred, 'max_spread_rel': 0.0, 'dev_vs_predicted_rel': 0.0,
-                'align_deg_max': 0.0, 'peaks': [], 'detail': {}}
 
     def mosaic(tiles, fw, fh, odir, mpp):
         (Path(odir) / 'mosaic.png').write_bytes(b'png')
@@ -136,7 +130,6 @@ def fake_capture(f10, tmp_path, monkeypatch):
         z_left = min(t['z'] for t in tiles) - fw / 2
         return 10, 10, x_top, z_left
 
-    monkeypatch.setattr(f10, 'calibrate', calibrate)
     monkeypatch.setattr(f10, 'move_and_stabilize',
                         lambda x, z, alt, expect_change=True: (np.zeros((4, 4, 3), np.uint8), 0.1, 2, True, (x, z, alt)))
     monkeypatch.setattr(f10, 'crop', lambda img: img)
@@ -147,7 +140,22 @@ def fake_capture(f10, tmp_path, monkeypatch):
     monkeypatch.setattr(f10, 'screen_size', lambda: (1090, 736))
     monkeypatch.setattr(f10, 'set_status', lambda s: None)
     monkeypatch.setattr(f10, 'hook_release', lambda: None)
-    return SimpleNamespace(work=work, zones=zones, rn4=d / 'Zeta.rn4')
+    return SimpleNamespace(work=work, rn4=d / 'Zeta.rn4')
+
+
+@pytest.fixture
+def fake_capture(f10, fake_world, monkeypatch):
+    zones = []
+
+    def calibrate(zone, alt, mpp_pred, odir, label, prog=None):
+        zones.append(zone)
+        Path(odir).mkdir(parents=True, exist_ok=True)
+        (Path(odir) / 'calib.json').write_text('{}', encoding='utf-8')
+        return {'measures': [mpp_pred] * 6, 'mean': mpp_pred, 'max_spread_rel': 0.0, 'dev_vs_predicted_rel': 0.0,
+                'align_deg_max': 0.0, 'peaks': [], 'detail': {}}
+
+    monkeypatch.setattr(f10, 'calibrate', calibrate)
+    return SimpleNamespace(work=fake_world.work, zones=zones, rn4=fake_world.rn4)
 
 
 def _read(p):
@@ -194,3 +202,20 @@ def test_docstring_has_the_marge_line(f10):
     assert ('  capture <Theatre> <Base> [<Base> ...] [--marge <m>]  -> out/<theatre>/<Base>/'
             '{tiles/,tiles.json,mosaic.png,base.json} ; avec --marge : zone = emprise .rn4 + <m> m, '
             'sous out/<theatre>/contexte/<Base>/') in f10.__doc__
+
+
+# ---------- etalonnage sur une image uniforme (mer) ----------
+def test_calibrate_on_uniform_images_fails_cleanly_and_capture_falls_back_on_the_predicted_scale(f10, fake_world, tmp_path):
+    """Le `shot` rend toujours la meme image unie : `phase_shift` ne mesure aucun deplacement. `calibrate` leve
+    CalibrationFailed (et non ZeroDivisionError) ; `capture_base` replie sur l'echelle prevue."""
+    zone = {'x_min': 0.0, 'x_max': 1000.0, 'z_min': 0.0, 'z_max': 1000.0}
+    with pytest.raises(f10.CalibrationFailed, match=r'aucun deplacement mesure au coin nw \(image uniforme \?\)') as exc:
+        f10.calibrate(zone, 3000.0, 1.0, tmp_path / 'calib', 'Zeta')
+    assert exc.value.result is None
+    assert not isinstance(exc.value, ZeroDivisionError)
+    f10.main(['f10capture.py', 'capture', 'Fake', 'Zeta'])
+    bj = _read(fake_world.work / 'out' / 'fake' / 'Zeta' / 'base.json')
+    assert bj['calibrated'] is False
+    assert 'aucun deplacement mesure' in bj['calib_fallback'] and bj['calib_fallback_measures'] is None
+    assert bj['m_per_px'] == bj['m_per_px_predicted'] and bj['m_per_px_measured'] is None
+

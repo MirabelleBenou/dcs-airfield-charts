@@ -39,6 +39,7 @@ CALIB_STEP_M = 200.0
 CALIB_SPREAD_MAX = 0.005     # ecart max d'une mesure a la moyenne
 CALIB_ALIGN_MAX_DEG = 0.5
 CALIB_PRED_MAX = 0.02        # ecart max de la moyenne a l'echelle prevue
+CALIB_SHIFT_MIN_PX = 1.0     # deplacement minimal mesure (px) a un coin : en dessous, l'image est uniforme (mer) et l'echelle ne se mesure pas
 OVERLAP = 0.20
 MARGIN_ZONE_M = 400.0
 PISTES_APPARIEMENT_MAX_M = 4000.0   # distance max entre le centre de l'emprise .rn4 et l'aerodrome du jeu apparie
@@ -813,6 +814,8 @@ def calibrate(zone, alt, mpp_pred, odir, label, prog=None):
             save_png(im, odir / 'calib' / f'{name}_{tag}.png')
         ax, ay, p1 = phase_shift(c0, cxi)     # x (Nord) +200 m
         bx, by, p2 = phase_shift(c0, czi)     # z (Est) +200 m
+        if math.hypot(ax, ay) < CALIB_SHIFT_MIN_PX or math.hypot(bx, by) < CALIB_SHIFT_MIN_PX:
+            raise CalibrationFailed(f'aucun deplacement mesure au coin {name} (image uniforme ?)', None)
         mx, mz = CALIB_STEP_M / math.hypot(ax, ay), CALIB_STEP_M / math.hypot(bx, by)
         al_x = math.degrees(math.atan2(ax, abs(ay)))
         al_z = math.degrees(math.atan2(by, abs(bx)))
