@@ -153,18 +153,33 @@ class FakeView:
     def pts(self, xz):
         return np.asarray(xz, float)
 
+    def pt(self, x, z):
+        return (x, z)
 
-def fake_data(ways, kept=None):
-    return SimpleNamespace(osm_ways=[{'ref': n, 'pts_xz': p, 'length': L} for n, p, L in ways], runways=[],
-                           osm_kept=kept or sorted({n for n, _, _ in ways}))
+
+def touching_runways(ways):
+    """Lot ac-etiquettes-entrees-piste : une piste d'un metre, en travers de chaque voie, dont le rectangle elargi de JONCTION_M
+    s'arrete exactement au premier point de la voie : la voie touche la piste et sa ligne d'etiquette est la voie entiere."""
+    out = []
+    for _, pts, _ in ways:
+        p, d = np.asarray(pts[0], float), np.asarray(pts[1], float) - np.asarray(pts[0], float)
+        d = d / np.hypot(*d)
+        c, n = p - d * (compose.JONCTION_M + 0.5), np.array([-d[1], d[0]])
+        out.append(SimpleNamespace(p0=tuple(c - n * 0.5), p1=tuple(c + n * 0.5), width=1.0))
+    return out
+
+
+def fake_data(ways, kept=None, runways=None):
+    return SimpleNamespace(osm_ways=[{'ref': n, 'pts_xz': p, 'length': L} for n, p, L in ways],
+                           runways=touching_runways(ways) if runways is None else runways, osm_kept=kept or sorted({n for n, _, _ in ways}))
 
 
 FRAME = (10.0, 10.0, 100.0, 150.0)
 
 
-def labels(ways, forbidden=()):
+def labels(ways, forbidden=(), runways=None):
     doc, lines = Doc(), []
-    data = fake_data(ways)
+    data = fake_data(ways, runways=runways)
     placed, rects = compose.taxiway_labels(doc, data, FakeView(), FRAME, ((0, 0, 1, 1), (0, 0, 1, 1)), list(forbidden), np.empty((0, 2)),
                                            lines.append)
     return doc, lines, placed, rects
@@ -195,7 +210,9 @@ def test_name_outside_the_frame_is_logged_without_error():
 def test_a_line_crossing_the_frame_without_a_vertex_inside_keeps_its_pass_1_label():
     # sonde de la relecture : la ligne X de (-50 ; 60) a (200 ; 60), cadre (10, 10, 100, 150) : posee en (75 ; 60) comme en 66ff09b
     X = np.array([[-50.0, 60.0], [200.0, 60.0]])
-    doc, lines, placed, _ = labels([('X', X, 250.0)])
+    # la piste (1 m de large, rectangle elargi de x = -16 a x = 15) est traversee par X : l'entree est la sortie en x = 15, ligne de 15 a 135
+    crossed = [SimpleNamespace(p0=(-0.5, 0.0), p1=(-0.5, 120.0), width=1.0)]
+    doc, lines, placed, _ = labels([('X', X, 250.0)], runways=crossed)
     assert placed['X'] == pytest.approx((75.0, 60.0))
     assert 'etiquettes placees : 1/1' in lines and not any('hors du cadre' in m or 'ERREUR' in m for m in lines)
 

@@ -72,6 +72,10 @@ Each version is a GitHub release, tagged `AC-V<major>.<minor>.<patch>`. A new ve
 - When an airfield without an ICAO code has a name so long that it would run into the title, the top-left corner of its pages stays empty, as for helicopter bases without one (Ahlhorn Highway Strip).
 - `capture/f10capture.py`: a calibration image that shows no shift (open sea, for instance) now counts as a failed calibration, and the capture falls back on the predicted scale instead of stopping.
 
+**Taxiway labels: only the runway entries.**
+
+- The airfield diagram (10-9) and the vicinity chart (10-8) now label only the taxiways that join a runway: one label per runway entry, next to the runway edge. Other taxiway names are no longer shown, which keeps large airports readable.
+
 ## AC-V1.12.0 — 26 November 2026
 
 **A website to find, view and download the charts.**

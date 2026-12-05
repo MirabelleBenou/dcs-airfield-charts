@@ -84,7 +84,7 @@ def make_data(proj, runway=True, beacon=True):
     if runway:
         rws = [runways.Runway((ax, az - 1000.0), (ax, az + 1000.0), 40.0, axis_dir=(0.0, 1.0))]
         ends = [analysis.End('09', 90.0, 90.0, rws[0].p0, 0), analysis.End('27', 270.0, 270.0, rws[0].p1, 0)]
-        ways = [{'ref': 'A', 'pts_xz': np.array([[ax - 120.0, az - 700.0], [ax - 120.0, az + 700.0]]), 'length': 1400.0}]
+        ways = [{'ref': 'A', 'pts_xz': np.array([[ax - 120.0, az - 700.0], [ax - 120.0, az - 600.0], [ax - 15.0, az - 600.0]]), 'length': 210.0}]
     beacons = [analysis.Beacon('NDB', 'ABC', '350', ax + 300.0, az + 500.0)] if beacon else []
     return analysis.ChartData(
         theatre=THEATRE, base='Testbase', airport_name='Testbase', icao='TEST', year=1985.0, lat=LAT0, lon=LON0, arp=(ax, az),

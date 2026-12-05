@@ -179,9 +179,14 @@ class FakeView:
     def pts(self, xz):
         return np.asarray(xz, float)
 
+    def pt(self, x, z):
+        return (x, z)
+
 
 def test_compose_taxiway_labels_avoids_the_navaid_geometries_it_is_given():
-    data = SimpleNamespace(osm_ways=[{'ref': 'H', 'pts_xz': hline(50.0, 20, 100), 'length': 80.0}], runways=[], osm_kept=['H'])
+    # une piste d'un metre en travers de la voie, dont le rectangle elargi s'arrete a son premier point : la voie touche la piste
+    runway = SimpleNamespace(p0=(4.5, 49.5), p1=(4.5, 50.5), width=1.0)
+    data = SimpleNamespace(osm_ways=[{'ref': 'H', 'pts_xz': hline(50.0, 20, 100), 'length': 80.0}], runways=[runway], osm_kept=['H'])
     frame = (10.0, 10.0, 100.0, 150.0)
     corners = ((0, 0, 1, 1), (0, 0, 1, 1))
     base, _ = compose.taxiway_labels(svgdoc.Doc(), data, FakeView(), frame, corners, [], np.empty((0, 2)), lambda m: None)

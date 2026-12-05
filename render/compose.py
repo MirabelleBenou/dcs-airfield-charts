@@ -8,6 +8,7 @@ import numpy as np
 from PIL import Image
 from shapely.geometry import LineString, Point, Polygon
 from shapely.geometry import box as sbox
+from shapely.ops import substring
 
 from . import dcsdata, directory, geo, layout, vector
 from .fonts import CAP_HEIGHT, pt, text_width
@@ -23,6 +24,9 @@ SCALE_H = 10.0
 LABEL_H, LABEL_PAD = 3.0, 1.6
 LOG_ERROR_LABEL = 'ERREUR etiquette de taxiway sans place'
 RW_EXT_M, RW_EXT_W = 120.0, 8.0
+JONCTION_M = 15.0                    # un taxiway nomme touche une piste s'il passe a moins de 15 m de son bord ou de son bout
+ENTREE_FUSION_M = 80.0               # les jonctions d'un meme nom sur une meme piste a moins de 80 m l'une de l'autre n'en font qu'une
+ENTREE_LONGUEUR_M = 120.0            # longueur (m) de la ligne d'une entree qui recoit l'etiquette, hors du rectangle de la piste
 RUNWAY_FREE_M = 20.0
 PARKING_FREE_MM = 2.5
 NUM_SIZE = pt(6.0)
@@ -274,22 +278,76 @@ def draw_inset(doc, box, data, parkings_all, clip_prefix='clip-inset'):
     return len(members)
 
 
+def runway_entries(osm_ways, runways):
+    """Entrees de piste des taxiways nommes (jeu ou OSM). Une entree : un nom dont la ligne touche le rectangle d'une piste (axe, largeur,
+    elargi de JONCTION_M de chaque cote et au dela de chaque bout). Jonction : chaque point ou la ligne entre dans ce rectangle ou en
+    sort ; les jonctions d'un meme nom sur une meme piste a moins de ENTREE_FUSION_M m l'une de l'autre n'en font qu'une (celle dont la
+    ligne dehors est la plus longue, a egalite la premiere dans l'ordre de `osm_ways`). La ligne d'une entree : la partie de la ligne hors du
+    rectangle, depuis la jonction, sur ENTREE_LONGUEUR_M m au plus, en s'eloignant de la piste. Retourne ([(cle, nom, points (x, z), longueur m)],
+    nombre de noms sans entree) ; la cle est le nom seul si le nom n'a qu'une entree, sinon le nom suivi de `#n` (non affiche)."""
+    rects = []
+    for rw in runways:
+        u, n, L = rw_axes(rw)
+        P0, P1 = np.array(rw.p0, float) - u * JONCTION_M, np.array(rw.p1, float) + u * JONCTION_M
+        h = rw.width / 2 + JONCTION_M
+        rects.append(Polygon([tuple(q) for q in (P0 + n * h, P1 + n * h, P1 - n * h, P0 - n * h)]))
+    found = {}                                  # (nom, piste) -> [(longueur dehors, rang, points)]
+    names = []
+    for rank, w in enumerate(osm_ways):
+        nm = w['ref']
+        if nm not in names:
+            names.append(nm)
+        pts = np.asarray(w['pts_xz'], float)
+        if len(pts) < 2:
+            continue
+        line = LineString(pts)
+        for ri, rect in enumerate(rects):
+            if not line.intersects(rect):
+                continue
+            outside = line.difference(rect)
+            pieces = [] if outside.is_empty else (list(outside.geoms) if hasattr(outside, 'geoms') else [outside])
+            for piece in pieces:
+                if piece.geom_type != 'LineString' or piece.length <= 0.0:
+                    continue
+                xy = np.asarray(piece.coords, float)
+                for q, oriented in ((xy[0], xy), (xy[-1], xy[::-1])):
+                    if rect.distance(Point(q)) > 1e-6:
+                        continue                        # un bout libre de la ligne, pas une jonction
+                    cut = LineString(oriented)
+                    if cut.length > ENTREE_LONGUEUR_M:
+                        cut = substring(cut, 0.0, ENTREE_LONGUEUR_M)
+                    found.setdefault((nm, ri), []).append((cut.length, rank, np.asarray(cut.coords, float), np.asarray(oriented[0], float)))
+    kept = {}                                   # nom -> [points]
+    for (nm, ri), cands in found.items():
+        chosen = []
+        for length, rank, cut, junction in sorted(cands, key=lambda c: (-c[0], c[1])):
+            if all(math.hypot(*(junction - j)) >= ENTREE_FUSION_M for _, j in chosen):
+                chosen.append((cut, junction))
+        kept.setdefault(nm, []).extend(c for c, _ in chosen)
+    out = []
+    for nm in sorted(kept, key=dcsdata.natural_key):
+        for i, cut in enumerate(kept[nm]):
+            out.append((nm if len(kept[nm]) == 1 else f'{nm}#{i + 1}', nm, cut, float(LineString(cut).length)))
+    return out, len([nm for nm in names if nm not in kept])
+
+
 def taxiway_labels(doc, data, view, frame, corners, extra_forbidden, park_xy, log):
-    """Etiquettes de taxiways (jeu ou OSM) du plan : une etiquette jaune par nom, hors des coins (`corners` : les rectangles du nord
+    """Etiquettes de taxiways (jeu ou OSM) du plan : une etiquette jaune par entree de piste (`runway_entries` : les taxiways nommes qui
+    touchent une piste, une etiquette a la jonction ; aucune autre), hors des coins (`corners` : les rectangles du nord
     et de l'echelle, agrandis de 1,5 mm), des geometries `extra_forbidden` (encarts, caps) et des pistes prolongees. Quatre passes
     (`layout.place_labels_passes`) : la plus longue ligne ; toutes les lignes, positions plus fines ; 5 pt ; etiquette deportee
-    avec un trait. Tous les noms passent par la passe 1 ; les passes 2 a 4 ne traitent que les noms dont une ligne coupe le cadre.
-    Un nom a poser sans place : ligne `ERREUR etiquette de taxiway sans place`. Ecrit le calque `Taxiway labels`, journalise comme le
-    moteur. Partagee par la 10-9 et la 10-8. Retourne ({nom: (cx, cy)}, elements SVG des etiquettes, traits et points d'attache
+    avec un trait. Toutes les entrees passent par la passe 1 ; les passes 2 a 4 ne traitent que les entrees dont la ligne coupe le cadre.
+    Un nom sans entree de piste n'a pas d'etiquette (journal `etiquettes sans entree de piste`). Une entree a poser sans place : ligne
+    `ERREUR etiquette de taxiway sans place`. Ecrit le calque `Taxiway labels`, journalise comme le moteur. Partagee par la 10-9 et la 10-8. Retourne ({nom: (cx, cy)}, elements SVG des etiquettes, traits et points d'attache
     (obstacles de la graduation))."""
     fx, fy, fw, fh = frame
     placed = {}
     taxi_rects = []
     if data.osm_ways:
         size = pt(6.0)
-        ways = []
-        for w in data.osm_ways:
-            ways.append((w['ref'], view.pts(w['pts_xz']), w['length']))
+        entries, n_no_entry = runway_entries(data.osm_ways, data.runways)
+        shown = {key: nm for key, nm, _, _ in entries}            # cle interne -> texte affiche
+        ways = [(key, view.pts(pts), length) for key, _, pts, length in entries]
         forbidden = [(r[0] - 1.5, r[1] - 1.5, r[2] + 1.5, r[3] + 1.5) for r in corners] + list(extra_forbidden)
         for rw in data.runways:
             u, n, L = rw_axes(rw)
@@ -305,16 +363,16 @@ def taxiway_labels(doc, data, view, frame, corners, extra_forbidden, park_xy, lo
             return (frame_box.intersects(Point(pts[0])) if len(pts) == 1 else frame_box.intersects(LineString(pts)))
         names_ok = {nm for nm, pts, _ in ways if in_frame(pts)}
         placed, info = layout.place_labels_passes(
-            ways, lambda nm, k: (text_width(nm, 'bold', size * k) + LABEL_PAD * k, LABEL_H * k), forbidden, park_xy, 0.6, bounds,
+            ways, lambda key, k: (text_width(shown[key], 'bold', size * k) + LABEL_PAD * k, LABEL_H * k), forbidden, park_xy, 0.6, bounds,
             to_place=names_ok)
-        for nm in sorted({nm for nm, _, _ in ways} - names_ok - set(placed), key=dcsdata.natural_key):
-            log(f'etiquette hors du cadre : {nm}')
+        for key in sorted({key for key, _, _ in ways} - names_ok - set(placed), key=dcsdata.natural_key):
+            log(f'etiquette hors du cadre : {shown[key]}')
         names_ok |= set(placed)
-        for nm, (cx, cy) in placed.items():
-            k = info[nm][1]
+        for key, (cx, cy) in placed.items():
+            nm, k = shown[key], info[key][1]
             w, h = text_width(nm, 'bold', size * k) + LABEL_PAD * k, LABEL_H * k
-            if info[nm][0] == 4:                       # etiquette deportee : le trait et le point d'attache, avant l'etiquette
-                (ax, ay), (ex, ey) = info[nm][2], info[nm][3]
+            if info[key][0] == 4:                      # etiquette deportee : le trait et le point d'attache, avant l'etiquette
+                (ax, ay), (ex, ey) = info[key][2], info[key][3]
                 for el in (line(ax, ay, ex, ey, INK, 0.2), circle(ax, ay, 0.25, INK)):
                     doc.add('Taxiway labels', el)
                     taxi_rects.append(el)           # la graduation evite aussi le trait et le point
@@ -322,14 +380,15 @@ def taxiway_labels(doc, data, view, frame, corners, extra_forbidden, park_xy, lo
             doc.add('Taxiway labels', taxi_rects[-1])
             doc.add('Taxiway labels', text(cx, cy + size * k * CAP_HEIGHT / 2, nm, size * k, 'bold', INK, 'middle'))
         log(f'taxiways OSM gardes : {data.osm_kept}')
+        log(f'etiquettes sans entree de piste : {n_no_entry}')
         log(f'etiquettes placees : {len(placed)}/{len(names_ok)}')
         log('etiquettes : ' + ', '.join(f'passe {n} {sum(1 for v in info.values() if v[0] == n)}' for n in (1, 2, 3))
             + f', deportees {sum(1 for v in info.values() if v[0] == 4)}')
-        for nm in sorted((n for n in info if info[n][0] == 4), key=dcsdata.natural_key):
-            log(f'etiquette deportee : {nm} a {info[nm][4]:g} mm, {5 if info[nm][1] < 1 else 6} pt'
-                + (" (point d'attache deplace)" if info[nm][6] else ''))
-        for nm in sorted(names_ok - set(placed), key=dcsdata.natural_key):
-            log(f'{LOG_ERROR_LABEL} : {nm}')
+        for key in sorted((n for n in info if info[n][0] == 4), key=dcsdata.natural_key):
+            log(f'etiquette deportee : {shown[key]} a {info[key][4]:g} mm, {5 if info[key][1] < 1 else 6} pt'
+                + (" (point d'attache deplace)" if info[key][6] else ''))
+        for key in sorted(names_ok - set(placed), key=dcsdata.natural_key):
+            log(f'{LOG_ERROR_LABEL} : {shown[key]}')
     else:
         log('taxiways OSM gardes : []')
     return placed, taxi_rects
