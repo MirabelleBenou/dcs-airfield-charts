@@ -4,7 +4,7 @@ import math
 
 import pytest
 
-from render import dcsdata, geo, runways
+from render import dcsdata, geo, page, runways
 
 THEATRE = 'GermanyColdWar'
 
@@ -169,3 +169,15 @@ def test_the_declared_name_is_kept_as_a_number_on_the_runway():
     assert out == [] and 'numero sans rapport avec le cap (numero 24' in rejected[0][1]      # la piste de Sniatowo se voit sur la F10, pas en herbe
     (rw,) = runways.runways_from_declared(dcsdata.declared_runways(THEATRE, 'Avno'), [('09', '27')])
     assert rw.declared_name == 9
+
+
+# ---------- regle 7 : le coin gauche de l'en-tete ne heurte pas le titre ----------
+@pytest.mark.parametrize('icao, name, fits', [
+    ('Ahlhorn Highway Strip', 'AHLHORN HIGHWAY STRIP', False),
+    ('Lotnisko Makowice', 'MAKOWICE', True),
+    ('Strasbourg Entzeim', 'STRASBOURG ENTZEIM', True),
+    ('Langenselbold', 'LANGENSELBOLD', True),
+    ('EDDF', 'FRANKFURT', True),
+])
+def test_header_corner_fits_the_title(icao, name, fits):
+    assert page.header_corner_fits(icao, name) is fits

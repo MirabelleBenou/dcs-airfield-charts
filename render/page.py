@@ -382,10 +382,21 @@ def pair_row(doc, layer, items, x, y, avail, gap_it=6.0):
         x += text_width(val, 'bold', size_v) + gap_it
 
 
+HEADER_GAP_MM = 3.0       # espace minimal entre le coin gauche de l'en-tete et le titre centre
+
+
+def header_corner_fits(icao, name):
+    """Le coin gauche de l'en-tete (`icao`, 13 pt gras, a X0) tient-il a gauche du titre centre (`name`, 15 pt gras, espacement 1,1,
+    tel que `header` le pose) avec HEADER_GAP_MM d'espace ? Pure. Le titre est mesure avec `text_width(..., spacing=1.1)`, qui compte
+    l'espacement apres chaque lettre, derniere comprise, comme le dessin."""
+    title_left = PAGE_W / 2 - text_width(name, 'bold', pt(15), spacing=1.1) / 2
+    return X0 + text_width(icao, 'bold', pt(13)) <= title_left - HEADER_GAP_MM
+
+
 def header(doc, data, index, kind, bands=True):
     L = 'Header'
     name = data.airport_name.upper()
-    if not (data.heli_mode and not data.icao_known):      # lot heliports (4.1) : sans OACI, le coin gauche d'une base d'helicopteres reste vide
+    if not (data.heli_mode and not data.icao_known) and header_corner_fits(data.icao, name):      # lot heliports (4.1) : sans OACI, le coin gauche d'une base d'helicopteres reste vide ; lot germany-2932 : et quand il heurterait le titre
         doc.add(L, text(X0, 11.4, data.icao, pt(13), 'bold'))
     doc.add(L, text(X0, 14.7, f'{geo.theatre_display(data.theatre)} · DCS', pt(6.5), 'regular', INK2))
     doc.add(L, text(PAGE_W / 2, 11.9, name, pt(15), 'bold', INK, 'middle', spacing=1.1))

@@ -65,10 +65,11 @@ Each version is a GitHub release, tagged `AC-V<major>.<minor>.<patch>`. A new ve
 - `capture/signcapture.py visee` now reads the airfield's F10 capture and lists its runway exits: those of the game's taxi graph, and those seen on the map's pavement. The taxi graph is what the AI uses and misses some exits; a wide exit (10 m or more) seen on the map now gets its two views, a narrow one seen only on the map is listed but not viewed. A view of the taxi graph that would look at the runway itself is replaced by the views of the exit it belongs to, or dropped.
 - The list goes to `sorties.json`, next to `vues.json`, with a control image, `sorties_controle.png`. Without an F10 capture, the views are those of the taxi graph alone, as before.
 
-**GermanyColdWar after DCS 2.9.32: grass and road strips from the game's current data, and runways matched on the heading the game gives them.**
+**GermanyColdWar after DCS 2.9.32: grass strips from the game's current data, and runways matched on the heading the game gives them.**
 
-- A runway that cannot be seen on the F10 map (grass, road strip) is now drawn from the runway the game declares in its current data (`render/data/game/`), for every theatre. In GermanyColdWar, this charts Avno, Bruchsal and the Ahlhorn Highway Strip, and brings eleven grass runways to their current length, position or width (Waren Vielist, Walldorf and Ober-Morlen: about 889 m instead of 804 m). The separate file of declared runways, taken from an older version of the game, is removed.
-- When a runway's number does not match the runway seen on the map, the runway is matched on the heading the game gives it (Sniatowo, Lotnisko Makowice). Its name stays the game's.
+- A runway that cannot be seen on the F10 map (grass) is now drawn from the runway the game declares in its current data (`render/data/game/`), for every theatre. In GermanyColdWar, this charts Avno and Bruchsal, and brings eleven grass runways to their current length, position or width (Waren Vielist, Walldorf and Ober-Morlen: about 889 m instead of 804 m). The separate file of declared runways, taken from an older version of the game, is removed.
+- When a runway's number does not match the runway seen on the map, the runway is matched on the heading the game gives it (Sniatowo, Lotnisko Makowice, and the Ahlhorn Highway Strip, whose road is seen on the map). Its name stays the game's.
+- When an airfield without an ICAO code has a name so long that it would run into the title, the top-left corner of its pages stays empty, as for helicopter bases without one (Ahlhorn Highway Strip).
 - `capture/f10capture.py`: a calibration image that shows no shift (open sea, for instance) now counts as a failed calibration, and the capture falls back on the predicted scale instead of stopping.
 
 ## AC-V1.12.0 — 26 November 2026
