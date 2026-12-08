@@ -14,15 +14,15 @@ The goal is to share a complete set of charts for every airfield, as PDF and PNG
 
 **New to these charts?** Start with the reading guide, [online](https://mirabellebenou.github.io/dcs-airfield-charts/guide/) or as a PDF, [DCS_Airfield_Charts_Reading_Guide.pdf](downloads/DCS_Airfield_Charts_Reading_Guide.pdf?raw=true) (A4): how to read every page of an airfield, how to fly with them, and which approach pages your aircraft can fly.
 
-**Syria — 78 of the 80 airfields and helicopter bases, plus every heliport** (magnetic declination for 1985), rendered with no manual drawing.
+**Syria — 82 airfields and helicopter bases, plus every heliport** (magnetic declination for 1985), rendered with no manual drawing.
 
 - One PDF per airfield and helicopter base (all its pages): see the list in [`downloads/syria/`](downloads/syria/README.md).
 - **Heliport directory**: the 141 other heliports, four to a page — a plan of the pads with their numbers, position, elevation and nearest town, with an index: [Syria_heliports_directory.pdf](downloads/syria/Syria_heliports_directory.pdf?raw=true).
 - Two zips, attached to the latest release, with every chart page as PDF, PNG (1748 × 2480 px, for the DCS kneeboard) and SVG (Inkscape layers):
-  - **Airfields**: the 73 airfields — [DCS_Airfield_Charts_Syria_1985_airfields.zip](https://github.com/MirabelleBenou/dcs-airfield-charts/releases/latest/download/DCS_Airfield_Charts_Syria_1985_airfields.zip);
+  - **Airfields**: the 74 airfields — [DCS_Airfield_Charts_Syria_1985_airfields.zip](https://github.com/MirabelleBenou/dcs-airfield-charts/releases/latest/download/DCS_Airfield_Charts_Syria_1985_airfields.zip);
   - **Helicopters**: the 8 helicopter bases, plus the heliport directory (PDF, and its pages as JPEG for the kneeboard) — [DCS_Airfield_Charts_Syria_1985_helicopters.zip](https://github.com/MirabelleBenou/dcs-airfield-charts/releases/latest/download/DCS_Airfield_Charts_Syria_1985_helicopters.zip).
 
-**Cold War Germany — 118 airfields, a helicopter base and 108 heliports** (magnetic declination for 1985), from the large NATO and Warsaw Pact bases to the motorway strips.
+**Cold War Germany — 138 airfields, a helicopter base and 108 heliports** (magnetic declination for 1985), from the large NATO and Warsaw Pact bases to the motorway strips.
 
 - One PDF per airfield (all its pages): see the list in [`downloads/germanycoldwar/`](downloads/germanycoldwar/README.md).
 - **Heliport directory**: the 108 heliports, four to a page — a plan of the pads with their numbers, position, elevation and nearest town, with an index: [GermanyColdWar_heliports_directory.pdf](downloads/germanycoldwar/GermanyColdWar_heliports_directory.pdf?raw=true).

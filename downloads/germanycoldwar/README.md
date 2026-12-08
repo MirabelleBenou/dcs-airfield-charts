@@ -2,18 +2,21 @@
 
 One PDF per airfield (all its pages: the vicinity page 10-8, the 10-9, the parking pages 10-9A, 10-9B… when needed, and the instrument approach pages, 11-1, 11-2… for aircraft and 11-1H, 11-2H… for helicopters, for each runway direction with a beacon). Magnetic declination for **1985**. Every page as PNG (kneeboard) and SVG (Inkscape layers) is in the [airfields zip](https://github.com/MirabelleBenou/dcs-airfield-charts/releases/latest/download/DCS_Airfield_Charts_GermanyColdWar_1985_airfields.zip) attached to the latest release.
 
-The charts carry the DCS name of the airfield, with its ICAO code (76 airfields) and the taxiway names from OpenStreetMap where it has them (data © OpenStreetMap contributors, ODbL). The 24 grass strips, whose runway the F10 map does not draw, are charted from the runway DCS declares; Landstuhl, whose declared runway is 10 m long, is charted as a helicopter base (in the helicopters zip).
+The charts carry the DCS name of the airfield, with its ICAO code (76 airfields) from OpenStreetMap (ICAO codes © OpenStreetMap contributors, ODbL); no page carries taxiway names. The 27 grass strips, whose runway the F10 map does not draw, are charted from the runway DCS declares; Landstuhl, whose declared runway is 10 m long, is charted as a helicopter base (in the helicopters zip).
 
 **Heliport directory**: the 108 heliports of Cold War Germany, four to a page with a plan of their pads and pad numbers, position, elevation and nearest town, and an index: [GermanyColdWar_heliports_directory.pdf](GermanyColdWar_heliports_directory.pdf?raw=true) (the pages as JPEG for the kneeboard are in the [helicopters zip](https://github.com/MirabelleBenou/dcs-airfield-charts/releases/latest/download/DCS_Airfield_Charts_GermanyColdWar_1985_helicopters.zip)).
 
 | Airfield | PDF | Pages |
 |---|---|---|
 | Adelsheim | [Adelsheim_charts.pdf](Adelsheim_charts.pdf?raw=true) | 10-8, 10-9 |
+| Ahlhorn | [Ahlhorn_charts.pdf](Ahlhorn_charts.pdf?raw=true) | 10-8, 10-9, 10-9A, 11-1, 11-2, 11-1H, 11-2H |
+| Ahlhorn Highway Strip | [Ahlhorn_Highway_Strip_charts.pdf](Ahlhorn_Highway_Strip_charts.pdf?raw=true) | 10-8, 10-9, 11-1, 11-2, 11-1H, 11-2H |
 | Airracing Frankfurt | [Airracing_Frankfurt_charts.pdf](Airracing_Frankfurt_charts.pdf?raw=true) | 10-8, 10-9 |
 | Airracing Koblenz | [Airracing_Koblenz_charts.pdf](Airracing_Koblenz_charts.pdf?raw=true) | 10-8, 10-9 |
 | Airracing Lubeck | [Airracing_Lubeck_charts.pdf](Airracing_Lubeck_charts.pdf?raw=true) | 10-8, 10-9 |
 | Allstedt (EDBT) | [Allstedt_charts.pdf](Allstedt_charts.pdf?raw=true) | 10-8, 10-9, 10-9A, 11-1, 11-2, 11-1H, 11-2H |
 | Altes Lager | [Altes_Lager_charts.pdf](Altes_Lager_charts.pdf?raw=true) | 10-8, 10-9, 10-9A, 11-1, 11-2, 11-1H, 11-2H |
+| Avno | [Avno_charts.pdf](Avno_charts.pdf?raw=true) | 10-8, 10-9 |
 | Bad Durkheim (EDRF) | [Bad_Durkheim_charts.pdf](Bad_Durkheim_charts.pdf?raw=true) | 10-8, 10-9 |
 | Barth (EDBH) | [Barth_charts.pdf](Barth_charts.pdf?raw=true) | 10-8, 10-9 |
 | Bienenfarm (EDOI) | [Bienenfarm_charts.pdf](Bienenfarm_charts.pdf?raw=true) | 10-8, 10-9 |
@@ -24,7 +27,9 @@ The charts carry the DCS name of the airfield, with its ICAO code (76 airfields)
 | Brandis | [Brandis_charts.pdf](Brandis_charts.pdf?raw=true) | 10-8, 10-9, 10-9A, 11-1, 11-2, 11-1H, 11-2H |
 | Braunschweig (EDVE) | [Braunschweig_charts.pdf](Braunschweig_charts.pdf?raw=true) | 10-8, 10-9, 11-1, 11-2, 11-1H, 11-2H |
 | Bremen (EDDW) | [Bremen_charts.pdf](Bremen_charts.pdf?raw=true) | 10-8, 10-9, 10-9A, 11-1, 11-2 |
+| Bremerhaven | [Bremerhaven_charts.pdf](Bremerhaven_charts.pdf?raw=true) | 10-8, 10-9, 11-1, 11-2, 11-3, 11-4 |
 | Briest | [Briest_charts.pdf](Briest_charts.pdf?raw=true) | 10-8, 10-9, 11-1, 11-2 |
+| Bruchsal | [Bruchsal_charts.pdf](Bruchsal_charts.pdf?raw=true) | 10-8, 10-9 |
 | Buchel (ETSB) | [Buchel_charts.pdf](Buchel_charts.pdf?raw=true) | 10-8, 10-9, 11-1, 11-2 |
 | Buckeburg (ETHB) | [Buckeburg_charts.pdf](Buckeburg_charts.pdf?raw=true) | 10-8, 10-9, 10-9A, 11-1, 11-2, 11-1H, 11-2H |
 | Celle (ETHC) | [Celle_charts.pdf](Celle_charts.pdf?raw=true) | 10-8, 10-9 |
@@ -38,6 +43,7 @@ The charts carry the DCS name of the airfield, with its ICAO code (76 airfields)
 | Falkenberg (EDUF) | [Falkenberg_charts.pdf](Falkenberg_charts.pdf?raw=true) | 10-8, 10-9, 10-9A, 11-1, 11-2, 11-1H, 11-2H |
 | Fassberg (ETHS) | [Fassberg_charts.pdf](Fassberg_charts.pdf?raw=true) | 10-8, 10-9, 10-9A, 11-1, 11-2, 11-1H, 11-2H |
 | Finow (EDAV) | [Finow_charts.pdf](Finow_charts.pdf?raw=true) | 10-8, 10-9, 10-9A, 11-1, 11-2, 11-1H, 11-2H |
+| Finsterwalde | [Finsterwalde_charts.pdf](Finsterwalde_charts.pdf?raw=true) | 10-8, 10-9, 10-9A |
 | Frankfurt (EDDF) | [Frankfurt_charts.pdf](Frankfurt_charts.pdf?raw=true) | 10-8, 10-9, 10-9A, 11-1, 11-2 |
 | Fritzlar (ETHF) | [Fritzlar_charts.pdf](Fritzlar_charts.pdf?raw=true) | 10-8, 10-9, 10-9A, 11-1, 11-2, 11-1H, 11-2H |
 | Fulda | [Fulda_charts.pdf](Fulda_charts.pdf?raw=true) | 10-8, 10-9, 11-1, 11-2, 11-1H, 11-2H |
@@ -64,13 +70,18 @@ The charts carry the DCS name of the airfield, with its ICAO code (76 airfields)
 | Kammermark | [Kammermark_charts.pdf](Kammermark_charts.pdf?raw=true) | 10-8, 10-9, 10-9A |
 | Kastrup (EKCH) | [Kastrup_charts.pdf](Kastrup_charts.pdf?raw=true) | 10-8, 10-9, 10-9A, 11-1, 11-2, 11-3, 11-4, 11-1H, 11-2H, 11-3H, 11-4H |
 | Kiel (EDHK) | [Kiel_charts.pdf](Kiel_charts.pdf?raw=true) | 10-8, 10-9, 11-1, 11-2, 11-1H, 11-2H |
+| Kluczewo | [Kluczewo_charts.pdf](Kluczewo_charts.pdf?raw=true) | 10-8, 10-9, 10-9A, 11-1, 11-2, 11-1H, 11-2H |
+| Kolobrzeg-Bagicz | [Kolobrzeg-Bagicz_charts.pdf](Kolobrzeg-Bagicz_charts.pdf?raw=true) | 10-8, 10-9, 10-9A, 11-1, 11-2, 11-1H, 11-2H |
 | Kothen (EDCK) | [Kothen_charts.pdf](Kothen_charts.pdf?raw=true) | 10-8, 10-9, 10-9A, 11-1, 11-2, 11-1H, 11-2H |
 | Laage (ETNL) | [Laage_charts.pdf](Laage_charts.pdf?raw=true) | 10-8, 10-9, 10-9A, 10-9B, 11-1, 11-2, 11-1H, 11-2H |
+| Lahr | [Lahr_charts.pdf](Lahr_charts.pdf?raw=true) | 10-8, 10-9, 11-1, 11-2, 11-1H, 11-2H |
 | Landstuhl (helicopters) | [Landstuhl_charts.pdf](Landstuhl_charts.pdf?raw=true) | 10-8, 10-9 |
 | Langenselbold | [Langenselbold_charts.pdf](Langenselbold_charts.pdf?raw=true) | 10-8, 10-9 |
 | Larz (EDAX) | [Larz_charts.pdf](Larz_charts.pdf?raw=true) | 10-8, 10-9, 10-9A, 11-1, 11-2, 11-1H, 11-2H |
 | Leipzig Halle (EDDP) | [Leipzig_Halle_charts.pdf](Leipzig_Halle_charts.pdf?raw=true) | 10-8, 10-9, 11-1, 11-2, 11-1H, 11-2H |
 | Leipzig Mockau | [Leipzig_Mockau_charts.pdf](Leipzig_Mockau_charts.pdf?raw=true) | 10-8, 10-9, 11-1, 11-2, 11-1H, 11-2H |
+| Lolland-Falster | [Lolland-Falster_charts.pdf](Lolland-Falster_charts.pdf?raw=true) | 10-8, 10-9 |
+| Lotnisko Makowice | [Lotnisko_Makowice_charts.pdf](Lotnisko_Makowice_charts.pdf?raw=true) | 10-8, 10-9, 11-1, 11-2, 11-1H, 11-2H |
 | Lubeck (EDHL) | [Lubeck_charts.pdf](Lubeck_charts.pdf?raw=true) | 10-8, 10-9, 11-1, 11-2, 11-1H, 11-2H |
 | Luneburg (EDHG) | [Luneburg_charts.pdf](Luneburg_charts.pdf?raw=true) | 10-8, 10-9 |
 | Mahlwinkel | [Mahlwinkel_charts.pdf](Mahlwinkel_charts.pdf?raw=true) | 10-8, 10-9, 11-1, 11-2, 11-1H, 11-2H |
@@ -86,11 +97,14 @@ The charts carry the DCS name of the airfield, with its ICAO code (76 airfields)
 | Norvenich (ETNN) | [Norvenich_charts.pdf](Norvenich_charts.pdf?raw=true) | 10-8, 10-9, 10-9A, 11-1, 11-2 |
 | Ober-Morlen (EDFP) | [Ober-Morlen_charts.pdf](Ober-Morlen_charts.pdf?raw=true) | 10-8, 10-9 |
 | Obermehler Schlotheim (EDCO) | [Obermehler_Schlotheim_charts.pdf](Obermehler_Schlotheim_charts.pdf?raw=true) | 10-8, 10-9, 10-9A, 11-1, 11-2, 11-1H, 11-2H |
+| Oldenburg | [Oldenburg_charts.pdf](Oldenburg_charts.pdf?raw=true) | 10-8, 10-9, 10-9A, 11-1, 11-2 |
 | Oranienburg | [Oranienburg_charts.pdf](Oranienburg_charts.pdf?raw=true) | 10-8, 10-9, 10-9A, 11-1, 11-2, 11-1H, 11-2H |
 | Parchim | [Parchim_charts.pdf](Parchim_charts.pdf?raw=true) | 10-8, 10-9, 10-9A, 11-1, 11-2, 11-1H, 11-2H |
+| Pattonville | [Pattonville_charts.pdf](Pattonville_charts.pdf?raw=true) | 10-8, 10-9 |
 | Peenemunde (EDCP) | [Peenemunde_charts.pdf](Peenemunde_charts.pdf?raw=true) | 10-8, 10-9, 10-9A, 10-9B, 11-1, 11-2, 11-1H, 11-2H |
 | Perwenitz | [Perwenitz_charts.pdf](Perwenitz_charts.pdf?raw=true) | 10-8, 10-9 |
 | Pferdsfeld | [Pferdsfeld_charts.pdf](Pferdsfeld_charts.pdf?raw=true) | 10-8, 10-9, 10-9A, 11-1, 11-2, 11-1H, 11-2H |
+| Phalsbourg | [Phalsbourg_charts.pdf](Phalsbourg_charts.pdf?raw=true) | 10-8, 10-9, 11-1, 11-2, 11-1H, 11-2H |
 | Pinnow (EDBP) | [Pinnow_charts.pdf](Pinnow_charts.pdf?raw=true) | 10-8, 10-9, 10-9A |
 | Pottschutthohe (EDRP) | [Pottschutthohe_charts.pdf](Pottschutthohe_charts.pdf?raw=true) | 10-8, 10-9 |
 | Ramstein (ETAR) | [Ramstein_charts.pdf](Ramstein_charts.pdf?raw=true) | 10-8, 10-9, 10-9A, 10-9B, 11-1, 11-2 |
@@ -100,10 +114,15 @@ The charts carry the DCS name of the airfield, with its ICAO code (76 airfields)
 | Schweinfurt | [Schweinfurt_charts.pdf](Schweinfurt_charts.pdf?raw=true) | 10-8, 10-9, 11-1, 11-2, 11-1H, 11-2H |
 | Sembach | [Sembach_charts.pdf](Sembach_charts.pdf?raw=true) | 10-8, 10-9, 10-9A, 11-1, 11-2 |
 | Sittensen | [Sittensen_charts.pdf](Sittensen_charts.pdf?raw=true) | 10-8, 10-9 |
+| Sjobo | [Sjobo_charts.pdf](Sjobo_charts.pdf?raw=true) | 10-8, 10-9 |
+| Sniatowo | [Sniatowo_charts.pdf](Sniatowo_charts.pdf?raw=true) | 10-8, 10-9, 11-1, 11-2, 11-1H, 11-2H |
+| Soellingen | [Soellingen_charts.pdf](Soellingen_charts.pdf?raw=true) | 10-8, 10-9, 10-9A, 11-1, 11-2, 11-1H, 11-2H |
 | Spangdahlem (ETAD) | [Spangdahlem_charts.pdf](Spangdahlem_charts.pdf?raw=true) | 10-8, 10-9, 10-9A, 11-1, 11-2 |
 | Sperenberg | [Sperenberg_charts.pdf](Sperenberg_charts.pdf?raw=true) | 10-8, 10-9, 10-9A, 11-1, 11-2, 11-1H, 11-2H |
 | Sprendlingen | [Sprendlingen_charts.pdf](Sprendlingen_charts.pdf?raw=true) | 10-8, 10-9 |
 | Stendal (EDOV) | [Stendal_charts.pdf](Stendal_charts.pdf?raw=true) | 10-8, 10-9, 10-9A, 11-1, 11-2, 11-1H, 11-2H |
+| Strasbourg Entzeim | [Strasbourg_Entzeim_charts.pdf](Strasbourg_Entzeim_charts.pdf?raw=true) | 10-8, 10-9, 10-9A, 11-1, 11-1H, 11-2H |
+| Stuttgart | [Stuttgart_charts.pdf](Stuttgart_charts.pdf?raw=true) | 10-8, 10-9, 10-9A, 11-1, 11-2, 11-1H, 11-2H |
 | Szczecin-Goleniow (EPSC) | [Szczecin-Goleniow_charts.pdf](Szczecin-Goleniow_charts.pdf?raw=true) | 10-8, 10-9, 11-1, 11-2, 11-1H, 11-2H |
 | Tagra | [Tagra_charts.pdf](Tagra_charts.pdf?raw=true) | 10-8, 10-9 |
 | Tegel | [Tegel_charts.pdf](Tegel_charts.pdf?raw=true) | 10-8, 10-9, 10-9A, 11-1, 11-2 |
@@ -114,6 +133,7 @@ The charts carry the DCS name of the airfield, with its ICAO code (76 airfields)
 | Uelzen (EDVU) | [Uelzen_charts.pdf](Uelzen_charts.pdf?raw=true) | 10-8, 10-9 |
 | Uetersen (EDHE) | [Uetersen_charts.pdf](Uetersen_charts.pdf?raw=true) | 10-8, 10-9 |
 | Ummern | [Ummern_charts.pdf](Ummern_charts.pdf?raw=true) | 10-8, 10-9 |
+| Vaerlose | [Vaerlose_charts.pdf](Vaerlose_charts.pdf?raw=true) | 10-8, 10-9, 11-1, 11-2, 11-1H, 11-2H |
 | Verden-Scharnhorst (EDWV) | [Verden-Scharnhorst_charts.pdf](Verden-Scharnhorst_charts.pdf?raw=true) | 10-8, 10-9 |
 | Walldorf (EDGX) | [Walldorf_charts.pdf](Walldorf_charts.pdf?raw=true) | 10-8, 10-9 |
 | Waren Vielist (EDOW) | [Waren_Vielist_charts.pdf](Waren_Vielist_charts.pdf?raw=true) | 10-8, 10-9 |

@@ -79,6 +79,7 @@ One PDF per airfield and helicopter base (all its pages: the vicinity page 10-8,
 | Sayqal | — | [Sayqal_charts.pdf](Sayqal_charts.pdf?raw=true) | 10-8, 10-9, 10-9A |
 | Shayrat | — | [Shayrat_charts.pdf](Shayrat_charts.pdf?raw=true) | 10-8, 10-9 |
 | T2 | — | [T2_charts.pdf](T2_charts.pdf?raw=true) | 10-8, 10-9 |
+| T3 | — | [T3_charts.pdf](T3_charts.pdf?raw=true) | 10-9 |
 | Tabqa | — | [Tabqa_charts.pdf](Tabqa_charts.pdf?raw=true) | 10-8, 10-9 |
 | Taftanaz (helicopters) | — | [Taftanaz_charts.pdf](Taftanaz_charts.pdf?raw=true) | 10-8, 10-9 |
 | Tal Siman | — | [Tal_Siman_charts.pdf](Tal_Siman_charts.pdf?raw=true) | 10-8, 10-9 |

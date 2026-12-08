@@ -10,7 +10,18 @@ Each version is a GitHub release, tagged `AC-V<major>.<minor>.<patch>`. A new ve
 - **Minor** version (1.**x**.0): new charts, a new tool or document, or a visible change to every chart.
 - **Patch** version (1.2.**x**): corrections to some charts or files.
 
-## Unreleased
+## AC-V1.13.0 — 8 December 2026
+
+**Cold War Germany charts rebuilt for DCS 2.9.32.**
+
+- 138 airfields and Landstuhl, the helicopter base: 20 new airfields (Ahlhorn, Ahlhorn Highway Strip, Avno, Bremerhaven, Bruchsal, Finsterwalde, Kluczewo, Kolobrzeg-Bagicz, Lahr, Lolland-Falster, Lotnisko Makowice, Oldenburg, Pattonville, Phalsbourg, Sjobo, Sniatowo, Soellingen, Strasbourg Entzeim, Stuttgart, Vaerlose), with their approach pages where they have a beacon. Every airfield now has its vicinity chart (10-8), Nordholz included.
+- No page carries taxiway names until the taxiway signs are read in the game (see below); OpenStreetMap gives only the ICAO code (76 airfields).
+
+**Syria charts redrawn without taxiway names.**
+
+- Every airfield and helicopter base is redrawn from new captures, with the same pages as before. T3 is new: a grass runway, drawn from the game's data. Amman, At Tanf, Kharab Ishk, Naqoura and the heliport directory do not change. Nicosia, new in DCS, is not charted yet.
+
+**LotAtc files**: those of AC-V1.12.0, unchanged (for Cold War Germany, the 119 bases charted then).
 
 **Charts rebuilt from the same data are identical, byte for byte.**
 
