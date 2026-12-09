@@ -104,6 +104,7 @@ def _parser():
     sp = sub.add_parser('capture')
     zone(sp)
     sp.add_argument('--duree-max-s', type=float, default=None)
+    sp.add_argument('--attente-s', type=float, default=0.0)
     sp = sub.add_parser('tuiler')
     zone(sp)
     sp.add_argument('--zoom-min', type=int, default=None)
@@ -453,6 +454,9 @@ def _diagnostic(z, c, alt, delai_premiere, delai_relance):
 
 
 def cmd_capture(a):
+    attente = a.attente_s
+    if not attente >= 0:
+        _refus('--attente-s doit etre un nombre >= 0')
     z = Zone(a)
     g = assurer_grille(z)
     cases = T.ordre_serpentin(g['cases'])
@@ -474,6 +478,7 @@ def cmd_capture(a):
         _log(f'etalonnage : {mpp:.5f} m/px (prevu {cal["mpp_predicted"]:.5f}), mode {cal["mode"]}, aerodrome {cal["airfield"]}')
         alt = g['commanded_alt_m']
         durees, faites_ici, non_stables, inchangees = [], 0, 0, 0
+        ecarts = []                                  # (ecart, ligne, colonne) de chaque case attendue dans cette execution
         for c in restantes:
             if limite is not None:
                 moy = sum(durees) / len(durees) if durees else f10capture.EST_PER_CAPTURE_S
@@ -501,13 +506,21 @@ def cmd_capture(a):
                 continue
             sans_changement = bool(f10capture.derniere_prise['unchanged'])
             premier = None if sans_changement else f10capture.derniere_prise['first_change_s']
+            en_plus = {}
+            if attente > 0:
+                tardive = f10capture.attendre_tenu(c['x'], c['z'], alt, attente)
+                ecart = f10capture.diff_frac(f10capture.crop(img), f10capture.crop(tardive))
+                img = tardive
+                ecarts.append((ecart, c['row'], c['col']))
+                en_plus = {'attente_s': attente, 'diff_attente': round(ecart, 6)}
+                _log(f'r{c["row"]}_c{c["col"]} attente {attente:g} s : ecart {ecart * 100:.3f} %')
             _ecrire_image(f10capture.crop(img), _nom_image(z, c), z.couche)
             with open(z.dossier / 'captures.jsonl', 'a', encoding='utf-8') as f:
                 f.write(json.dumps({'row': c['row'], 'col': c['col'], 'x': c['x'], 'z': c['z'], 'rendered_x': cmd[0],
                                     'rendered_z': cmd[1], 'rendered_alt': cmd[2], 'delay_s': round(delai, 3), 'n_images': n,
                                     'mpp': mpp, 'timestamp': datetime.now().isoformat(timespec='milliseconds'),
                                     'unchanged': sans_changement, 'first_change_s': premier,
-                                    **({'relance': True} if relance else {})}) + '\n')
+                                    **({'relance': True} if relance else {}), **en_plus}) + '\n')
             inchangees += sans_changement
             durees.append(_horloge() - tt)
             faites_ici += 1
@@ -515,6 +528,10 @@ def cmd_capture(a):
         f10capture.hook_release()
     faites = sum(1 for c in cases if _nom_image(z, c).is_file())
     _log(f'inchangees {inchangees}')
+    if ecarts:
+        pire = max(ecarts)
+        _log(f'attente : {len(ecarts)} case(s), ecart moyen {sum(e[0] for e in ecarts) / len(ecarts) * 100:.3f} %, '
+             f'maximal {pire[0] * 100:.3f} % (r{pire[1]}_c{pire[2]})')
     if faites < total:
         _log(f'INCOMPLET {faites}/{total}')
     else:

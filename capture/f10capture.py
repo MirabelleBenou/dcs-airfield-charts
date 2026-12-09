@@ -482,6 +482,19 @@ def _move_and_stabilize(x, z, alt, expect_change=True, calme_s=None, timeout_s=N
         time.sleep(max(0.0, POLL_S - (time.perf_counter() - t_frame)))
 
 
+def attendre_tenu(x, z, alt, duree_s):
+    """Attend duree_s secondes en tenant la camera (la commande est renvoyee au moins toutes les KEEPALIVE_S secondes),
+    puis rend une prise d'ecran complete (grab)."""
+    fin = time.perf_counter() + duree_s
+    while True:
+        hook_xz(x, z, alt)
+        reste = fin - time.perf_counter()
+        if reste <= 0:
+            break
+        time.sleep(min(reste, KEEPALIVE_S))
+    return grab()
+
+
 def save_png(img, path):
     from PIL import Image
     Path(path).parent.mkdir(parents=True, exist_ok=True)

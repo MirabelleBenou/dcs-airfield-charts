@@ -128,7 +128,7 @@ The files written during the night are packed into zip files with a `bilan.json`
 
 ```
 python -I capture/f10tiles.py plan <Theatre> --couche alt|sat --zoom <z> (--emprise <geojson> | --rectangle <lat_s>,<lon_o>,<lat_n>,<lon_e>) [--nom <zone>]
-python -I capture/f10tiles.py capture   <same arguments> [--duree-max-s <s>]
+python -I capture/f10tiles.py capture   <same arguments> [--duree-max-s <s>] [--attente-s <s>]
 python -I capture/f10tiles.py tuiler    <same arguments> [--zoom-min <z>] [--processus <n>]
 python -I capture/f10tiles.py aerodromes <Theatre> [<Base> ...]
 python -I capture/f10tiles.py zones-aerodromes <Theatre> [<Base> ...] [--sortie <geojson>]
@@ -138,6 +138,7 @@ python -I capture/f10tiles.py retoucher <Theatre> --couche alt|sat --base <zone>
 
 - `plan` computes the grid (the scale of the tiles of the target zoom at the highest latitude of the extent, the camera altitude it needs, the number of images and tiles, the disk space) and writes `grille.json` under `<work_dir>/tuiles_brut/<layer>-<theatre>-z<zoom>-<zone>/`. It does not touch DCS. The extent is a GeoJSON polygon (`--emprise`, used as it is) or a latitude/longitude rectangle (`--rectangle`).
 - `capture` plays the grid, one image per cell, in a serpentine order; it calibrates the camera scale at the start of each run, checks the map mode, and resumes where it stopped (a cell whose image exists is skipped). `--duree-max-s` makes it stop by itself, cleanly, before that time. A cell where the screen does not change at all (sea, flat desert) is taken after 3 s of stillness.
+- `--attente-s <seconds>` (capture): waits that long after each square settles, holding the camera, then keeps a second picture and logs how much changed in between (0 by default: no wait).
 - `tuiler` reprojects the complete grid to the tiles of the target zoom (each tile pixel looks up its point in the nearest capture, bilinear, a single resampling), builds the zoom levels down to `--zoom-min` (default 8) as 2 x 2 averages (weighted by transparency), and writes tar parts of at most 300 MB with a manifest and a layer description under `<work_dir>/out/tuiles/`. On an incomplete grid it writes nothing and exits with code 4. `--processus` defaults to the number of cores minus two (at least one). It keeps one series per layer, theatre and zone, named by the target zoom and pyramid included (`<layer>-<theatre>-<zone>_z<zoom>_NNN.tar`): the new parts and manifest replace the previous ones only once everything is written, and a manifest of another target zoom for the same zone makes it refuse (use another `--nom`). When the extent is a GeoJSON FeatureCollection, the manifest also lists the rectangle of each feature (`zones`).
 - `aerodromes` turns the captures of the charts (`out/<theatre>/<Base>/`) into zoom 17 and 18 tiles of the `alt` layer, without any new capture. It keeps one series per zoom (17 and 18). Its manifest lists the area of each chart (`zones`).
 - `zones-aerodromes` writes those chart areas as a GeoJSON FeatureCollection, one rectangle per airfield (default `<work_dir>/out/tuiles/zones-aerodromes-<theatre>.geojson`), to use as the `--emprise` of a capture pass of the airfields (the Sat layer at zoom 17, for example). It does not touch DCS.

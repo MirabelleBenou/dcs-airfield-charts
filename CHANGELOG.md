@@ -16,6 +16,10 @@ Each version is a GitHub release, tagged `AC-V<major>.<minor>.<patch>`. A new ve
 
 - When the F10 map keeps moving on a square past the usual 10 seconds, the `capture` command tries that square once more at once, waiting up to 30 seconds. If it settles, its image is kept as any other (its line in `captures.jsonl` says `"relance": true`). If it still does not, the square is left for the next run as before, and two pictures of the whole screen, taken one second apart, are kept beside the pass (in its `_instables` folder) with a small file telling how much of the screen changed and where.
 
+**Map tiles: `capture` can wait a while after the map settles, to check that nothing still changes.**
+
+- A new `--attente-s <seconds>` option of `capture` waits that long after each square settles, holding the camera, then takes the picture again and keeps that later one. Each line of `captures.jsonl` then tells how much of the picture changed meanwhile, and the end of the run gives the mean and the largest change. Without the option, nothing changes.
+
 ## AC-V1.13.0 — 8 December 2026
 
 **Cold War Germany charts rebuilt for DCS 2.9.32.**
