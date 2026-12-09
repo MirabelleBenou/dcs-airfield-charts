@@ -410,7 +410,7 @@ def diff_frac(a, b):
     return float((np.abs(a.astype(np.int16) - b.astype(np.int16)).max(axis=2) > PIX_THR).mean())
 
 
-def move_and_stabilize(x, z, alt, expect_change=True, calme_s=None):
+def move_and_stabilize(x, z, alt, expect_change=True, calme_s=None, timeout_s=None):
     """Comme _move_and_stabilize, en s'assurant que DCS est au premier plan avant et apres (sinon on refait), et que la
     fenetre de DCS n'a pas du etre remise pendant la prise (sinon on refait aussi, sans image de reference d'avant la remise)."""
     global _fg_fail_streak, _last
@@ -418,7 +418,7 @@ def move_and_stabilize(x, z, alt, expect_change=True, calme_s=None):
     while True:
         ensure_dcs_front('avant capture')
         remises = fenetre_remises
-        res = _move_and_stabilize(x, z, alt, expect_change and relances == 0, calme_s)
+        res = _move_and_stabilize(x, z, alt, expect_change and relances == 0, calme_s, timeout_s)
         if fenetre_remises != remises:
             relances += 1
             if relances > FENETRE_RELANCES:
@@ -439,11 +439,13 @@ def move_and_stabilize(x, z, alt, expect_change=True, calme_s=None):
 derniere_prise = {'unchanged': False, 'first_change_s': None}
 
 
-def _move_and_stabilize(x, z, alt, expect_change=True, calme_s=None):
+def _move_and_stabilize(x, z, alt, expect_change=True, calme_s=None, timeout_s=None):
     """Commande la camera, attend l'image stable. Retourne (image pleine, delai_s, n_images, stable, (x,z,alt)).
     calme_s (facultatif) : si aucun changement n'a ete vu depuis la commande, l'image est rendue stable des que ce delai
-    est ecoule (zone uniforme : l'ecran ne change pas d'une case a la suivante)."""
+    est ecoule (zone uniforme : l'ecran ne change pas d'une case a la suivante).
+    timeout_s (facultatif) : plafond de la prise ; None vaut TIMEOUT_S."""
     global _last
+    plafond = TIMEOUT_S if timeout_s is None else timeout_s
     if _last is None:
         _last = grab()
     prev = _last
@@ -472,7 +474,7 @@ def _move_and_stabilize(x, z, alt, expect_change=True, calme_s=None):
             _last = cur
             derniere_prise['unchanged'] = True
             return cur, elapsed, n, True, cmd
-        if elapsed > TIMEOUT_S:
+        if elapsed > plafond:
             _last = cur
             return cur, elapsed, n, False, cmd
         if time.perf_counter() - _last_send > KEEPALIVE_S:

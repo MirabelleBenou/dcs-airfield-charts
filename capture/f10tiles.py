@@ -71,6 +71,8 @@ ZOOM_CONTROLE_MODE = 15                        # le mode se lit toujours a l'alt
 DECALAGE_CONTROLE_MODE_M = 2000.0              # la camera quitte le point de controle (de ce decalage vers le nord) avant d'y prendre l'image
 EDITION_RE = re.compile(r'[0-9]{8}(-[b-z])?')
 
+TIMEOUT_RELANCE_S = 30.0        # plafond de la relance d'une case non stable
+DIAG_ECART_S = 1.0              # ecart entre les deux images de diagnostic d'une case qui reste non stable
 CALME_S = 3.0                   # secondes d'ecran immobile apres la commande : case uniforme prise telle quelle
 _horloge = time.monotonic       # remplacee par les tests
 
@@ -426,6 +428,30 @@ def _etalonner(z, g):
             'mode_airfield': pt['airfield'], 'mode_alt_m': pt['alt_m'], 'mode_image': img_mode.name}
 
 
+def _diagnostic(z, c, alt, delai_premiere, delai_relance):
+    """Case restee non stable apres sa relance : deux images de l'ecran entier a DIAG_ECART_S d'ecart et un .json, dans
+    <dossier de la passe>_instables/ (a cote de la passe). Une erreur se journalise, sans changer le sort de la case."""
+    nom = f'r{c["row"]}_c{c["col"]}'
+    try:
+        d = z.dossier.with_name(z.dossier.name + '_instables')
+        d.mkdir(parents=True, exist_ok=True)
+        im1 = f10capture.grab()
+        time.sleep(DIAG_ECART_S)
+        im2 = f10capture.grab()
+        f10capture.save_png(im1, d / f'{nom}_1.png')
+        f10capture.save_png(im2, d / f'{nom}_2.png')
+        chg = np.abs(im1.astype(np.int16) - im2.astype(np.int16)).max(axis=2) > f10capture.PIX_THR
+        ys, xs = np.nonzero(chg)
+        boite = [int(xs.min()), int(ys.min()), int(xs.max()), int(ys.max())] if len(xs) else None
+        _ecrire_json(d / f'{nom}.json', {
+            'row': c['row'], 'col': c['col'], 'x': c['x'], 'z': c['z'], 'alt': alt, 'couche': z.couche,
+            'delai_premiere_s': round(delai_premiere, 3), 'delai_relance_s': round(delai_relance, 3), 'ecart_s': DIAG_ECART_S,
+            'diff_frac': f10capture.diff_frac(im1, im2), 'pixels_changes': int(len(xs)), 'boite': boite})
+        _log(f'diagnostic : {d / (nom + ".json")}')
+    except Exception as e:
+        _log(f'diagnostic impossible : {e}')
+
+
 def cmd_capture(a):
     z = Zone(a)
     g = assurer_grille(z)
@@ -458,9 +484,19 @@ def cmd_capture(a):
             tt = _horloge()
             f10capture.set_status(f'CAPTURE tuiles {z.dossier.name} {total - len(restantes) + faites_ici + 1}/{total}')
             img, delai, n, ok, cmd = f10capture.move_and_stabilize(c['x'], c['z'], alt, calme_s=CALME_S)
+            relance = False
+            if not ok:
+                _log(f'r{c["row"]}_c{c["col"]} non stable apres {delai:.1f} s : relance (plafond {TIMEOUT_RELANCE_S:.0f} s)')
+                premier_delai = delai
+                img, delai, n, ok, cmd = f10capture.move_and_stabilize(c['x'], c['z'], alt, calme_s=CALME_S,
+                                                                       timeout_s=TIMEOUT_RELANCE_S)
+                relance = ok
+                if ok:
+                    _log(f'r{c["row"]}_c{c["col"]} stable a la relance apres {delai:.1f} s')
             if not ok:
                 non_stables += 1
                 _log(f'r{c["row"]}_c{c["col"]} NON STABLE apres {delai:.1f} s : image non enregistree (reprise a la prochaine execution)')
+                _diagnostic(z, c, alt, premier_delai, delai)
                 durees.append(_horloge() - tt)          # son temps compte dans l'estimation qui protege --duree-max-s
                 continue
             sans_changement = bool(f10capture.derniere_prise['unchanged'])
@@ -470,7 +506,8 @@ def cmd_capture(a):
                 f.write(json.dumps({'row': c['row'], 'col': c['col'], 'x': c['x'], 'z': c['z'], 'rendered_x': cmd[0],
                                     'rendered_z': cmd[1], 'rendered_alt': cmd[2], 'delay_s': round(delai, 3), 'n_images': n,
                                     'mpp': mpp, 'timestamp': datetime.now().isoformat(timespec='milliseconds'),
-                                    'unchanged': sans_changement, 'first_change_s': premier}) + '\n')
+                                    'unchanged': sans_changement, 'first_change_s': premier,
+                                    **({'relance': True} if relance else {})}) + '\n')
             inchangees += sans_changement
             durees.append(_horloge() - tt)
             faites_ici += 1

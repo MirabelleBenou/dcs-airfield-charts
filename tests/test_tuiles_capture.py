@@ -167,7 +167,7 @@ def test_tu4_une_image_non_stable_n_est_pas_enregistree(monde_capture, monkeypat
     def instable(x, z, alt, expect_change=True, **kw):
         img, delai, n, ok, cmd = reel(x, z, alt, expect_change, **kw)
         appels.append((x, z))
-        if len(appels) == 12:                                 # une case (decalage, controle, decalage et etalonnage en prennent 9)
+        if len(appels) in (12, 13):                           # une case (decalage, controle, decalage et etalonnage en prennent 9) et sa relance
             return img, 10.0, n, False, cmd
         return img, delai, n, ok, cmd
     monkeypatch.setattr(f10capture, 'move_and_stabilize', instable)

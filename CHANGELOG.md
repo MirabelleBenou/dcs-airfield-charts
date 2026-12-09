@@ -10,6 +10,12 @@ Each version is a GitHub release, tagged `AC-V<major>.<minor>.<patch>`. A new ve
 - **Minor** version (1.**x**.0): new charts, a new tool or document, or a visible change to every chart.
 - **Patch** version (1.2.**x**): corrections to some charts or files.
 
+## Unreleased
+
+**Map tiles: a capture square that will not settle gets a second, longer try, and leaves two pictures behind.**
+
+- When the F10 map keeps moving on a square past the usual 10 seconds, the `capture` command tries that square once more at once, waiting up to 30 seconds. If it settles, its image is kept as any other (its line in `captures.jsonl` says `"relance": true`). If it still does not, the square is left for the next run as before, and two pictures of the whole screen, taken one second apart, are kept beside the pass (in its `_instables` folder) with a small file telling how much of the screen changed and where.
+
 ## AC-V1.13.0 — 8 December 2026
 
 **Cold War Germany charts rebuilt for DCS 2.9.32.**
