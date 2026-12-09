@@ -19,6 +19,7 @@ import numpy as np
 from .compose import ENTREE_LONGUEUR_M
 
 REPERE_FUSION_M = 90.0                 # deux sorties a 90 m au plus l'une de l'autre le long de l'axe (comparee a la derniere du groupe) : un repere
+SUR_AXE_M = 1.0                        # une sortie a moins de 1 m de l'axe de piste n'a pas de cote
 STATUTS = ('certaine', 'rn5_seule')    # les seuls statuts de sortie qui donnent un repere
 CAPTURE_DIR = Path(__file__).resolve().parent.parent / 'capture'
 
@@ -33,6 +34,7 @@ class Repere:
     z: float                           # moyenne des z des sorties
     ligne: np.ndarray                  # (n, 2) : la ligne de l'etiquette, depuis la piste, ENTREE_LONGUEUR_M m au plus
     ligne_source: str                  # 'axe' (axe d'une sortie) ou 'perpendiculaire'
+    sur_axe: bool = False              # perpendiculaire d'un groupe dont la premiere sortie est a moins de 1 m de l'axe de piste : le cote droit
 
     def as_dict(self):
         return {'repere': self.nom, 'piste': self.piste, 'sorties': list(self.sorties), 'cotes': list(self.cotes), 'x': self.x, 'z': self.z}
@@ -78,8 +80,7 @@ def _couper(pts, longueur):
 def ligne_du_groupe(rw, groupe, longueur=ENTREE_LONGUEUR_M):
     """(ligne (n, 2), source) de l'etiquette d'un groupe de sorties de la piste `rw` : l'axe de la sortie dont l'axe est le plus long
     (a egalite la premiere du groupe), oriente depuis son extremite la plus proche de l'axe de piste, coupe a `longueur` m ; sans axe
-    (sortie `rn5_seule`), de la premiere sortie, perpendiculairement a la piste, du cote ou elle se trouve (le cote droit au cas ou elle serait
-    sur l'axe), sur `longueur` m."""
+    (sortie `rn5_seule`), de la premiere sortie, perpendiculairement a la piste, du cote ou elle se trouve (le cote droit si elle est a moins de `SUR_AXE_M` de l'axe), sur `longueur` m."""
     axes = [[(float(p[0]), float(p[1])) for p in s.get('axe') or []] for s in groupe]
     axes = [a for a in axes if len(a) >= 2 and _longueur(a) > 0.0]
     if axes:
@@ -89,9 +90,10 @@ def ligne_du_groupe(rw, groupe, longueur=ENTREE_LONGUEUR_M):
         return np.array(_couper(axe, longueur), float), 'axe'
     s0 = groupe[0]
     x, z = float(s0['x']), float(s0['z'])
-    cote = -1.0 if rw.to_st(x, z)[1] < 0 else 1.0
+    t = rw.to_st(x, z)[1]
+    cote = -1.0 if t <= -SUR_AXE_M else 1.0
     nx, nz = -math.sin(rw.h), math.cos(rw.h)                   # la normale a droite du cap (t > 0)
-    return np.array([(x, z), (x + nx * cote * longueur, z + nz * cote * longueur)], float), 'perpendiculaire'
+    return np.array([(x, z), (x + nx * cote * longueur, z + nz * cote * longueur)], float), ('perpendiculaire sur l\'axe' if abs(t) < SUR_AXE_M else 'perpendiculaire')
 
 
 def reperes_de_inventaire(inv):
@@ -115,7 +117,8 @@ def reperes_de_inventaire(inv):
     for i, (nom, g) in enumerate(groupes, 1):
         ligne, source = ligne_du_groupe(rws[nom], g)
         out.append(Repere(f'H{i}', nom, [s['id'] for s in g], sorted({s['cote'] for s in g}),
-                          sum(s['x'] for s in g) / len(g), sum(s['z'] for s in g) / len(g), ligne, source))
+                          sum(s['x'] for s in g) / len(g), sum(s['z'] for s in g) / len(g), ligne,
+                          'perpendiculaire' if source.startswith('perp') else source, source.endswith("l'axe")))
     return out
 
 
@@ -156,6 +159,9 @@ def reperes_base(cfg, theatre, base, folder, log=print):
     except Exception as e:  # noqa: BLE001 - un repere manquant ne doit pas faire echouer le rendu de la base
         log(f'reperes : aucun (inventaire des sorties en erreur : {e!r})')
         return []
+    for m in res:
+        if m.sur_axe:
+            log(f"reperes : {m.nom} sur l'axe de piste, cote droit")
     if not res:
         log('reperes : aucun (aucune sortie certaine ni rn5_seule)')
     else:
