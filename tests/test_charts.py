@@ -149,7 +149,7 @@ def test_c7_ramat_david(charts):
     assert len(data.parkings) == 86 and abs(data.n_shelter - 33) <= 4
     assert [p.id for p in pages] == ['10-9', '10-9A', '11-1']          # 10-9 + 1 page + 11-1 (ILS 33)
     assert pages[0].info['reduced'] and all(0.70 <= k < 1.0 for k in pages[0].info['reduced'].values())
-    assert data.osm_kept == [] and sorted(pages[0].info['labels']) == sorted(f'H{i}' for i in range(1, 14))      # sans releve du jeu : les reperes H1 a H13
+    assert data.osm_kept == [] and sorted(pages[0].info['labels']) == sorted(f'H{i}' for i in range(1, 13))      # sans releve du jeu : les reperes H1 a H12
     assert [(b.kind, b.callsign, b.text) for b in data.beacons] == [('VORTAC', 'RMD', '113.70 CH84X'), ('NDB', 'RMD', '368')]
     assert {e.name: e.ils for e in data.ends}['33'] == 'RMD 111.10'
 
