@@ -1,5 +1,5 @@
 """Lot parkings : fichiers de downloads/parkings/ face aux faits du jeu (sans echantillon). Les trois theatres releves
-dans le jeu (GAME) se regenerent depuis render/data/game/ ; les huit autres restent tels que pydcs 84f6335 les a produits."""
+dans le jeu (GAME) se regenerent depuis render/data/game/ ; les neuf autres restent tels que pydcs les a produits (84f6335 ; c6e16c8 pour l'Afghanistan)."""
 import json
 import shutil
 from pathlib import Path
@@ -15,6 +15,7 @@ PUB = ROOT / 'downloads' / 'parkings'
 KEYS = [k for _, k in ep.THEATRES]
 GAME_FILES = sorted([f'{k}.json' for k in ep.GAME] + ['aircraft.json'])
 PYDCS_SOURCE = 'pydcs 84f6335 (LGPL-3.0): parking stands of the DCS mission editor'
+PYDCS_SOURCE_AFGHANISTAN = 'pydcs c6e16c8 (LGPL-3.0): parking stands of the DCS mission editor'
 
 
 def _version():
@@ -85,7 +86,8 @@ def test_theatre_file(module, key):
         for p in a['parkings']:
             assert set(p) == {'parking', 'parking_id', 'x', 'y', 'heli', 'plane', 'length', 'width', 'height'}
     if key not in ep.GAME:
-        assert d['source'] == PYDCS_SOURCE                           # fige jusqu'a son releve dans le jeu
+        # fige jusqu'a son releve dans le jeu
+        assert d['source'] == (PYDCS_SOURCE_AFGHANISTAN if key == 'Afghanistan' else PYDCS_SOURCE)
         return
     assert d['source'] == _source()
     terrain = ep.load_terrain(key)
@@ -113,6 +115,16 @@ def test_game_counts():
     counts = {k: (len(d['airdromes']), sum(len(a['parkings']) for a in d['airdromes']))
               for k in ep.GAME for d in [_load(PUB / f'{k}.json')]}
     assert counts == {'GermanyCW': (247, 7724), 'Syria': (224, 3976), 'Caucasus': (21, 900)}
+
+
+def test_afghanistan_counts_and_unique_stands():
+    d = _load(PUB / 'Afghanistan.json')
+    assert d['theatre'] == 'Afghanistan' and d['source'] == PYDCS_SOURCE_AFGHANISTAN
+    assert len(d['airdromes']) == 26
+    assert sum(len(a['parkings']) for a in d['airdromes']) == 1381
+    for a in d['airdromes']:
+        pk = [p['parking'] for p in a['parkings']]
+        assert len(set(pk)) == len(pk) and a['parkings']
 
 
 def test_syria_first_airdrome():

@@ -20,6 +20,7 @@ from render import dcsdata, gamedata  # noqa: E402
 
 # cle courte du theatre (geo.theatre_module) -> cle (valeur `theatre` d'un .miz) : les fichiers de downloads/parkings/
 THEATRES = [
+    ('afghanistan', 'Afghanistan'),
     ('caucasus', 'Caucasus'),
     ('falklands', 'Falklands'),
     ('germany', 'GermanyCW'),
@@ -32,8 +33,8 @@ THEATRES = [
     ('syria', 'Syria'),
     ('thechannel', 'TheChannel'),
 ]
-# cle -> theatre releve dans le jeu (render/data/game/<theatre>.json) ; les 8 autres restent tels que pydcs 84f6335 les a
-# produits
+# cle -> theatre releve dans le jeu (render/data/game/<theatre>.json) ; les 9 autres restent tels que pydcs les a produits
+# (84f6335 ; c6e16c8 pour l'Afghanistan)
 GAME = {'Caucasus': 'Caucasus', 'GermanyCW': 'GermanyColdWar', 'Syria': 'Syria'}
 GAME_AIRCRAFT = gamedata.GAME_DIR / 'aircraft.json'
 PYDCS_NOT_INSTALLED = 'pydcs 84f6335 (LGPL-3.0)'

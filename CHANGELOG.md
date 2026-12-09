@@ -12,6 +12,10 @@ Each version is a GitHub release, tagged `AC-V<major>.<minor>.<patch>`. A new ve
 
 ## Unreleased
 
+**Downloads: Afghanistan added to the parking stands and the ICAO codes.**
+
+- `downloads/parkings/Afghanistan.json` and `downloads/navaids/Afghanistan.json` give the airfields of the Afghanistan map, their parking stands and their ICAO codes, from pydcs `c6e16c8` and OurAirports, like the other theatres not read in the game. No beacons yet (`null`), and no charts for this theatre.
+
 **Airfield diagrams: runway junctions marked H1, H2… until the taxiway signs are read.**
 
 - On the 10-9 of an airfield whose taxiway signs have not been read in DCS, every place where a taxiway meets a runway now carries a mark, H1, H2…, numbered along each runway from the threshold with the lowest heading. One taxiway keeps one mark on both sides of a runway and from one runway to the next as long as it does not branch (a crossing road or a holding bay that leads nowhere does not count). Each access to a runway gets its own label, off the pavement beside the taxiway, with a thin line to its holding point; a taxiway between two runways gets one label with a line to each end. These are marks, not DCS names: the names read on the signs will replace them. The other pages are unchanged.

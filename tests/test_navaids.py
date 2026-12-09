@@ -1,5 +1,5 @@
 """Lot ac-oaci-balises-export : codes OACI et balises de downloads/navaids/ (sans echantillon ; la derniere partie en demande).
-Les trois theatres releves dans le jeu (ep.GAME) se regenerent ; les huit autres restent tels que pydcs 84f6335 les a produits."""
+Les trois theatres releves dans le jeu (ep.GAME) se regenerent ; les neuf autres restent tels que pydcs les a produits (84f6335 ; c6e16c8 pour l'Afghanistan)."""
 import json
 import os
 import re
@@ -206,9 +206,9 @@ def _version():
     return json.loads((gamedata.GAME_DIR / 'Syria.json').read_text(encoding='utf-8'))['dcs_version']
 
 
-def test_eleven_files_and_readme():
+def test_twelve_files_and_readme():
     assert sorted(p.name for p in PUB.iterdir()) == sorted([f'{k}.json' for k in KEYS] + ['README.md'])
-    assert len(KEYS) == 11
+    assert len(KEYS) == 12
 
 
 @pytest.mark.parametrize('module,key', ep.THEATRES)
@@ -229,7 +229,8 @@ def test_committed_theatre(module, key):
         assert len(aps) == len(terrain.airports)
         assert {a['airdromeId']: a['name'] for a in aps} == {ap.id: ap.name for ap in terrain.airports.values()}
     else:
-        assert src['airfields'] == 'pydcs 84f6335 (LGPL-3.0): airfield names and positions'   # fige
+        pydcs = 'c6e16c8' if key == 'Afghanistan' else '84f6335'
+        assert src['airfields'] == f'pydcs {pydcs} (LGPL-3.0): airfield names and positions'   # fige
     park = _load(PARK / f'{key}.json')['airdromes']
     assert [(a['airdromeId'], a['name']) for a in aps] == [(a['airdromeId'], a['name']) for a in park]
     for a in aps:
@@ -254,7 +255,8 @@ def test_committed_theatre(module, key):
 def test_committed_icao_counts():
     counts = {k: sum(1 for a in _load(PUB / f'{k}.json')['airdromes'] if a['icao']) for k in KEYS}
     assert counts['Caucasus'] == 12 and counts['PersianGulf'] == 28 and counts['Syria'] == 47 and counts['GermanyCW'] == 91
-    assert sum(counts.values()) == 302
+    assert counts['Afghanistan'] == 21
+    assert sum(counts.values()) == 323
 
 
 def test_soganlug_has_no_code():
