@@ -271,6 +271,7 @@ def test_republish_of_the_old_engine_page_equals_the_new_engine_page(charts, mon
     reduction dans le moteur et dans republish) : les deux voies doivent donner les memes etiquettes aux memes places."""
     data = copy.copy(charts[base][0])
     data.osm_ways, data.osm_kept = [], []         # sans etiquettes de taxiway : le moteur les pose apres les caps, republish apres les avoir lues
+    data.reperes = []                             # ni reperes H (lot ac-reperes-sorties-piste)
     real_caps, real_nav, real_grad = page.place_caps, page.place_navaid_labels, page.place_graduations
     shrink = lambda fr: (fr[0] + 14.0, fr[1] + 14.0, fr[2] - 28.0, fr[3] - 28.0)
     forced = []
