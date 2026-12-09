@@ -368,14 +368,14 @@ def taxiway_labels(doc, data, view, frame, corners, extra_forbidden, park_xy, lo
     (`layout.place_labels_passes`) : la plus longue ligne ; toutes les lignes, positions plus fines ; 5 pt ; etiquette deportee
     avec un trait. Toutes les entrees passent par la passe 1 ; les passes 2 a 4 ne traitent que les entrees dont la ligne coupe le cadre.
     Avec `avec_reperes` (la 10-9 seulement), les reperes de `data.reperes` (H1, H2... : une base sans releve du jeu) sont posees comme des
-    entrees de piste, une etiquette par repere, par les memes passes ; la 10-8 ne les recoit pas.
+    entrees de piste, une etiquette par identifiant (`Repere.etiquette`, sur la voie partagee d'un identifiant lie), par les memes passes ; la 10-8 ne les recoit pas.
     Un nom sans entree de piste n'a pas d'etiquette (journal `etiquettes sans entree de piste`). Une entree a poser sans place : ligne
     `ERREUR etiquette de taxiway sans place`. Ecrit le calque `Taxiway labels`, journalise comme le moteur. Partagee par la 10-9 et la 10-8. Retourne ({nom: (cx, cy)}, elements SVG des etiquettes, traits et points d'attache
     (obstacles de la graduation))."""
     fx, fy, fw, fh = frame
     placed = {}
     taxi_rects = []
-    marks = list(getattr(data, 'reperes', None) or []) if avec_reperes else []
+    marks = [m for m in (getattr(data, 'reperes', None) or []) if m.etiquette] if avec_reperes else []
     if data.osm_ways or marks:
         size = pt(6.0)
         stats = {}
