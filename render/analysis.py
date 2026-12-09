@@ -95,7 +95,7 @@ class ChartData:
     f10_img: object = None     # lot heliports-fond (4.3) : mosaique (RGB, icone et nom de l'heliport effaces), seulement sur fond F10
     taxiway_source: str = 'aucun'  # origine des noms de taxiways : 'jeu' (releve taxiways_dcs) ou 'aucun' (pas de releve : pas d'etiquette)
     ils_antennas: dict = field(default_factory=dict)   # lot ac-approche-ils : par nom d'extremite ILS, antennes du localizer et du glide (`ils_antenna_info`)
-    reperes: list = field(default_factory=list)        # lot ac-reperes-sorties-piste : reperes H1, H2... (`reperes.Repere`, une par jonction ; les jonctions liees ont le meme nom) d'une base sans releve du jeu, que la 10-9 dessine (une etiquette par identifiant)
+    reperes: list = field(default_factory=list)        # lot ac-reperes-sorties-piste : reperes H1, H2... (`reperes.Repere`, une par jonction ; les jonctions liees ont le meme nom) d'une base sans releve du jeu, dont la 10-9 dessine les acces (`Repere.acces` : une etiquette par acces a une piste)
 
     @property
     def on_f10(self):
@@ -421,7 +421,7 @@ def analyze(cfg, theatre, base, year=1985.0, icao=None, osm_path=None, osm_dir=N
         marks = []
         log('reperes : aucun (aucune piste)')
     else:
-        marks = reperes.reperes_base(cfg, theatre, base, folder, log=log)
+        marks = reperes.reperes_base(cfg, theatre, base, folder, log=log, postes=[(sl.x, sl.z) for sl in facts.slots])
     code = icao or osm_icao or base
     icao_known = bool(icao or osm_icao)
 

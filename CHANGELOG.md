@@ -14,7 +14,7 @@ Each version is a GitHub release, tagged `AC-V<major>.<minor>.<patch>`. A new ve
 
 **Airfield diagrams: runway junctions marked H1, H2… until the taxiway signs are read.**
 
-- On the 10-9 of an airfield whose taxiway signs have not been read in DCS, every place where a taxiway meets a runway now carries a mark, H1, H2…, numbered along each runway from the threshold with the lowest heading. One taxiway keeps one mark, written once, on both sides of a runway and from one runway to the next as long as it does not branch (a crossing road does not count). These are marks, not DCS names: the names read on the signs will replace them. The other pages are unchanged.
+- On the 10-9 of an airfield whose taxiway signs have not been read in DCS, every place where a taxiway meets a runway now carries a mark, H1, H2…, numbered along each runway from the threshold with the lowest heading. One taxiway keeps one mark on both sides of a runway and from one runway to the next as long as it does not branch (a crossing road or a holding bay that leads nowhere does not count). Each access to a runway gets its own label, off the pavement beside the taxiway, with a thin line to its holding point; a taxiway between two runways gets one label with a line to each end. These are marks, not DCS names: the names read on the signs will replace them. The other pages are unchanged.
 
 **Map tiles: a capture square that will not settle gets a second, longer try, and leaves two pictures behind.**
 

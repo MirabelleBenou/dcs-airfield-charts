@@ -5,12 +5,12 @@ Un repere est un endroit ou une voie rejoint une piste : les sorties de l'invent
 sont numerotes le long de chaque piste depuis le seuil au plus petit cap, puis d'une piste a l'autre. Ce ne sont pas des noms du jeu :
 ils tiennent la place des noms de taxiways tant que les panneaux n'ont pas ete lus ; la 10-9 les dessine comme des noms (`compose`).
 
-Chaque jonction porte la ligne que suit le placement d'une etiquette (`ligne`, coupee a `ENTREE_LONGUEUR_M`) : l'axe de sa sortie la
-plus longue, orienté depuis la piste, ou, sans axe, la perpendiculaire a la piste du cote de la sortie.
-
 Une meme voie garde un meme identifiant (R1247) : deux jonctions de pistes differentes sont liees quand une seule voie les relie sans
-embranchement (`liens_de_inventaire`) ; les liens se composent, les jonctions liees portent le meme nom, et l'identifiant n'a qu'une
-etiquette, posee sur la voie partagee (`Repere.etiquette`).
+embranchement (`liens_de_inventaire`) ; les liens se composent et les jonctions liees portent le meme nom.
+
+Chaque acces a une piste (R1250) porte sa propre etiquette (`Acces`) : un cote d'une jonction, ou la bretelle d'un lien entre deux pistes
+(un seul acces, deux points d'attente). L'acces donne la ligne que suit le placement (`ligne_du_groupe`) et ses points d'attente
+(`point_attente`) ; la 10-9 pose l'etiquette hors du revetement, reliee a chaque point d'attente par un trait fin (`compose.acces_labels`).
 """
 import math
 import re
@@ -22,12 +22,23 @@ import numpy as np
 from scipy import ndimage as ndi
 from scipy.spatial import cKDTree
 
-from .compose import ENTREE_LONGUEUR_M
+from .compose import ENTREE_LONGUEUR_M, RW_EXT_W
 
 REPERE_FUSION_M = 90.0                 # deux sorties a 90 m au plus l'une de l'autre le long de l'axe (comparee a la derniere du groupe) : un repere
 SUR_AXE_M = 1.0                        # une sortie a moins de 1 m de l'axe de piste n'a pas de cote
 STATUTS = ('certaine', 'rn5_seule')    # les seuls statuts de sortie qui donnent un repere
 CAPTURE_DIR = Path(__file__).resolve().parent.parent / 'capture'
+
+
+@dataclass
+class Acces:
+    """Un acces a une piste (R1250) : une etiquette. `bretelle` : la voie d'un lien entre deux pistes (deux sorties, deux points d'attente)."""
+    nom: str                           # le nom de l'identifiant ('H3')
+    sorties: list                      # ids des sorties de l'acces (la bretelle : les deux sorties du lien, la plus basse d'abord)
+    ligne: np.ndarray                  # (n, 2) : la ligne de l'acces (la voie du lien, ou `ligne_du_groupe` du cote), de la piste vers l'exterieur
+    ancres: list                       # [(x, z)] : un point d'attente par sortie de la bretelle, un seul sinon
+    bretelle: bool = False
+    sur_axe: bool = False              # perpendiculaire d'un groupe dont la premiere sortie est a moins de 1 m de l'axe de piste : le cote droit
 
 
 @dataclass
@@ -38,10 +49,7 @@ class Repere:
     cotes: list                        # cotes des sorties, tries, sans doublon
     x: float                           # moyenne des x des sorties
     z: float                           # moyenne des z des sorties
-    ligne: np.ndarray                  # (n, 2) : la ligne de l'etiquette, depuis la piste, ENTREE_LONGUEUR_M m au plus
-    ligne_source: str                  # 'axe' (axe d'une sortie) ou 'perpendiculaire'
-    sur_axe: bool = False              # perpendiculaire d'un groupe dont la premiere sortie est a moins de 1 m de l'axe de piste : le cote droit
-    etiquette: bool = True             # la jonction qui porte l'etiquette de son identifiant (une par identifiant) ; ligne_source 'voie partagee' si l'identifiant est lie
+    acces: list = field(default_factory=list)      # les `Acces` comptes a cette jonction : un par cote, une bretelle a la premiere jonction qui la rencontre
 
     def as_dict(self):
         return {'repere': self.nom, 'piste': self.piste, 'sorties': list(self.sorties), 'cotes': list(self.cotes), 'x': self.x, 'z': self.z}
@@ -116,6 +124,9 @@ TUBE_TOL_M = 2.0                       # le tube de la voie deborde de 2 m de sa
 BANDE_M = 20.0                         # un depart de revetement est un embranchement s'il se poursuit sur 20 m au-dela du tube (un conge dépasse le bord d'une voie de moins de 20 m ; une voie ou une aire va plus loin)
 TOL_GRILLE_M = 1.6                     # erreur de discretisation de la grille (1,6 cellule) : contact avec le tube et fin de la bande
 CONGE_M = 50.0                         # zone des conges de raccordement : 50 m autour de chaque bouche, environ deux largeurs d'une voie courante (le graphe .rn5 s'y ramifie aux conges) ; aucun embranchement n'y compte
+CUL_DE_SAC_M = 100.0                   # une aire d'attente ou une raquette s'etend a moins de 100 m de sa voie (Konya : 79 m mesures) ; une voie qui mene ailleurs va plus loin (R1253)
+ACCES_LIGNE_M = 400.0                  # la ligne d'un acces simple (et de chaque bout d'une bretelle) : 400 m depuis la piste, assez pour y trouver le point d'attente
+ATTENTE_M = 30.0                       # le point d'attente d'un acces : 30 m au-dela de la bande interdite de la piste (demi-largeur de la piste + demi-bande de la page), ou le roulage s'arrete avant de s'engager
 
 
 def _capture():
@@ -179,15 +190,16 @@ def _bouche(res, s):
     return (int(ii[k]), int(jj[k])) if d[k] * RESEAU_M <= BOUCHE_M else None
 
 
-def _departs(res, chemin):
+def _departs(res, chemin, postes=()):
     """(largeur de la voie, departs) le long du chemin (cellules (n, 2)) : la largeur est 2 x le LARGEUR_CENTILE-ieme centile de la demi-largeur du
     revetement sur le chemin ; un depart est un morceau de revetement de la bande (BANDE_M) au-dela du tube de la voie (demi-largeur + TUBE_TOL_M),
-    accole au tube. Chaque depart : s (abscisse m le long du chemin), cote (+1 / -1), largeur (m, la sienne), suite (il se poursuit au-dela de la bande)."""
+    accole au tube. Chaque depart : s (abscisse m le long du chemin), cote (+1 / -1), largeur (m, la sienne), suite (il se poursuit au-dela de la bande),
+    cul_de_sac (la partie du reseau hors du tube qui le prolonge reste a CUL_DE_SAC_M au plus du chemin et ne porte aucun des `postes` (x, z) du jeu : R1253)."""
     N, dtP = res['N'], res['dtP']
     hw = dtP[chemin[:, 0], chemin[:, 1]]
     h0 = float(np.percentile(hw, LARGEUR_CENTILE))
     a = h0 + TUBE_TOL_M
-    marge = int(math.ceil((a + BANDE_M) / RESEAU_M)) + 2
+    marge = int(math.ceil(max(a + BANDE_M, CUL_DE_SAC_M) / RESEAU_M)) + 3        # la fenetre voit toute partie du reseau a CUL_DE_SAC_M du chemin, et une cellule de plus
     lo = np.maximum(chemin.min(0) - marge, 0)
     hi = np.minimum(chemin.max(0) + marge + 1, N.shape)
     sub = (slice(lo[0], hi[0]), slice(lo[1], hi[1]))
@@ -196,7 +208,16 @@ def _departs(res, chemin):
     pm = np.zeros(Nc.shape, bool)
     pm[q[:, 0], q[:, 1]] = True
     D = ndi.distance_transform_edt(~pm) * RESEAU_M
-    lab, nl = ndi.label(Nc & (D > a) & (D <= a + BANDE_M), structure=np.ones((3, 3)))
+    hors = Nc & (D > a)
+    lab, nl = ndi.label(hors & (D <= a + BANDE_M), structure=np.ones((3, 3)))
+    pleine, npl = ndi.label(hors, structure=np.ones((3, 3)))       # la partie du reseau hors du tube, en entier
+    loin_max = ndi.maximum(D, pleine, np.arange(1, npl + 1))
+    avec_poste = set()
+    for x, z in postes:
+        i = int(math.floor((float(x) - res['x0']) / RESEAU_M)) - lo[0]
+        j = int(math.floor((float(z) - res['z0']) / RESEAU_M)) - lo[1]
+        if 0 <= i < pleine.shape[0] and 0 <= j < pleine.shape[1] and pleine[i, j]:
+            avec_poste.add(int(pleine[i, j]))
     arc = np.concatenate([[0.0], np.cumsum(np.hypot(*np.diff(q, axis=0).T))]) * RESEAU_M
     tang = ndi.uniform_filter1d(np.gradient(q.astype(float), axis=0), 15, axis=0)
     tang /= np.maximum(np.linalg.norm(tang, axis=1, keepdims=True), 1e-9)
@@ -212,21 +233,23 @@ def _departs(res, chemin):
         v = np.stack([ii, jj], 1) - q[k]
         cr = tang[k, 0] * v[:, 1] - tang[k, 1] * v[:, 0]
         loin = d > a + BANDE_M / 2
+        pl = int(pleine[ii[0], jj[0]])                    # la partie en entier dont ce depart fait partie
         out.append({'s': float(arc[int(np.median(k[touche]))]), 'cote': 1 if np.median(cr[touche]) > 0 else -1,
                     'largeur': float(2 * dtc[ii[loin], jj[loin]].max()) if loin.any() else 0.0,
-                    'suite': bool(d.max() - a >= BANDE_M - TOL_GRILLE_M)})
+                    'suite': bool(d.max() - a >= BANDE_M - TOL_GRILLE_M),
+                    'cul_de_sac': bool(loin_max[pl - 1] <= CUL_DE_SAC_M and pl not in avec_poste)})
     out.sort(key=lambda r: r['s'])
     return 2 * h0, out, float(arc[-1])
 
 
 def _embranchements(largeur, departs, longueur):
-    """Les departs qui sont des embranchements : ceux qui se poursuivent au-dela de la bande, a plus de CONGE_M des deux bouches, et qui ne sont pas
+    """Les departs qui sont des embranchements : ceux qui se poursuivent au-dela de la bande, a plus de CONGE_M des deux bouches, qui ne sont pas
     un croisement (deux departs de cotes opposes, a moins d'une largeur de voie l'un de l'autre le long du chemin, chacun plus etroit que la voie :
-    une route, un chemin de service)."""
+    une route, un chemin de service) et qui ne sont pas une aire en cul-de-sac (`cul_de_sac` : une aire d'attente sans poste, qui ne mene nulle part)."""
     sui = [r for r in departs if r['suite']]
     out = []
     for r in sui:
-        if min(r['s'], longueur - r['s']) <= CONGE_M:
+        if min(r['s'], longueur - r['s']) <= CONGE_M or r['cul_de_sac']:
             continue
         if r['largeur'] < largeur and any(q is not r and q['cote'] != r['cote'] and abs(q['s'] - r['s']) <= largeur and q['largeur'] < largeur for q in sui):
             continue
@@ -234,10 +257,11 @@ def _embranchements(largeur, departs, longueur):
     return out
 
 
-def liens_de_inventaire(inv, detail=None):
+def liens_de_inventaire(inv, detail=None, postes=()):
     """Les liens (`Lien`) entre sorties de pistes differentes d'un `sorties.Inventaire` (statuts `certaine` et `rn5_seule`), triees par ids de piste
     puis de sortie. Il faut `inv.ctx` : le revetement ('pav') et le georef ('g') de la capture. Avec `detail` (une liste), y ajoute un dict par paire
-    de sorties reliees par le revetement : a, b, longueur, largeur, lien, embranchements."""
+    de sorties reliees par le revetement : a, b, longueur, largeur, lien, embranchements. `postes` : les (x, z) des postes de stationnement du jeu (une aire
+    qui en porte un n'est pas une aire d'attente en cul-de-sac)."""
     import cv2  # noqa: F401 - echoue tot si absent
     from skimage.graph import MCP_Geometric
     utiles = [s for s in inv.doc['sorties'] if s['statut'] in STATUTS]
@@ -263,7 +287,7 @@ def liens_de_inventaire(inv, detail=None):
             if not np.isfinite(couts[bb]):
                 continue
             chemin = np.array(mcp.traceback(bb))
-            largeur, departs, longueur = _departs(res, chemin)
+            largeur, departs, longueur = _departs(res, chemin, postes)
             bloc = _embranchements(largeur, departs, longueur)
             if detail is not None:
                 detail.append({'a': sa['id'], 'b': sb['id'], 'longueur': longueur, 'largeur': largeur, 'lien': not bloc, 'embranchements': bloc})
@@ -284,11 +308,27 @@ def _nat(sid):
     return int(re.sub(r'\D', '', sid) or 0)
 
 
-def reperes_et_liens(inv, liens=None):
+def point_attente(rw, ligne):
+    """Le point d'attente d'une ligne tracee depuis la piste `rw` : le premier point ou |t| (la distance a l'axe) atteint la demi-largeur de la piste
+    + la demi-bande interdite de la page + ATTENTE_M, interpole sur le segment ; le dernier point de la ligne si elle n'y arrive pas."""
+    seuil = rw.W / 2 + RW_EXT_W / 2 + ATTENTE_M
+    pts = [(float(p[0]), float(p[1])) for p in ligne]
+    ts = [abs(rw.to_st(x, z)[1]) for x, z in pts]
+    if ts[0] >= seuil:
+        return pts[0]
+    for (x0, z0), (x1, z1), t0, t1 in zip(pts, pts[1:], ts, ts[1:]):
+        if t1 >= seuil:
+            k = (seuil - t0) / (t1 - t0)
+            return (x0 + k * (x1 - x0), z0 + k * (z1 - z0))
+    return pts[-1]
+
+
+def reperes_et_liens(inv, liens=None, postes=()):
     """([Repere], [(nom, Lien)]) d'un inventaire : une jonction par repere (`REPERE_FUSION_M`), numerotes H1, H2... le long des pistes ; les jonctions
-    liees (`liens`, une liste de `Lien` ; sinon `liens_de_inventaire(inv)`) portent le meme nom : une jonction liee a une jonction deja numerotee prend
-    son numero, les autres le numero suivant. Une etiquette par identifiant : celle de sa premiere jonction, sur la voie partagee du premier lien dans l'ordre des
-    numeros (de la jonction la plus basse a l'autre) s'il est lie, sinon sur la ligne de la jonction (`ligne_du_groupe`)."""
+    liees (`liens`, une liste de `Lien` ; sinon `liens_de_inventaire(inv, postes=postes)`) portent le meme nom : une jonction liee a une jonction deja
+    numerotee prend son numero, les autres le numero suivant. Les acces (`Acces`, R1250) sont portes par les jonctions, jonction par jonction, puis
+    cote par cote (l'ordre des noms de cote) : un cote dont une sortie porte un lien est la bretelle de ce lien (un acces par lien, compte a la
+    premiere jonction qui le rencontre ; deux points d'attente, un par sortie, la voie du lien pour ligne), les autres cotes sont des acces simples."""
     rws = {rw.name: rw for rw in inv.rws}
     sorties_ = inv.doc['sorties']
     groupes = []                                              # [(piste, [sortie])]
@@ -305,7 +345,7 @@ def reperes_et_liens(inv, liens=None):
                 cl.append([(s_abs, s)])
         groupes += [(nom, [s for _, s in c]) for c in cl]
     if liens is None:
-        liens = liens_de_inventaire(inv)
+        liens = liens_de_inventaire(inv, postes=postes)
     de = {s['id']: i for i, (_, g) in enumerate(groupes) for s in g}
     parent = list(range(len(groupes)))
 
@@ -324,36 +364,41 @@ def reperes_et_liens(inv, liens=None):
             n += 1
             num[r] = n
         noms_.append(f'H{num[r]}')
-    out = []
-    for i, (nom, g) in enumerate(groupes):
-        ligne, source = ligne_du_groupe(rws[nom], g)
-        out.append(Repere(noms_[i], nom, [s['id'] for s in g], sorted({s['cote'] for s in g}),
-                          sum(s['x'] for s in g) / len(g), sum(s['z'] for s in g) / len(g), ligne,
-                          'perpendiculaire' if source.startswith('perp') else source, source.endswith("l'axe"), False))
     ordre = sorted(liens, key=lambda ln: tuple(sorted((de[ln.a], de[ln.b]))) + (de[ln.a],))
-    porte = {}
-    for ln in ordre:                                          # le premier lien de chaque identifiant (dans l'ordre des numeros) porte son etiquette
-        porte.setdefault(noms_[de[ln.a]], ln)
-    vu = set()
-    for i, r in enumerate(out):                               # une etiquette par identifiant
-        if r.nom in vu:
-            continue
-        vu.add(r.nom)
-        ln = porte.get(r.nom)
-        if ln is None:
-            r.etiquette = True                                # sans lien : la jonction, par la regle de sa ligne
-            continue
-        i, j = sorted((de[ln.a], de[ln.b]))                   # lie : la voie partagee, de la jonction la plus basse a l'autre
-        r = out[i]
-        r.ligne, r.ligne_source, r.sur_axe, r.etiquette = (ln.chemin if de[ln.a] == i else ln.chemin[::-1]), 'voie partagee', False, True
+    par_sortie = {}                                           # id de sortie -> ses liens, dans l'ordre des numeros
+    for ln in ordre:
+        par_sortie.setdefault(ln.a, []).append(ln)
+        par_sortie.setdefault(ln.b, []).append(ln)
+    par_id = {s['id']: s for s in sorties_}
+    out, vus = [], set()
+    for i, (nom, g) in enumerate(groupes):
+        acces = []
+        for cote in sorted({s['cote'] for s in g}):
+            ss = [s for s in g if s['cote'] == cote]
+            lns = []
+            for s in ss:
+                lns += [ln for ln in par_sortie.get(s['id'], []) if all(ln is not q for q in lns)]
+            if not lns:
+                ligne, source = ligne_du_groupe(rws[nom], ss, ACCES_LIGNE_M)
+                acces.append(Acces(noms_[i], [s['id'] for s in ss], ligne, [point_attente(rws[nom], ligne)], False, source.endswith("l'axe")))
+            for ln in lns:
+                if id(ln) in vus:
+                    continue
+                vus.add(id(ln))
+                bouts = [ligne_du_groupe(rws[par_id[sid]['piste']], [par_id[sid]], ACCES_LIGNE_M) for sid in (ln.a, ln.b)]
+                acces.append(Acces(noms_[i], [ln.a, ln.b], np.asarray(ln.chemin, float),
+                                   [point_attente(rws[par_id[sid]['piste']], lg) for sid, (lg, _) in zip((ln.a, ln.b), bouts)], True,
+                                   any(src.endswith("l'axe") for _, src in bouts)))
+        out.append(Repere(noms_[i], nom, [s['id'] for s in g], sorted({s['cote'] for s in g}),
+                          sum(s['x'] for s in g) / len(g), sum(s['z'] for s in g) / len(g), acces))
     return out, [(noms_[de[ln.a]], ln) for ln in ordre]
 
 
-def reperes_de_inventaire(inv, liens=None):
+def reperes_de_inventaire(inv, liens=None, postes=()):
     """Les reperes d'un `sorties.Inventaire` (ou de tout objet a `doc['sorties']` et `rws` : des pistes a `name`, `h` (cap, rad) et `to_st`) : [Repere], une par
     jonction, numerotes H1, H2... sur l'aerodrome ; les jonctions liees partagent un nom (`reperes_et_liens`). Sans `liens`, ils sont cherches sur le
     revetement de `inv.ctx` ; un inventaire sans `ctx` (factice) n'a aucun lien."""
-    return reperes_et_liens(inv, liens)[0]
+    return reperes_et_liens(inv, liens, postes)[0]
 
 
 def rn5_path(cfg, theatre, base):
@@ -369,9 +414,9 @@ def rn5_path(cfg, theatre, base):
     return None
 
 
-def reperes_base(cfg, theatre, base, folder, log=print):
+def reperes_base(cfg, theatre, base, folder, log=print, postes=()):
     """Les reperes de la base capturee `base` (dossier de capture `folder`) : l'inventaire de ses sorties (`sorties.inventaire_base`, avec
-    son .rn5 s'il existe), puis `reperes_et_liens`. Journalise `reperes : <n> jonctions, <m> identifiants (H1-H<m>)` et une ligne par lien
+    son .rn5 s'il existe), puis `reperes_et_liens` (`postes` : les (x, z) des postes de stationnement du jeu). Journalise `reperes : <n> jonctions, <m> identifiants (H1-H<m>)` et une ligne par lien
     (`reperes : lien H<k> <Sa>-<Sb>`). Une base ecartee par l'inventaire, sans sortie utile ou dont l'inventaire ou les liens echouent n'a aucun
     repere (la raison est au journal). Retourne la liste des reperes (une par jonction ; les jonctions liees ont le meme nom)."""
     rn5mod, sorties = _capture()
@@ -387,13 +432,14 @@ def reperes_base(cfg, theatre, base, folder, log=print):
         if not inv.rws:
             log('reperes : aucun (aucune piste)')
             return []
-        res, liens = reperes_et_liens(inv)
+        res, liens = reperes_et_liens(inv, postes=postes)
     except Exception as e:  # noqa: BLE001 - un repere manquant ne doit pas faire echouer le rendu de la base
         log(f'reperes : aucun (inventaire des sorties en erreur : {e!r})')
         return []
     for m in res:
-        if m.sur_axe and m.etiquette:
-            log(f"reperes : {m.nom} sur l'axe de piste, cote droit")
+        for a in m.acces:
+            if a.sur_axe:
+                log(f"reperes : {a.nom} sur l'axe de piste, cote droit")
     if not res:
         log('reperes : aucun (aucune sortie certaine ni rn5_seule)')
         return res
