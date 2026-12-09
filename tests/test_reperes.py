@@ -1,11 +1,13 @@
 """Reperes H1, H2... aux jonctions voie-piste (render/reperes.py) : la regle sur un inventaire factice, puis sur les echantillons
-(DCS_CHARTS_SAMPLES) ; leur place sur la 10-9 et leur absence de la 10-8 et des bases qui ont des noms."""
+(DCS_CHARTS_SAMPLES) ; les etiquettes d'acces de la 10-9 et leur absence de la 10-8 et des bases qui ont des noms."""
 import math
 import re
 from types import SimpleNamespace
 
 import numpy as np
 import pytest
+from shapely.geometry import LineString, Polygon
+from shapely.geometry import box as sbox
 
 from render import analysis, compose, reperes
 from render.svgdoc import Doc
@@ -44,6 +46,7 @@ def noms(res):
 def test_constants_have_the_framed_values():
     assert reperes.REPERE_FUSION_M == 90.0 and reperes.ENTREE_LONGUEUR_M == compose.ENTREE_LONGUEUR_M == 120.0
     assert (reperes.CONGE_M, reperes.LARGEUR_CENTILE, reperes.BANDE_M, reperes.TUBE_TOL_M) == (50.0, 10, 20.0, 2.0)
+    assert (reperes.CUL_DE_SAC_M, reperes.ATTENTE_M) == (100.0, 30.0)
 
 
 # ---------- P5 : la fusion ----------
@@ -120,33 +123,33 @@ def test_runway_names_are_compared_as_text():
     assert [r.piste for r in reperes.reperes_de_inventaire(inventaire([b, a], ex))] == ['01L/19R', '01R/19L']
 
 
-# ---------- P5 : la ligne de l'etiquette ----------
+# ---------- P5 : la ligne d'un groupe (`ligne_du_groupe`) et celle d'un acces (400 m) ----------
 def test_the_perpendicular_line_of_a_group_without_axis_goes_away_from_the_runway_on_its_side():
     rw = piste('09/27', 90.0)                                    # cap est : la droite du cap est le sud (x decroit), la gauche le nord
     for t, sens in ((40.0, -1.0), (-40.0, 1.0)):
-        r = reperes.reperes_de_inventaire(inventaire([rw], [sortie('S1', rw, 100.0, t, statut='rn5_seule', axe=False)]))[0]
-        assert r.ligne_source == 'perpendiculaire' and r.ligne.shape == (2, 2)
+        ligne, source = reperes.ligne_du_groupe(rw, [sortie('S1', rw, 100.0, t, statut='rn5_seule', axe=False)])
+        assert source == 'perpendiculaire' and ligne.shape == (2, 2)
         x0, z0 = rw.to_xz(100.0, t)
-        assert tuple(r.ligne[0]) == (x0, z0)
-        assert r.ligne[1][0] - x0 == pytest.approx(sens * 120.0, abs=1e-6) and r.ligne[1][1] - z0 == pytest.approx(0.0, abs=1e-6)
+        assert tuple(ligne[0]) == (x0, z0)
+        assert ligne[1][0] - x0 == pytest.approx(sens * 120.0, abs=1e-6) and ligne[1][1] - z0 == pytest.approx(0.0, abs=1e-6)
 
 
 def test_the_perpendicular_line_starts_at_the_first_exit_of_the_group():
     rw = piste('09/27', 90.0)
     ex = [sortie('S1', rw, 100.0, 40.0, statut='rn5_seule', axe=False), sortie('S2', rw, 150.0, -40.0, statut='rn5_seule', axe=False)]
-    r = reperes.reperes_de_inventaire(inventaire([rw], ex))[0]
-    assert r.sorties == ['S1', 'S2'] and tuple(r.ligne[0]) == rw.to_xz(100.0, 40.0)
+    assert tuple(reperes.ligne_du_groupe(rw, ex)[0][0]) == rw.to_xz(100.0, 40.0)
 
 
-def test_the_axis_line_is_the_longest_axis_of_the_group_oriented_from_the_runway_and_cut_at_120_m():
+def test_the_axis_line_is_the_longest_axis_of_the_group_oriented_from_the_runway_and_cut_at_the_length():
     rw = piste('09/27', 90.0)
     court = sortie('S1', rw, 100.0, 30.0)                        # axe de 100 m
     long_ = sortie('S2', rw, 150.0, -30.0)
     long_['axe'] = [list(rw.to_xz(150.0, -30.0 - 10.0 * k)) for k in range(21)][::-1]     # 200 m, donne du bout lointain vers la piste
-    r = reperes.reperes_de_inventaire(inventaire([rw], [court, long_]))[0]
-    assert r.ligne_source == 'axe'
-    assert tuple(r.ligne[0]) == pytest.approx(rw.to_xz(150.0, -230.0 + 200.0)) and abs(rw.to_st(*r.ligne[0])[1]) < abs(rw.to_st(*r.ligne[-1])[1])
-    assert sum(math.dist(a, b) for a, b in zip(r.ligne[:-1], r.ligne[1:])) == pytest.approx(120.0)
+    ligne, source = reperes.ligne_du_groupe(rw, [court, long_])
+    assert source == 'axe'
+    assert tuple(ligne[0]) == pytest.approx(rw.to_xz(150.0, -230.0 + 200.0)) and abs(rw.to_st(*ligne[0])[1]) < abs(rw.to_st(*ligne[-1])[1])
+    assert sum(math.dist(a, b) for a, b in zip(ligne[:-1], ligne[1:])) == pytest.approx(120.0)
+    assert len(reperes.ligne_du_groupe(rw, [court, long_], 400.0)[0]) == 21          # 400 m : l'axe entier
 
 
 def test_a_short_axis_is_kept_whole_and_a_tie_keeps_the_first_exit():
@@ -154,14 +157,75 @@ def test_a_short_axis_is_kept_whole_and_a_tie_keeps_the_first_exit():
     a, b = sortie('S1', rw, 100.0, 30.0), sortie('S2', rw, 150.0, 30.0)
     a['axe'] = [[-30.0, 100.0], [-130.0, 100.0]]                 # deux axes de 100 m exactement
     b['axe'] = [[-30.0, 150.0], [-130.0, 150.0]]
-    r = reperes.reperes_de_inventaire(inventaire([rw], [a, b]))[0]
-    assert r.ligne.tolist() == [[-30.0, 100.0], [-130.0, 100.0]]
+    assert reperes.ligne_du_groupe(rw, [a, b])[0].tolist() == [[-30.0, 100.0], [-130.0, 100.0]]
 
 
 def test_a_group_with_a_rn5_only_exit_and_an_axis_uses_the_axis():
     rw = piste('09/27', 90.0)
-    r = reperes.reperes_de_inventaire(inventaire([rw], [sortie('S1', rw, 100.0, 30.0, statut='rn5_seule', axe=False), sortie('S2', rw, 120.0, -30.0)]))[0]
-    assert r.ligne_source == 'axe' and tuple(r.ligne[0]) == rw.to_xz(120.0, -30.0)
+    ligne, source = reperes.ligne_du_groupe(rw, [sortie('S1', rw, 100.0, 30.0, statut='rn5_seule', axe=False), sortie('S2', rw, 120.0, -30.0)])
+    assert source == 'axe' and tuple(ligne[0]) == rw.to_xz(120.0, -30.0)
+
+
+# ---------- P5 : les acces (R1250) ----------
+def acces_de(res):
+    return [(a.nom, a.sorties, a.bretelle) for r in res for a in r.acces]
+
+
+def test_a_crossing_junction_has_two_accesses_one_per_side():
+    rw = piste('09/27', 90.0)
+    res = reperes.reperes_de_inventaire(inventaire([rw], [sortie('S1', rw, 100.0, 30.0), sortie('S2', rw, 150.0, -30.0)]))
+    assert len(res) == 1 and acces_de(res) == [('H1', ['S1'], False), ('H1', ['S2'], False)]          # dans l'ordre des noms de cote : D (t > 0), puis G
+    assert [len(a.ancres) for a in res[0].acces] == [1, 1]
+
+
+def test_a_junction_on_one_side_has_one_access_with_the_exits_of_its_side():
+    rw = piste('09/27', 90.0)
+    res = reperes.reperes_de_inventaire(inventaire([rw], [sortie('S1', rw, 100.0, 30.0), sortie('S2', rw, 150.0, 30.0)]))
+    assert acces_de(res) == [('H1', ['S1', 'S2'], False)]
+
+
+def test_a_linked_taxiway_is_one_access_with_two_holding_points_counted_at_the_first_junction():
+    a, b, ex = deux_pistes(3, 3)
+    res = reperes.reperes_de_inventaire(inventaire([a, b], ex), [lien('A1', 'B1', [[0, 0], [1, 1]])])
+    bretelles = [(r.sorties, ac.sorties, len(ac.ancres)) for r in res for ac in r.acces if ac.bretelle]
+    assert bretelles == [(['A1'], ['A1', 'B1'], 2)]                                                      # a la premiere jonction, pas a la seconde
+    assert acces_de(res) == [('H1', ['A0'], False), ('H2', ['A1', 'B1'], True), ('H3', ['A2'], False), ('H4', ['B0'], False), ('H5', ['B2'], False)]
+    assert next(ac.ligne for r in res for ac in r.acces if ac.bretelle).tolist() == [[0.0, 0.0], [1.0, 1.0]]            # la ligne : la voie du lien
+
+
+def test_a_side_with_a_link_belongs_to_the_link_and_the_other_side_is_a_simple_access():
+    a, b = piste('09/27', 90.0, x=0.0), piste('10/28', 90.0, x=-300.0)
+    ex = [sortie('A0', a, 0.0, 30.0), sortie('A1', a, 40.0, -30.0), sortie('B0', b, 0.0, -30.0)]
+    res = reperes.reperes_de_inventaire(inventaire([a, b], ex), [lien('A0', 'B0', [[0, 0], [1, 1]])])
+    assert acces_de(res) == [('H1', ['A0', 'B0'], True), ('H1', ['A1'], False)]          # D (le lien), puis G
+
+
+def test_the_holding_point_is_where_the_line_reaches_half_the_runway_width_plus_4_plus_30_m_interpolated():
+    rw = piste('09/27', 90.0, largeur=45.0)
+    seuil = 22.5 + 4.0 + 30.0
+    ligne = [list(rw.to_xz(100.0, 30.0 + 10.0 * k)) for k in range(11)]                              # t de 30 a 130 m, des points tous les 10 m
+    x, z = reperes.point_attente(rw, ligne)
+    assert rw.to_st(x, z)[1] == pytest.approx(seuil, abs=1e-9) and rw.to_st(x, z)[0] == pytest.approx(100.0, abs=1e-9)
+    gauche = [list(rw.to_xz(100.0, -30.0 - 10.0 * k)) for k in range(11)]
+    assert rw.to_st(*reperes.point_attente(rw, gauche))[1] == pytest.approx(-seuil, abs=1e-9)           # |t| : les deux cotes
+    res = reperes.reperes_de_inventaire(inventaire([rw], [sortie('S1', rw, 100.0, 30.0)]))
+    assert abs(rw.to_st(*res[0].acces[0].ancres[0])[1]) == pytest.approx(seuil, abs=1e-6)
+
+
+def test_the_holding_point_is_the_last_point_of_a_line_that_stays_closer_and_the_first_of_one_that_starts_beyond():
+    rw = piste('09/27', 90.0, largeur=45.0)
+    courte = [list(rw.to_xz(100.0, 30.0 + 5.0 * k)) for k in range(4)]                                # t de 30 a 45 m : n'arrive pas a 56,5 m
+    assert reperes.point_attente(rw, courte) == tuple(courte[-1])
+    loin = [list(rw.to_xz(100.0, 80.0 + 5.0 * k)) for k in range(4)]
+    assert reperes.point_attente(rw, loin) == tuple(loin[0])
+
+
+def test_a_bretelle_has_a_holding_point_on_the_line_of_each_exit_on_its_own_runway():
+    a, b, ex = deux_pistes(1, 1)
+    res = reperes.reperes_de_inventaire(inventaire([a, b], ex), [lien('A0', 'B0', [[0, 0], [1, 1]])])
+    ac = res[0].acces[0]
+    assert ac.bretelle and ac.sorties == ['A0', 'B0'] and len(ac.ancres) == 2
+    assert abs(a.to_st(*ac.ancres[0])[1]) == pytest.approx(56.5, abs=1e-6) and abs(b.to_st(*ac.ancres[1])[1]) == pytest.approx(56.5, abs=1e-6)
 
 
 # ---------- le journal et les cas sans repere ----------
@@ -211,55 +275,105 @@ def test_a_failing_inventory_gives_no_mark_and_a_log_line(tmp_path, monkeypatch)
     assert lines[-1].startswith('reperes : aucun (inventaire des sorties en erreur') and 'capture illisible' in lines[-1]
 
 
-# ---------- la 10-9 pose les reperes, la 10-8 non ----------
+# ---------- la 10-9 pose les etiquettes d'acces, la 10-8 non ----------
 FRAME = (10.0, 10.0, 100.0, 150.0)
 CORNERS = ((0, 0, 1, 1), (0, 0, 1, 1))
 
 
 class View:
+    """Le plan factice : 0,1 mm par metre, x vers le haut de la page, z vers la droite ; le terrain (x, z) de 0 a 1000 m."""
+    s = 0.1
+
     def pts(self, xz):
-        return np.asarray(xz, float) * 0.1 + 10.0
+        a = np.asarray(xz, float)
+        return np.stack([a[:, 1] * 0.1 + 10.0, 160.0 - a[:, 0] * 0.1], axis=1)
 
     def pt(self, x, z):
-        return (x * 0.1 + 10.0, z * 0.1 + 10.0)
+        return (z * 0.1 + 10.0, 160.0 - x * 0.1)
+
+    def ground(self, X, Y):
+        return (160.0 - np.asarray(Y, float)) / 0.1, (np.asarray(X, float) - 10.0) / 0.1
 
 
-def fake_page_data(marks):
-    rw = SimpleNamespace(p0=(100.0, 700.0), p1=(800.0, 700.0), width=45.0)
-    return SimpleNamespace(osm_ways=[], osm_kept=[], runways=[rw], reperes=marks)
+def fake_page_data(marks, pav=None):
+    rw = SimpleNamespace(p0=(500.0, 100.0), p1=(500.0, 800.0), width=45.0)
+    masque = np.zeros((1000, 1000), bool) if pav is None else pav
+    return SimpleNamespace(osm_ways=[], osm_kept=[], runways=[rw], reperes=marks, georef=SimpleNamespace(x_top=1000.0, z_left=0.0, mpp=1.0),
+                           masks={'pav': masque})
 
 
-def mark(nom, x):
-    return reperes.Repere(nom, '09/27', ['S1'], ['S'], x, 650.0, np.array([[x, 650.0], [x, 530.0]]), 'axe')
+def mark(nom, z, sorties=('S1',), bretelle=False, x_att=440.0):
+    """Une jonction sur la piste factice (x = 500, de z = 100 a 800) : un acces dont la ligne s'eloigne vers le sud (x decroit) jusqu'a x_att."""
+    ligne = np.array([[500.0, z], [x_att, z]])
+    return reperes.Repere(nom, '09/27', list(sorties), ['S'], 500.0, z, [reperes.Acces(nom, list(sorties), ligne, [(x_att, z)], bretelle)])
 
 
 def labels(doc):
     return [e.split('>')[1].split('<')[0] for e in doc.layers.get('Taxiway labels', []) if e.startswith('<text')]
 
 
-def test_the_marks_are_placed_as_runway_entries_only_when_asked():
-    marks = [mark('H1', 300.0), mark('H10', 500.0), mark('H2', 700.0)]
-    d9, lines = Doc(), []
-    placed, rects = compose.taxiway_labels(d9, fake_page_data(marks), View(), FRAME, CORNERS, [], np.empty((0, 2)), lines.append, avec_reperes=True)
-    assert sorted(placed) == ['H1', 'H10', 'H2'] and labels(d9) == ['H1', 'H2', 'H10'] and 'etiquettes placees : 3/3' in lines
-    d8, lines8 = Doc(), []
-    placed8, rects8 = compose.taxiway_labels(d8, fake_page_data(marks), View(), FRAME, CORNERS, [], np.empty((0, 2)), lines8.append)
-    assert placed8 == {} and labels(d8) == [] and rects8 == [] and 'etiquettes placees' not in ' '.join(lines8)
+def place(marks, forbidden=(), pav=None, d=None, avec=True):
+    d, lines = d or Doc(), []
+    res = compose.taxiway_labels(d, fake_page_data(marks, pav), View(), FRAME, CORNERS, list(forbidden), np.empty((0, 2)), lines.append, avec_reperes=avec)
+    return d, lines, res
 
 
-def test_only_the_marks_that_carry_a_label_are_placed_one_label_per_identifier():
-    m1, m2 = mark('H1', 300.0), mark('H1', 500.0)
-    m2.etiquette = False
-    placed, _ = compose.taxiway_labels(Doc(), fake_page_data([m1, m2, mark('H2', 700.0)]), View(), FRAME, CORNERS, [], np.empty((0, 2)), [].append, avec_reperes=True)
-    assert sorted(placed) == ['H1', 'H2']
+def test_the_accesses_are_placed_only_when_asked_one_label_each():
+    marks = [mark('H1', 300.0), mark('H10', 500.0), mark('H2', 700.0, ('S2',))]
+    d9, lines, _ = place(marks)
+    assert sorted(labels(d9)) == ['H1', 'H10', 'H2'] and 'acces places : 3/3' in lines
+    d8, lines8, (placed8, rects8) = place(marks, avec=False)
+    assert placed8 == {} and labels(d8) == [] and rects8 == [] and not any(ln.startswith('acces') for ln in lines8)
 
 
-def test_a_mark_without_room_is_the_label_without_place_error():
-    marks = [mark('H1', 300.0)]
-    lines = []
-    full = [(0.0, 0.0, 200.0, 200.0)]                              # toute la page est interdite
-    compose.taxiway_labels(Doc(), fake_page_data(marks), View(), FRAME, CORNERS, full, np.empty((0, 2)), lines.append, avec_reperes=True)
-    assert f'{compose.LOG_ERROR_LABEL} : H1' in lines
+def test_every_access_has_a_line_and_a_dot_per_holding_point_before_its_label_and_the_log_lines_say_so():
+    d, lines, (_, rects) = place([mark('H1', 300.0), mark('H2', 600.0, ('S2',))])
+    els = d.layers['Taxiway labels']
+    assert [e.split()[0] for e in els] == ['<line', '<circle', '<rect', '<text'] * 2                      # le trait et le point, puis l'etiquette
+    assert sum(e.startswith('<line') for e in els) == 2 and sum(e.startswith('<circle') for e in els) == 2
+    assert len(rects) == 6                                                                               # traits, points et cadres : les obstacles de la graduation
+    assert [ln for ln in lines if ln.startswith('acces H')] == [ln for ln in lines if ln.startswith('acces H')] and len([ln for ln in lines if ln.startswith('acces H')]) == 2
+    assert all(re.fullmatch(r'acces H\d+ \(S\d\) : cout \d+\.\d, [65] pt', ln) for ln in lines if ln.startswith('acces H'))
+    assert lines[-1] == 'acces places : 2/2' or 'acces places : 2/2' in lines
+
+
+def test_a_bretelle_has_one_label_and_a_line_to_each_of_its_two_holding_points():
+    z0, z1 = 300.0, 340.0
+    m = reperes.Repere('H1', '09/27', ['A0'], ['S'], 500.0, z0, [reperes.Acces('H1', ['A0', 'B0'], np.array([[440.0, z0], [440.0, z1]]), [(440.0, z0), (440.0, z1)], True)])
+    d, lines, _ = place([m])
+    assert labels(d) == ['H1'] and sum(e.startswith('<line') for e in d.layers['Taxiway labels']) == 2 and 'acces H1 (A0+B0) : cout' in ' '.join(lines)
+
+
+def test_an_access_with_no_room_is_the_label_without_place_error():
+    lines = place([mark('H1', 300.0)], forbidden=[(0.0, 0.0, 200.0, 200.0)])[1]                       # toute la page est interdite
+    assert f'{compose.LOG_ERROR_LABEL} : H1 (acces S1)' in lines and 'acces places : 0/1' in lines
+
+
+def test_the_label_of_an_access_is_beside_the_pavement_never_on_it():
+    pav = np.zeros((1000, 1000), bool)
+    pav[400:500, 280:320] = True                                                                         # la voie : x de 400 a 500, z de 280 a 320 (4 mm de large)
+    d, lines, _ = place([mark('H1', 300.0, x_att=410.0)], pav=pav)
+    r = [e for e in d.layers['Taxiway labels'] if e.startswith('<rect')][0]
+    x, y, w, h = (float(re.search(rf' {k}="([^"]+)"', r).group(1)) for k in ('x', 'y', 'width', 'height'))
+    X, Y = np.meshgrid(np.linspace(x - 0.3, x + w + 0.3, 9), np.linspace(y - 0.3, y + h + 0.3, 5))
+    gx, gz = View().ground(X.ravel(), Y.ravel())
+    assert not pav[np.floor(1000.0 - gx).astype(int), np.floor(gz).astype(int)].any() and 'acces places : 1/1' in lines
+
+
+def test_no_leader_crosses_a_forbidden_zone_and_the_label_goes_to_the_free_side():
+    piste_ = Polygon([(20.0, 40.0), (100.0, 40.0), (100.0, 60.0), (20.0, 60.0)])                      # une bande interdite entre le point d'attente et le nord
+    d, lines, _ = place([mark('H1', 300.0, x_att=470.0)], forbidden=[sbox(20.0, 124.0, 100.0, 128.0)])
+    segs = [tuple(float(re.search(rf' {k}="([^"]+)"', e).group(1)) for k in ('x1', 'y1', 'x2', 'y2')) for e in d.layers['Taxiway labels'] if e.startswith('<line')]
+    assert len(segs) == 1 and not LineString([segs[0][:2], segs[0][2:]]).intersects(sbox(20.0, 124.0, 100.0, 128.0)) and 'acces places : 1/1' in lines
+
+
+def order(marks):
+    return [ln.split()[1] for ln in place(marks)[1] if ln.startswith('acces H')]
+
+
+def test_the_most_constrained_access_is_placed_first_then_by_name():
+    assert order([mark('H2', 300.0, ('S2',)), mark('H1', 700.0, ('S1',))]) == ['H1', 'H2']               # autant de places : l'ordre des noms
+    assert order([mark('H1', 300.0, ('S1',)), mark('H2', 990.0, ('S2',))]) == ['H2', 'H1']               # H2, contre le bord du cadre, a moins de places
 
 
 def test_data_without_marks_draws_as_before():
@@ -275,7 +389,7 @@ def test_chart_data_has_an_empty_marks_list_by_default():
 
 
 # ---------- sur les echantillons ----------
-EXPECTED = {                                       # une ligne par jonction : le nom est celui de l'identifiant (attendus_2 : R1247)
+EXPECTED = {                                       # une ligne par jonction : le nom est celui de l'identifiant (R1247, R1253)
     'Konya': [
         ('H1', '01L/19R', 'S10+S1', 'E+O', 341727.58, -283685.00),
         ('H2', '01L/19R', 'S2+S11', 'E+O', 342511.29, -283388.72),
@@ -291,7 +405,7 @@ EXPECTED = {                                       # une ligne par jonction : le
         ('H4', '01R/19L', 'S19+S25', 'E+O', 342946.78, -282997.51),
         ('H7', '01R/19L', 'S26+S20', 'E+O', 343532.61, -282776.10),
         ('H8', '01R/19L', 'S21+S27', 'E+O', 344055.48, -282578.48),
-        ('H10', '01R/19L', 'S22+S28', 'E+O', 344762.38, -282311.33),
+        ('H9', '01R/19L', 'S22+S28', 'E+O', 344762.38, -282311.33),
     ],
     'Ramat_David': [
         ('H1', '09/27', 'S7+S1', 'N+S', -259129.78, -77004.65),
@@ -316,10 +430,16 @@ EXPECTED = {                                       # une ligne par jonction : le
         ('H5', '11/29', 'S9+S5', 'NE+SO', -19234.65, -312997.56),
     ],
 }
-LIENS = {'Konya': [('S10', 'S17'), ('S11', 'S18'), ('S12', 'S19'), ('S13', 'S20'), ('S15', 'S21')],
+LIENS = {'Konya': [('S10', 'S17'), ('S11', 'S18'), ('S12', 'S19'), ('S13', 'S20'), ('S15', 'S21'), ('S16', 'S22')],     # S16-S22 : l'aire du nord est un cul-de-sac (R1253)
          'Ramat_David': [('S8', 'S13')],                 # S5-S18 : un carrefour de voies larges avant la piste (ADDENDUM_3)
          'Paphos': []}
-IDENTIFIANTS = {'Konya': 10, 'Ramat_David': 12, 'Paphos': 5}
+IDENTIFIANTS = {'Konya': 9, 'Ramat_David': 12, 'Paphos': 5}
+ACCES = {                                          # un acces par etiquette : (identifiant, sorties), les bretelles a deux sorties
+    'Konya': 'H1 S1|H1 S10+S17|H1 S23|H2 S2|H2 S11+S18|H2 S24|H3 S3|H4 S4|H4 S12+S19|H4 S25|H5 S5|H6 S6|H7 S7|H7 S13+S20|H7 S26|H8 S8|H8 S15+S21|H8 S27|H9 S9|H9 S16+S22|H9 S28',
+    'Ramat_David': 'H1 S1|H1 S7|H2 S2|H3 S3|H3 S8+S13|H4 S4|H4 S9|H5 S5|H5 S10|H6 S6|H6 S11|H7 S12|H8 S15|H9 S19|H10 S18|H10 S21|H11 S17|H12 S16|H12 S20',
+    'Paphos': 'H1 S1|H2 S3|H2 S7|H3 S8|H4 S4|H5 S5|H5 S9',
+}
+N_TRAITS = {'Konya': 27, 'Ramat_David': 20, 'Paphos': 7}          # un trait et un point par point d'attente
 
 
 def close(a, b):
@@ -332,7 +452,6 @@ def check(base, res):
     for r, (nom, piste_, sorties_, cotes, x, z) in zip(res, exp):
         assert (r.nom, r.piste, '+'.join(r.sorties), '+'.join(r.cotes)) == (nom, piste_, sorties_, cotes)
         assert close(r.x, x) and close(r.z, z), nom
-        assert r.ligne_source in ('axe', 'perpendiculaire', 'voie partagee') and len(r.ligne) >= 2
 
 
 @pytest.fixture(scope='module')
@@ -359,22 +478,23 @@ def test_the_samples_give_the_expected_links_and_identifiers(sample_marks, base)
     assert log[0] == f'reperes : {len(marks)} jonctions, {IDENTIFIANTS[base]} identifiants (H1-H{IDENTIFIANTS[base]})'
     found = [tuple(ln.split()[-1].split('-')) for ln in log[1:]]
     assert sorted(found) == sorted(LIENS[base]) and all(ln.startswith('reperes : lien H') for ln in log[1:])
-    assert sum(r.etiquette for r in marks) == IDENTIFIANTS[base]                                              # une etiquette par identifiant
-    assert [r.ligne_source for r in marks if r.etiquette].count('voie partagee') == len(LIENS[base])             # ici chaque lien est un identifiant
 
 
-def test_a_linked_identifier_is_labelled_once_on_its_shared_taxiway(sample_marks):
-    marks = sample_marks['Konya'][0]
-    carriers = [r for r in marks if r.nom == 'H2']
-    assert [r.etiquette for r in carriers] == [True, False] and carriers[0].ligne_source == 'voie partagee'
-    ligne = carriers[0].ligne
-    assert math.dist(ligne[0], (carriers[0].x, carriers[0].z)) < 80.0 and 100.0 < sum(math.dist(a, b) for a, b in zip(ligne[:-1], ligne[1:])) < 250.0
+@pytest.mark.parametrize('base', ['Konya', 'Ramat_David', 'Paphos'])
+def test_the_samples_give_the_expected_accesses(sample_marks, base):
+    marks = sample_marks[base][0]
+    got = sorted(f"{a.nom} {'+'.join(a.sorties)}" for r in marks for a in r.acces)
+    assert got == sorted(ACCES[base].split('|'))
+    assert sum(len(a.ancres) for r in marks for a in r.acces) == N_TRAITS[base]
+    assert all(len(a.ancres) == (2 if a.bretelle else 1) and len(a.ligne) >= 2 for r in marks for a in r.acces)
+    assert sum(a.bretelle for r in marks for a in r.acces) == len(LIENS[base])                           # un acces par lien
 
 
 def test_the_links_of_the_samples_are_not_made_by_proximity_alone(sample_marks):
-    """Konya S16-S22 (une voie qui traverse une aire de stationnement) et Ramat_David S5-S18 (un carrefour de voies larges) ne sont pas lies."""
-    for base, pair in (('Konya', 'S16-S22'), ('Ramat_David', 'S5-S18')):
-        assert not any(ln.endswith(pair) for ln in sample_marks[base][1])
+    """Ramat_David S5-S18 (un carrefour de voies larges) et S7-S12 ne sont pas lies ; Konya S16-S22 l'est (l'aire du nord est un cul-de-sac)."""
+    for pair in ('S5-S18', 'S7-S12', 'S15-S16'):
+        assert not any(ln.endswith(pair) for ln in sample_marks['Ramat_David'][1])
+    assert any(ln.endswith('S16-S22') for ln in sample_marks['Konya'][1])
 
 
 @pytest.fixture
@@ -387,16 +507,16 @@ def no_names_page(fresh_work):
 
 def test_without_a_game_file_the_analysis_carries_the_marks_and_the_10_9_labels_them(no_names_page):
     data, lines = no_names_page
-    assert data.taxiway_source == 'aucun' and data.osm_ways == [] and len(data.reperes) == 15 and len({m.nom for m in data.reperes}) == 10
-    assert [ln for ln in lines if ln.startswith('reperes :')][:2] == ['reperes : 15 jonctions, 10 identifiants (H1-H10)', 'reperes : lien H1 S10-S17']
+    assert data.taxiway_source == 'aucun' and data.osm_ways == [] and len(data.reperes) == 15 and len({m.nom for m in data.reperes}) == 9
+    assert [ln for ln in lines if ln.startswith('reperes :')][:2] == ['reperes : 15 jonctions, 9 identifiants (H1-H9)', 'reperes : lien H1 S10-S17']
     log = []
     p1 = compose.build_pages(data, log=log.append)[0]
     p2 = compose.build_pages(data, log=lambda *a: None)[0]
     assert p1.id == '10-9' and p1.svg == p2.svg                                   # deux passes : identiques a l'octet
     layer = re.search(r'inkscape:label="Taxiway labels"[^>]*>(.*?)\n</g>', p1.svg, re.S).group(1)
-    assert sorted(LAYER_TEXT.findall(layer), key=lambda t: int(t[1:])) == [f'H{i}' for i in range(1, 11)]
-    assert sorted(p1.info['labels']) == sorted(f'H{i}' for i in range(1, 11))
-    assert not any(compose.LOG_ERROR_LABEL in ln for ln in log) and 'etiquettes placees : 10/10' in log
+    assert sorted(LAYER_TEXT.findall(layer)) == sorted(i.split()[0] for i in ACCES['Konya'].split('|'))          # une etiquette par acces, 21
+    assert not any(compose.LOG_ERROR_LABEL in ln for ln in log) and 'acces places : 21/21' in log
+    assert sum(ln.startswith('acces H') for ln in log) == 21
 
 
 def test_with_a_game_file_there_are_no_marks_and_the_log_says_so(work):
@@ -416,6 +536,68 @@ def test_the_10_9_with_marks_differs_from_the_10_9_without_only_by_the_taxiway_l
     assert with_marks.replace(layer, '') == without
 
 
+@pytest.fixture(scope='module')
+def pages_sans_noms(samples, tmp_path_factory):
+    """Les 10-9 des trois bases sans releve du jeu : {base: (ChartData, PageOut, journal)}."""
+    import config
+    import json
+    w = tmp_path_factory.mktemp('work_sans_noms')
+    (w / 'out').mkdir()
+    (w / 'osm').mkdir()
+    for src, dst in ((samples / 'syria', w / 'out' / 'syria'), (samples / 'syria' / 'osm', w / 'osm' / 'syria')):
+        dst.symlink_to(src, target_is_directory=True)
+    (w / 'config.json').write_text(json.dumps({'work_dir': str(w), 'dcs_install': str(samples / 'dcs_install')}), encoding='utf-8')
+    cfg, _ = config.load_config(['x', '--config', str(w / 'config.json')])
+    out = {}
+    for base in ACCES:
+        lines = []
+        data = analysis.analyze(cfg, 'Syria', base, 1985, log=lines.append)
+        out[base] = (data, compose.build_pages(data, log=lines.append)[0], lines)
+    return out
+
+
+def element_attrs(layer, tag):
+    return [dict(re.findall(r'([\w:-]+)="([^"]*)"', m)) for m in re.findall(rf'<{tag}\b([^>]*)/?>', layer)]
+
+
+@pytest.mark.parametrize('base', ['Konya', 'Ramat_David', 'Paphos'])
+def test_the_10_9_has_one_label_per_access_and_one_line_and_dot_per_holding_point(pages_sans_noms, base):
+    data, page, lines = pages_sans_noms[base]
+    layer = re.search(r'inkscape:label="Taxiway labels"[^>]*>(.*?)\n</g>', page.svg, re.S).group(1)
+    assert sorted(LAYER_TEXT.findall(layer)) == sorted(i.split()[0] for i in ACCES[base].split('|'))
+    assert len(element_attrs(layer, 'line')) == N_TRAITS[base] == len(element_attrs(layer, 'circle'))
+    assert not any(compose.LOG_ERROR_LABEL in ln for ln in lines) and f'acces places : {len(ACCES[base].split("|"))}/{len(ACCES[base].split("|"))}' in lines
+
+
+@pytest.mark.parametrize('base', ['Konya', 'Ramat_David', 'Paphos'])
+def test_no_leader_crosses_a_runway_and_no_label_touches_the_pavement(pages_sans_noms, base):
+    data, page, _ = pages_sans_noms[base]
+    layer = re.search(r'inkscape:label="Taxiway labels"[^>]*>(.*?)\n</g>', page.svg, re.S).group(1)
+    pistes = [Polygon(p) for p in page.info['runway_polys']]
+    assert pistes
+    for a in element_attrs(layer, 'line'):
+        trait = LineString([(float(a['x1']), float(a['y1'])), (float(a['x2']), float(a['y2']))])
+        assert not any(trait.intersects(p) for p in pistes), a
+    view, g, pav = compose.plan_view(data, page.info['frame']), data.georef, data.masks['pav']
+    cadres = element_attrs(layer, 'rect')
+    assert len(cadres) == len(ACCES[base].split('|'))
+    for a in cadres:
+        x, y, w, h = (float(a[k]) for k in ('x', 'y', 'width', 'height'))
+        X, Y = np.meshgrid(np.linspace(x - 0.3, x + w + 0.3, 9), np.linspace(y - 0.3, y + h + 0.3, 5))
+        gx, gz = view.ground(X.ravel(), Y.ravel())
+        row, col = np.floor((g.x_top - gx) / g.mpp).astype(int), np.floor((gz - g.z_left) / g.mpp).astype(int)
+        dedans = (row >= 0) & (row < pav.shape[0]) & (col >= 0) & (col < pav.shape[1])
+        assert not pav[row[dedans], col[dedans]].any(), a
+
+
+@pytest.mark.parametrize('base', ['Konya', 'Ramat_David', 'Paphos'])
+def test_the_10_8_has_no_access_label(pages_sans_noms, base):
+    data = pages_sans_noms[base][0]
+    d = Doc()
+    compose.taxiway_labels(d, data, compose.plan_view(data, (10.0, 10.0, 100.0, 150.0)), (10.0, 10.0, 100.0, 150.0), ((0, 0, 1, 1), (0, 0, 1, 1)), [], [], lambda *a: None)
+    assert not d.layers.get('Taxiway labels')
+
+
 def test_an_airfield_without_runway_has_no_marks(fresh_work):
     lines = []
     data = analysis.analyze(fresh_work, 'Syria', 'Kharab_Ishk', 1985, log=lines.append)
@@ -428,11 +610,12 @@ def test_a_group_without_axis_on_the_runway_axis_takes_the_right_side_and_the_lo
     monkeypatch.setattr(sorties, 'inventaire_base', lambda *a: inventaire([rw], ex))
     lines = []
     res = reperes.reperes_base(cfg_of(tmp_path), 'Syria', 'Konya', tmp_path, log=lines.append)
-    assert all(r.sur_axe and r.ligne_source == 'perpendiculaire' for r in res) and len(res) == 2
-    assert [r.ligne[1][0] - r.ligne[0][0] for r in res] == pytest.approx([-120.0, -120.0])      # le cote droit du cap est
+    acces = [a for r in res for a in r.acces]
+    assert len(res) == 2 and all(a.sur_axe for a in acces)
+    assert [a.ligne[1][0] - a.ligne[0][0] for a in acces] == pytest.approx([-400.0, -400.0])      # le cote droit du cap est, sur 400 m
 
 
-def test_the_right_side_log_line_is_written_per_mark(tmp_path, monkeypatch):
+def test_the_right_side_log_line_is_written_per_access(tmp_path, monkeypatch):
     rw = piste('09/27', 90.0)
     ex = [sortie('S1', rw, 100.0, 0.5, statut='rn5_seule', axe=False), sortie('S2', rw, 900.0, 40.0)]
     monkeypatch.setattr(sorties, 'inventaire_base', lambda *a: inventaire([rw], ex))
@@ -478,29 +661,30 @@ def test_links_compose_when_a_links_to_b_and_b_to_c_even_if_a_and_c_are_not_list
     assert {(r.sorties[0], r.nom) for r in res} == {('A0', 'H1'), ('B0', 'H1'), ('C0', 'H1'), ('B1', 'H2')}
 
 
-def test_one_label_per_identifier_on_the_first_link_of_the_lowest_numbers():
+def test_one_bretelle_per_link_and_the_links_are_listed_in_the_order_of_the_numbers():
     a, b = piste('09/27', 90.0, x=0.0), piste('10/28', 90.0, x=-300.0)
     c = piste('11/29', 90.0, x=-600.0)
     ex = [sortie('A0', a, 0.0, 30.0), sortie('B0', b, 0.0, -30.0), sortie('B1', b, 400.0, 30.0), sortie('C0', c, 400.0, -30.0)]
     l_bc = lien('B1', 'C0', [[10, 10], [20, 20]])
     l_ab = lien('A0', 'B0', [[1, 1], [2, 2]])
     res, liens = reperes.reperes_et_liens(inventaire([a, b, c], ex), [l_bc, l_ab])
-    assert [r.nom for r in res] == ['H1', 'H1', 'H2', 'H2'] and [r.etiquette for r in res] == [True, False, True, False]
-    assert res[0].ligne.tolist() == [[1.0, 1.0], [2.0, 2.0]] and res[0].ligne_source == 'voie partagee'      # de la jonction la plus basse a l'autre
-    assert res[2].ligne.tolist() == [[10.0, 10.0], [20.0, 20.0]]
+    assert [r.nom for r in res] == ['H1', 'H1', 'H2', 'H2']
+    assert [(ac.nom, ac.sorties) for r in res for ac in r.acces] == [('H1', ['A0', 'B0']), ('H2', ['B1', 'C0'])]
     assert [(n, ln.a, ln.b) for n, ln in liens] == [('H1', 'A0', 'B0'), ('H2', 'B1', 'C0')]
 
 
-def test_the_shared_line_is_read_from_the_lowest_junction_whichever_way_the_link_was_found():
-    a, b, ex = deux_pistes(1, 1)
-    res = reperes.reperes_de_inventaire(inventaire([a, b], ex), [lien('B0', 'A0', [[5, 5], [6, 6], [7, 7]])])
-    assert [r.nom for r in res] == ['H1', 'H1'] and res[0].ligne.tolist() == [[7.0, 7.0], [6.0, 6.0], [5.0, 5.0]]
+def test_a_chain_of_two_links_gives_two_bretelles():
+    a, b = piste('09/27', 90.0, x=0.0), piste('10/28', 90.0, x=-300.0)
+    c = piste('11/29', 90.0, x=-600.0)
+    ex = [sortie('A0', a, 0.0, 30.0), sortie('B0', b, 0.0, -30.0), sortie('B1', b, 400.0, 30.0), sortie('C0', c, 400.0, -30.0)]
+    res = reperes.reperes_de_inventaire(inventaire([a, b, c], ex), [lien('A0', 'B0', [[0, 0], [1, 1]]), lien('B0', 'C0', [[0, 0], [1, 1]])])
+    assert sorted(tuple(ac.sorties) for r in res for ac in r.acces if ac.bretelle) == [('A0', 'B0'), ('B0', 'C0')]
 
 
-def test_without_a_link_the_identifiers_are_the_junctions_and_each_keeps_its_own_line():
+def test_without_a_link_the_identifiers_are_the_junctions_and_each_keeps_its_own_access():
     a, b, ex = deux_pistes(2, 2)
     res = reperes.reperes_de_inventaire(inventaire([a, b], ex))
-    assert [r.nom for r in res] == ['H1', 'H2', 'H3', 'H4'] and all(r.etiquette for r in res)
+    assert [r.nom for r in res] == ['H1', 'H2', 'H3', 'H4'] and all(len(r.acces) == 1 and not r.acces[0].bretelle for r in res)
 
 
 # ---------- R1247 : les liens, sur un revetement factice ----------
@@ -515,11 +699,11 @@ def revetement(rects):
     return m
 
 
-def liens_de(rects, ex=None):
+def liens_de(rects, ex=None, postes=()):
     a, b = piste('09/27', 90.0, x=0.0), piste('10/28', 90.0, x=-300.0)
     ex = ex or [sortie('S1', a, 100.0, 25.5, axe=False), sortie('S2', b, 100.0, -25.5, axe=False)]
     inv = SimpleNamespace(doc={'sorties': ex}, rws=[a, b], ctx={'pav': revetement(rects), 'g': SimpleNamespace(x_top=X_TOP, z_left=Z_LEFT, mpp=1.0)})
-    return [(ln.a, ln.b) for ln in reperes.liens_de_inventaire(inv)]
+    return [(ln.a, ln.b) for ln in reperes.liens_de_inventaire(inv, postes=postes)]
 
 
 VOIE = (-278.0, -22.0, 90.0, 110.0)                  # une voie de 20 m qui relie les deux pistes
@@ -548,8 +732,27 @@ def test_a_crossing_as_wide_as_the_taxiway_is_a_junction_with_a_taxiway():
     assert liens_de([VOIE, (-160.0, -140.0, -300.0, 300.0)]) == []
 
 
+APRON = (-200.0, -100.0, 20.0, 180.0)                 # une aire de 100 x 160 m que la voie traverse en son milieu (de chaque cote : 100 x 68 m)
+
+
 def test_a_taxiway_that_crosses_an_apron_is_not_one_taxiway():
-    assert liens_de([VOIE, (-200.0, -100.0, 20.0, 180.0)]) == []
+    assert liens_de([VOIE, APRON], postes=[(-150.0, 50.0)]) == []                       # un poste a son aire : c'est un parking
+    assert liens_de([VOIE, APRON], postes=[(-150.0, 150.0)]) == []                      # ... de l'autre cote aussi
+
+
+def test_a_holding_bay_without_stand_that_leads_nowhere_does_not_cut_the_link():
+    assert liens_de([VOIE, APRON]) == LIE                                               # sans poste, a moins de 100 m de la voie : une aire d'attente
+    assert liens_de([VOIE, (-200.0, -100.0, 20.0, 102.0)]) == LIE                       # un seul cote, la meme aire
+    assert liens_de([VOIE, (-200.0, -100.0, 20.0, 102.0)], postes=[(-150.0, 50.0)]) == []
+
+
+def test_an_area_that_goes_beyond_100_m_from_the_taxiway_is_not_a_holding_bay():
+    assert liens_de([VOIE, (-200.0, -100.0, -60.0, 110.0)]) == []                       # 150 m de la voie : elle mene ailleurs
+    assert liens_de([VOIE, (-200.0, -100.0, 8.0, 110.0)]) == LIE                        # 92 m : encore une aire d'attente (le revetement s'arrete a 100 m)
+
+
+def test_an_area_that_leads_to_another_taxiway_is_not_a_holding_bay():
+    assert liens_de([VOIE, (-200.0, -100.0, 20.0, 88.0), (-150.0, -130.0, -400.0, 20.0)]) == []       # une voie en part, loin au-dela de 100 m
 
 
 def test_the_exit_without_pavement_within_reach_has_no_link():

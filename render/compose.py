@@ -6,9 +6,11 @@ import math
 import cv2
 import numpy as np
 from PIL import Image
+import shapely
 from shapely.geometry import LineString, Point, Polygon
 from shapely.geometry import box as sbox
 from shapely.ops import substring
+from shapely.strtree import STRtree
 
 from . import dcsdata, directory, geo, layout, vector
 from .fonts import CAP_HEIGHT, pt, text_width
@@ -361,26 +363,150 @@ def runway_entries(osm_ways, runways, stats=None):
     return out, len([nm for nm in names if nm not in found_names])
 
 
+ACCES_RAYON_MM = 16.0            # les places d'une etiquette d'acces : les centres a 16 mm au plus de la moyenne des points d'attente (un trait de 9 mm au plus et la demi-etiquette)
+ACCES_PAS_MM = 0.4               # le pas de la grille des centres : le double du trait de 0,2 mm
+ACCES_PAS_COMPTE_MM = 1.0        # le pas de la grille qui compte les places d'un acces seul (l'ordre de pose)
+ACCES_POIDS_VOIE = 0.3           # le cout d'un centre : les traits (mm) + 0,3 par mm de distance a la ligne de l'acces, pour rester pres de la voie sans passer avant les traits courts
+ACCES_TRAIT_MAX_MM = 9.0         # un trait de plus de 9 mm par point d'attente ne relie plus l'etiquette a son point : candidat ecarte
+ACCES_TRAIT_MIN_MM = 0.5         # un trait de moins de 0,5 mm ne se voit pas a cote de son point de 0,5 mm de diametre
+ACCES_ECART_ETIQUETTE_MM = 0.3   # entre deux etiquettes d'acces : le trait de 0,2 mm de leur cadre et un jeu de 0,1 mm
+ACCES_ECART_POSTE_MM = 0.6       # d'un poste du plan (`park_xy`) : le rayon de son symbole
+ACCES_ECART_REVETEMENT_MM = 0.3  # du revetement : la place est a cote de la voie, pas dessus (9 x 5 points du rectangle agrandi de 0,3 mm)
+ACCES_POINT_R_MM = 0.25          # le rayon du point d'attache, comme les traits des etiquettes deportees (passe 4)
+
+
+def acces_labels(doc, data, view, bounds, forbidden, park_xy, taxi_rects, log, size):
+    """Les etiquettes d'acces (R1250) de la 10-9 d'une base sans noms du jeu : une etiquette jaune par acces a une piste (`data.reperes[].acces`),
+    hors du revetement, a cote de la voie, reliee par un trait de 0,2 mm a chaque point d'attente (un point de 0,25 mm de rayon) ; aucun trait
+    ne croise une zone interdite (les pistes comprises). Le centre est cherche sur une grille de ACCES_PAS_MM autour de la moyenne des points
+    d'attente, du cout le plus bas au plus haut (traits + ACCES_POIDS_VOIE x distance a la ligne), 6 pt puis 5 pt ; les acces les plus
+    contraints (le moins de places possibles seuls) d'abord. Un acces sans place : ligne `LOG_ERROR_LABEL`. Ecrit le calque `Taxiway labels` et
+    ajoute les traits, points et cadres a `taxi_rects` (obstacles de la graduation). Journalise une ligne par acces pose, puis `acces places : n/m`."""
+    acces = [a for m in data.reperes for a in m.acces]
+    acces.sort(key=lambda a: (dcsdata.natural_key(a.nom), not a.bretelle))          # a egalite : l'ordre des jonctions (tri stable)
+    g, pav = data.georef, data.masks['pav']
+    obst = np.asarray(park_xy, float).reshape(-1, 2)
+    interdit = [sbox(*z) if isinstance(z, tuple) else z for z in forbidden]
+    arbre = STRtree(interdit)
+    rects, traces = [], []                     # les cadres poses ; les traits (epaissis) et points d'attache poses
+
+    def touche_interdit(geom):
+        return len(arbre.query(geom, predicate='intersects')) > 0
+
+    def sur_revetement(r):
+        X, Y = np.meshgrid(np.linspace(r[0] - ACCES_ECART_REVETEMENT_MM, r[2] + ACCES_ECART_REVETEMENT_MM, 9),
+                           np.linspace(r[1] - ACCES_ECART_REVETEMENT_MM, r[3] + ACCES_ECART_REVETEMENT_MM, 5))
+        x, z = view.ground(X.ravel(), Y.ravel())
+        row, col = np.floor((g.x_top - x) / g.mpp).astype(int), np.floor((z - g.z_left) / g.mpp).astype(int)
+        ok = (row >= 0) & (row < pav.shape[0]) & (col >= 0) & (col < pav.shape[1])
+        return bool(pav[row[ok], col[ok]].any())
+
+    def libre(r):
+        if not (r[0] >= bounds[0] and r[1] >= bounds[1] and r[2] <= bounds[2] and r[3] <= bounds[3]):
+            return False
+        if len(obst) and np.any((obst[:, 0] >= r[0] - ACCES_ECART_POSTE_MM) & (obst[:, 0] <= r[2] + ACCES_ECART_POSTE_MM)
+                                & (obst[:, 1] >= r[1] - ACCES_ECART_POSTE_MM) & (obst[:, 1] <= r[3] + ACCES_ECART_POSTE_MM)):
+            return False
+        e = ACCES_ECART_ETIQUETTE_MM
+        if any(r[0] <= q[2] + e and r[2] >= q[0] - e and r[1] <= q[3] + e and r[3] >= q[1] - e for q in rects):
+            return False
+        bx = sbox(*r)
+        return not touche_interdit(bx) and not any(bx.intersects(t) for t in traces) and not sur_revetement(r)
+
+    def traits(r, ancres):
+        """Les traits des points d'attente au point le plus proche du cadre `r`, ou None si l'un est trop court ou en croise un obstacle."""
+        segs = []
+        for ax, ay in ancres:
+            ex, ey = min(max(ax, r[0]), r[2]), min(max(ay, r[1]), r[3])
+            if math.hypot(ex - ax, ey - ay) < ACCES_TRAIT_MIN_MM:
+                return None
+            sg = LineString([(ax, ay), (ex, ey)])
+            if touche_interdit(sg) or any(sg.intersects(sbox(*q)) for q in rects) or any(sg.intersects(t) for t in traces) \
+                    or any(sg.intersects(o) for o in segs):
+                return None
+            segs.append(sg)
+        return segs
+
+    def centres(ancres, pas):
+        """Les centres de la grille (le long de x d'abord) autour de la moyenne des points d'attente : tableau (n, 2)."""
+        ref = np.mean(ancres, axis=0)
+        gx = np.arange(-ACCES_RAYON_MM, ACCES_RAYON_MM + 1e-9, pas)
+        return ref + np.stack(np.meshgrid(gx, gx, indexing='ij'), -1).reshape(-1, 2)
+
+    def cadres(c, nm, k):
+        w, h = text_width(nm, 'bold', size * k) + LABEL_PAD * k, LABEL_H * k
+        return np.stack([c[:, 0] - w / 2, c[:, 1] - h / 2, c[:, 0] + w / 2, c[:, 1] + h / 2], 1)
+
+    def somme_traits(R, ancres):
+        return sum(np.hypot(np.clip(ax, R[:, 0], R[:, 2]) - ax, np.clip(ay, R[:, 1], R[:, 3]) - ay) for ax, ay in ancres)
+
+    def places(a, ancres):                     # les places possibles de l'acces seul (aucune pose), a 6 pt, sur la grille de ACCES_PAS_COMPTE_MM
+        R = cadres(centres(ancres, ACCES_PAS_COMPTE_MM), a.nom, 1.0)
+        R = R[somme_traits(R, ancres) <= ACCES_TRAIT_MAX_MM * len(ancres)]
+        return sum(1 for r in R if libre(r) and traits(r, ancres) is not None)
+
+    ancres = [[view.pt(*q) for q in a.ancres] for a in acces]
+    compte = [places(a, anc) for a, anc in zip(acces, ancres)]
+    ordre = sorted(range(len(acces)), key=lambda i: compte[i])                # les plus contraints d'abord ; a egalite l'ordre ci-dessus
+    n_ok = 0
+    for i in ordre:
+        a, anc = acces[i], ancres[i]
+        voie = LineString(view.pts(a.ligne))
+        pose = None
+        for k in (1.0, layout.LABEL_SMALL):
+            C = centres(anc, ACCES_PAS_MM)
+            R = cadres(C, a.nom, k)
+            lt = somme_traits(R, anc)
+            cout = lt + ACCES_POIDS_VOIE * shapely.distance(shapely.points(C), voie)
+            for j in np.argsort(np.where(lt <= ACCES_TRAIT_MAX_MM * len(anc), cout, np.inf), kind='stable'):
+                if lt[j] > ACCES_TRAIT_MAX_MM * len(anc):
+                    break
+                r = tuple(float(v) for v in R[j])
+                if libre(r):
+                    segs = traits(r, anc)
+                    if segs is not None:
+                        pose = (r, segs, k, float(cout[j]))
+                        break
+            if pose:
+                break
+        if pose is None:
+            log(f'{LOG_ERROR_LABEL} : {a.nom} (acces {"+".join(a.sorties)})')
+            continue
+        r, segs, k, cout = pose
+        n_ok += 1
+        rects.append(r)
+        for sg, (ax, ay) in zip(segs, anc):
+            (x0, y0), (x1, y1) = sg.coords
+            for el in (line(x0, y0, x1, y1, INK, 0.2), circle(ax, ay, ACCES_POINT_R_MM, INK)):       # le trait et le point, avant l'etiquette
+                doc.add('Taxiway labels', el)
+                taxi_rects.append(el)
+            traces += [sg.buffer(LABEL_STROKE_HALF_MM), Point(ax, ay).buffer(ACCES_POINT_R_MM)]
+        taxi_rects.append(rect(r[0], r[1], r[2] - r[0], r[3] - r[1], TAXI, INK, 0.2))
+        doc.add('Taxiway labels', taxi_rects[-1])
+        doc.add('Taxiway labels', text((r[0] + r[2]) / 2, (r[1] + r[3]) / 2 + size * k * CAP_HEIGHT / 2, a.nom, size * k, 'bold', INK, 'middle'))
+        log(f'acces {a.nom} ({"+".join(a.sorties)}) : cout {cout:.1f}, {5 if k < 1 else 6} pt')
+    log(f'acces places : {n_ok}/{len(acces)}')
+
+
 def taxiway_labels(doc, data, view, frame, corners, extra_forbidden, park_xy, log, avec_reperes=False):
     """Etiquettes de taxiways (du jeu) du plan : une etiquette jaune par entree de piste (`runway_entries` : les taxiways nommes qui
     touchent une piste, une etiquette a la jonction ; aucune autre), hors des coins (`corners` : les rectangles du nord
     et de l'echelle, agrandis de 1,5 mm), des geometries `extra_forbidden` (encarts, caps) et des pistes prolongees. Quatre passes
     (`layout.place_labels_passes`) : la plus longue ligne ; toutes les lignes, positions plus fines ; 5 pt ; etiquette deportee
     avec un trait. Toutes les entrees passent par la passe 1 ; les passes 2 a 4 ne traitent que les entrees dont la ligne coupe le cadre.
-    Avec `avec_reperes` (la 10-9 seulement), les reperes de `data.reperes` (H1, H2... : une base sans releve du jeu) sont posees comme des
-    entrees de piste, une etiquette par identifiant (`Repere.etiquette`, sur la voie partagee d'un identifiant lie), par les memes passes ; la 10-8 ne les recoit pas.
+    Avec `avec_reperes` (la 10-9 seulement), les acces des reperes de `data.reperes` (H1, H2... : une base sans releve du jeu) sont poses apres les
+    noms, une etiquette par acces a une piste (`acces_labels`) ; la 10-8 ne les recoit pas.
     Un nom sans entree de piste n'a pas d'etiquette (journal `etiquettes sans entree de piste`). Une entree a poser sans place : ligne
     `ERREUR etiquette de taxiway sans place`. Ecrit le calque `Taxiway labels`, journalise comme le moteur. Partagee par la 10-9 et la 10-8. Retourne ({nom: (cx, cy)}, elements SVG des etiquettes, traits et points d'attache
     (obstacles de la graduation))."""
     fx, fy, fw, fh = frame
     placed = {}
     taxi_rects = []
-    marks = [m for m in (getattr(data, 'reperes', None) or []) if m.etiquette] if avec_reperes else []
+    marks = [m for m in (getattr(data, 'reperes', None) or []) if m.acces] if avec_reperes else []
     if data.osm_ways or marks:
         size = pt(6.0)
         stats = {}
         entries, n_no_entry = runway_entries(data.osm_ways, data.runways, stats)
-        entries += [(m.nom, m.nom, m.ligne, float(LineString(m.ligne).length)) for m in sorted(marks, key=lambda m: dcsdata.natural_key(m.nom))]
         shown = {key: nm for key, nm, _, _ in entries}            # cle interne -> texte affiche
         ways = [(key, view.pts(pts), length) for key, _, pts, length in entries]
         forbidden = [(r[0] - 1.5, r[1] - 1.5, r[2] + 1.5, r[3] + 1.5) for r in corners] \
@@ -415,6 +541,8 @@ def taxiway_labels(doc, data, view, frame, corners, extra_forbidden, park_xy, lo
             taxi_rects.append(rect(cx - w / 2, cy - h / 2, w, h, TAXI, INK, 0.2))
             doc.add('Taxiway labels', taxi_rects[-1])
             doc.add('Taxiway labels', text(cx, cy + size * k * CAP_HEIGHT / 2, nm, size * k, 'bold', INK, 'middle'))
+        if marks:
+            acces_labels(doc, data, view, bounds, forbidden, park_xy, taxi_rects, log, size)
         log(f'noms de taxiways gardes : {data.osm_kept}')
         log(f'etiquettes sans entree de piste : {n_no_entry}')
         log(f"entrees ecartees (ni bout de piste ni sortie rapide) : {stats['autre']}")

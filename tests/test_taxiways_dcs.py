@@ -123,7 +123,8 @@ def test_without_a_game_file_there_are_no_names_and_the_log_says_so(fresh_work, 
     game = analysis.game_taxiways_path(fresh_work, 'Syria', 'Konya')
     assert [ln for ln in lines if ln.startswith('taxiways :')] == [f'taxiways : aucun releve du jeu ({game}), aucune etiquette']
     pages = compose.build_pages(data, log=lambda *a: None)
-    assert pages[0].id == '10-9' and sorted(pages[0].info['labels']) == sorted(f'H{i}' for i in range(1, 11))     # les reperes H1 a H10
+    assert pages[0].id == '10-9' and sorted(re.findall(r'<text\b[^>]*>([^<]*)</text>', re.search(r'inkscape:label="Taxiway labels"[^>]*>(.*?)\n</g>', pages[0].svg, re.S).group(1))) == sorted(
+        'H1 H1 H1 H2 H2 H2 H3 H4 H4 H4 H5 H6 H7 H7 H7 H8 H8 H8 H9 H9 H9'.split())     # une etiquette par acces, H1 a H9
 
 
 def test_build_chart_without_a_game_file_exits_0(fresh_work, tmp_path, capsys):
