@@ -48,6 +48,7 @@ def test_constants_have_the_framed_values():
     assert reperes.REPERE_FUSION_M == 90.0 and reperes.ENTREE_LONGUEUR_M == compose.ENTREE_LONGUEUR_M == 120.0
     assert (reperes.CONGE_M, reperes.LARGEUR_CENTILE, reperes.BANDE_M, reperes.TUBE_TOL_M) == (50.0, 10, 20.0, 2.0)
     assert (reperes.CUL_DE_SAC_M, reperes.ATTENTE_M) == (100.0, 30.0)
+    assert (compose.ACCES_SECOURS_RAYON_MM, compose.ACCES_SECOURS_TRAIT_MAX_MM) == (30.0, 20.0)
 
 
 # ---------- P5 : la fusion ----------
@@ -375,6 +376,96 @@ def order(marks):
 def test_the_most_constrained_access_is_placed_first_then_by_name():
     assert order([mark('H2', 300.0, ('S2',)), mark('H1', 700.0, ('S1',))]) == ['H1', 'H2']               # autant de places : l'ordre des noms
     assert order([mark('H1', 300.0, ('S1',)), mark('H2', 990.0, ('S2',))]) == ['H2', 'H1']               # H2, contre le bord du cadre, a moins de places
+
+
+def mark2(nom, zs, sorties=('S1', 'S2'), x_att=440.0):
+    """Une jonction qui a un acces par z de `zs` (le meme identifiant), chacun comme `mark`."""
+    accs = [reperes.Acces(nom, [sid], np.array([[500.0, z], [x_att, z]]), [(x_att, z)], False) for z, sid in zip(zs, sorties)]
+    return reperes.Repere(nom, '09/27', list(sorties), ['S'], 500.0, zs[0], accs)
+
+
+def lignes_acces(lines):
+    return [ln for ln in lines if ln.startswith('acces H')]
+
+
+def cadre_de(d, i=0):
+    r = [e for e in d.layers['Taxiway labels'] if e.startswith('<rect')][i]
+    x, y, w, h = (float(re.search(rf' {k}="([^"]+)"', r).group(1)) for k in ('x', 'y', 'width', 'height'))
+    return x, y, x + w, y + h
+
+
+ZONE = sbox(40.0, 113.0, 60.0, 130.0)                  # une zone interdite qui contient le point d'attente de mark('H1', 400.0) (50 ; 116) : 10 mm de tout bord libre
+
+
+def test_a_holding_point_inside_a_forbidden_zone_is_placed_by_the_rescue_pass_with_a_longer_line():
+    d, lines, _ = place([mark('H1', 400.0)], forbidden=[ZONE])
+    assert labels(d) == ['H1'] and 'acces places : 1/1' in lines and not any(compose.LOG_ERROR_LABEL in ln for ln in lines)
+    assert re.fullmatch(r'acces H1 \(S1\) : cout \d+\.\d, [65] pt, secours', lignes_acces(lines)[0])
+    x0, y0, x1, y1 = cadre_de(d)
+    assert not sbox(x0, y0, x1, y1).intersects(ZONE)                                   # l'etiquette ne touche toujours aucune zone interdite
+    sg = [tuple(float(re.search(rf' {k}="([^"]+)"', e).group(1)) for k in ('x1', 'y1', 'x2', 'y2')) for e in d.layers['Taxiway labels'] if e.startswith('<line')]
+    assert len(sg) == 1 and 9.0 < LineString([sg[0][:2], sg[0][2:]]).length <= 20.0 and sg[0][:2] == (50.0, 116.0)
+
+
+def test_a_zone_that_does_not_contain_the_holding_point_still_stops_the_line_in_the_rescue_pass():
+    anneau = Polygon([(20.0, 113.0), (80.0, 113.0), (80.0, 140.0), (20.0, 140.0)], [[(41.0, 114.0), (59.0, 114.0), (59.0, 129.0), (41.0, 129.0)]])
+    lines = place([mark('H1', 400.0)], forbidden=[ZONE, anneau])[1]
+    assert f'{compose.LOG_ERROR_LABEL} : H1 (acces S1)' in lines and 'acces places : 0/1' in lines and not any(ln.endswith('secours') for ln in lines)
+
+
+def test_a_normal_placement_is_not_marked_and_the_rescue_log_lines_end_with_secours():
+    lines = place([mark('H1', 300.0), mark('H2', 600.0, ('S2',))])[1]
+    assert all(re.fullmatch(r'acces H\d+ \(S\d\) : cout \d+\.\d, [65] pt', ln) for ln in lignes_acces(lines))
+
+
+PAV = np.zeros((1000, 1000), bool)
+PAV[500:, :] = True                                                                       # tout le sud de la piste factice est du revetement
+
+
+def test_a_label_with_no_room_beside_the_pavement_goes_on_the_taxiway_when_its_identifier_has_no_other_label():
+    d, lines, _ = place([mark('H1', 400.0)], pav=PAV)
+    assert labels(d) == ['H1'] and 'acces places : 1/1' in lines and not any(compose.LOG_ERROR_LABEL in ln for ln in lines)
+    assert re.fullmatch(r'acces H1 \(S1\) : cout \d+\.\d, [65] pt, sur la voie', lignes_acces(lines)[0])
+    x0, y0, x1, y1 = cadre_de(d)
+    gx, gz = View().ground(np.array([(x0 + x1) / 2]), np.array([(y0 + y1) / 2]))
+    assert PAV[np.floor(1000.0 - gx).astype(int), np.floor(gz).astype(int)].all()
+
+
+def test_the_last_resort_never_puts_a_label_on_a_runway_or_its_extension():
+    d, lines, _ = place([mark('H1', 400.0)], pav=PAV)
+    x0, y0, x1, y1 = cadre_de(d)
+    assert y0 > 112.65 and not sbox(x0, y0, x1, y1).intersects(sbox(10.0, 107.0, 110.0, 112.65))        # la piste : 45 m + 8 m de large, a y = 110
+
+
+PAV2 = np.zeros((1000, 1000), bool)
+PAV2[500:, 500:] = True                                                                    # le revetement a l'est de z = 500 : le premier acces est libre, le second est loin de toute place
+
+
+def test_the_last_resort_is_not_used_when_the_identifier_has_another_label_and_the_error_stays():
+    d, lines, _ = place([mark2('H1', (150.0, 750.0))], pav=PAV2)
+    assert labels(d) == ['H1'] and 'acces places : 1/2' in lines and f'{compose.LOG_ERROR_LABEL} : H1 (acces S2)' in lines
+    assert not any('sur la voie' in ln for ln in lines) and lines.count(f'{compose.LOG_ERROR_LABEL} : H1 (acces S2)') == 1
+
+
+def test_the_last_resort_places_the_identifier_without_label_in_the_same_scene():
+    d, lines, _ = place([mark2('H1', (150.0,), ('S1',)), mark('H2', 750.0, ('S2',))], pav=PAV2)
+    assert sorted(labels(d)) == ['H1', 'H2'] and 'acces places : 2/2' in lines
+    assert [ln.split()[1] for ln in lines if ln.endswith('sur la voie')] == ['H2']
+
+
+def test_the_errors_are_written_once_at_the_end_in_the_order_of_the_normal_placement():
+    lines = place([mark('H1', 400.0), mark('H2', 700.0, ('S2',))], forbidden=[sbox(0.0, 0.0, 200.0, 200.0)])[1]
+    err = [i for i, ln in enumerate(lines) if compose.LOG_ERROR_LABEL in ln]
+    assert [lines[i] for i in err] == [f'{compose.LOG_ERROR_LABEL} : H1 (acces S1)', f'{compose.LOG_ERROR_LABEL} : H2 (acces S2)'] and lines.index('acces places : 0/2') == err[-1] + 1
+
+
+def test_the_rescue_pass_places_first_the_identifiers_without_label_then_the_others():
+    zone = sbox(46.0, 113.0, 84.0, 127.0)                                                  # contient les points d'attente de z = 500 et z = 600 : 14 mm du bord le plus proche
+    marks = [mark2('H1', (150.0, 500.0)), mark('H2', 600.0, ('S3',))]
+    d, lines, _ = place(marks, forbidden=[zone])
+    assert 'acces places : 3/3' in lines and not any(compose.LOG_ERROR_LABEL in ln for ln in lines)
+    assert [ln.split()[1:3] for ln in lignes_acces(lines) if ln.endswith('secours')] == [['H2', '(S3)'], ['H1', '(S2)']]        # H1 (S2) vient avant H2 a la pose normale
+    assert lignes_acces(lines)[0].startswith('acces H1 (S1)') and not lignes_acces(lines)[0].endswith('secours')
 
 
 def test_data_without_marks_draws_as_before():
