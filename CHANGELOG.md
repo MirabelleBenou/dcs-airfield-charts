@@ -12,6 +12,10 @@ Each version is a GitHub release, tagged `AC-V<major>.<minor>.<patch>`. A new ve
 
 ## Unreleased
 
+**Airfield diagrams: runway junctions marked H1, H2… until the taxiway signs are read.**
+
+- On the 10-9 of an airfield whose taxiway signs have not been read in DCS, every place where a taxiway meets a runway now carries a label, H1, H2…, numbered along each runway from the threshold with the lowest heading; both sides of a crossing share one label. These are marks, not DCS names: the names read on the signs will replace them. The other pages are unchanged.
+
 **Map tiles: a capture square that will not settle gets a second, longer try, and leaves two pictures behind.**
 
 - When the F10 map keeps moving on a square past the usual 10 seconds, the `capture` command tries that square once more at once, waiting up to 30 seconds. If it settles, its image is kept as any other (its line in `captures.jsonl` says `"relance": true`). If it still does not, the square is left for the next run as before, and two pictures of the whole screen, taken one second apart, are kept beside the pass (in its `_instables` folder) with a small file telling how much of the screen changed and where.
