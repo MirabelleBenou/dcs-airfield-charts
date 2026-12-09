@@ -361,22 +361,26 @@ def runway_entries(osm_ways, runways, stats=None):
     return out, len([nm for nm in names if nm not in found_names])
 
 
-def taxiway_labels(doc, data, view, frame, corners, extra_forbidden, park_xy, log):
+def taxiway_labels(doc, data, view, frame, corners, extra_forbidden, park_xy, log, avec_reperes=False):
     """Etiquettes de taxiways (du jeu) du plan : une etiquette jaune par entree de piste (`runway_entries` : les taxiways nommes qui
     touchent une piste, une etiquette a la jonction ; aucune autre), hors des coins (`corners` : les rectangles du nord
     et de l'echelle, agrandis de 1,5 mm), des geometries `extra_forbidden` (encarts, caps) et des pistes prolongees. Quatre passes
     (`layout.place_labels_passes`) : la plus longue ligne ; toutes les lignes, positions plus fines ; 5 pt ; etiquette deportee
     avec un trait. Toutes les entrees passent par la passe 1 ; les passes 2 a 4 ne traitent que les entrees dont la ligne coupe le cadre.
+    Avec `avec_reperes` (la 10-9 seulement), les reperes de `data.reperes` (H1, H2... : une base sans releve du jeu) sont posees comme des
+    entrees de piste, une etiquette par repere, par les memes passes ; la 10-8 ne les recoit pas.
     Un nom sans entree de piste n'a pas d'etiquette (journal `etiquettes sans entree de piste`). Une entree a poser sans place : ligne
     `ERREUR etiquette de taxiway sans place`. Ecrit le calque `Taxiway labels`, journalise comme le moteur. Partagee par la 10-9 et la 10-8. Retourne ({nom: (cx, cy)}, elements SVG des etiquettes, traits et points d'attache
     (obstacles de la graduation))."""
     fx, fy, fw, fh = frame
     placed = {}
     taxi_rects = []
-    if data.osm_ways:
+    marks = list(getattr(data, 'reperes', None) or []) if avec_reperes else []
+    if data.osm_ways or marks:
         size = pt(6.0)
         stats = {}
         entries, n_no_entry = runway_entries(data.osm_ways, data.runways, stats)
+        entries += [(m.nom, m.nom, m.ligne, float(LineString(m.ligne).length)) for m in sorted(marks, key=lambda m: dcsdata.natural_key(m.nom))]
         shown = {key: nm for key, nm, _, _ in entries}            # cle interne -> texte affiche
         ways = [(key, view.pts(pts), length) for key, _, pts, length in entries]
         forbidden = [(r[0] - 1.5, r[1] - 1.5, r[2] + 1.5, r[3] + 1.5) for r in corners] \
@@ -553,7 +557,7 @@ def build_pages(data, log=print):
             doc.add('Insets', text(X, Y + pt(6.5) * CAP_HEIGHT / 2, z.label, pt(6.5), 'bold', INK, 'middle'))
 
     # ---- etiquettes de taxiways
-    placed, taxi_rects = taxiway_labels(doc, data, view, frame, (rn, rs), inset_rects + cap_polys + list(nav_geoms), park_xy, log)
+    placed, taxi_rects = taxiway_labels(doc, data, view, frame, (rn, rs), inset_rects + cap_polys + list(nav_geoms), park_xy, log, avec_reperes=True)
 
     # ---- cadre, grille, nord, echelle
     nx0 = (rn[0] + rn[2]) / 2

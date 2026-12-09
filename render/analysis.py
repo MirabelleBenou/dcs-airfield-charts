@@ -9,7 +9,7 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 
-from . import dcsdata, directory, geo, georef, naming, runways, vector
+from . import dcsdata, directory, geo, georef, naming, reperes, runways, vector
 
 FT = 3.28084
 NO_FREQUENCY = '\u2014'          # tiret cadratin : frequence de tour inconnue
@@ -95,6 +95,7 @@ class ChartData:
     f10_img: object = None     # lot heliports-fond (4.3) : mosaique (RGB, icone et nom de l'heliport effaces), seulement sur fond F10
     taxiway_source: str = 'aucun'  # origine des noms de taxiways : 'jeu' (releve taxiways_dcs) ou 'aucun' (pas de releve : pas d'etiquette)
     ils_antennas: dict = field(default_factory=dict)   # lot ac-approche-ils : par nom d'extremite ILS, antennes du localizer et du glide (`ils_antenna_info`)
+    reperes: list = field(default_factory=list)        # lot ac-reperes-sorties-piste : reperes H1, H2... (`reperes.Repere`) d'une base sans releve du jeu, que la 10-9 dessine
 
     @property
     def on_f10(self):
@@ -413,6 +414,14 @@ def analyze(cfg, theatre, base, year=1985.0, icao=None, osm_path=None, osm_dir=N
         log(f'taxiways : jeu ({game})')
     else:
         log(f'taxiways : aucun releve du jeu ({game_taxiways_path(cfg, theatre, base)}), aucune etiquette')
+    if game is not None:
+        marks = []
+        log('reperes : aucun (relevé du jeu)')           # les noms du jeu : pas de repere (leur cohabitation est une etape a venir)
+    elif not rws:
+        marks = []
+        log('reperes : aucun (aucune piste)')
+    else:
+        marks = reperes.reperes_base(cfg, theatre, base, folder, log=log)
     code = icao or osm_icao or base
     icao_known = bool(icao or osm_icao)
 
@@ -429,4 +438,4 @@ def analyze(cfg, theatre, base, year=1985.0, icao=None, osm_path=None, osm_dir=N
                      georef=g, pav_rings=pav_rings, bld_rings=bld_rings, masks={'pav': pav, 'bld': bld, 'clear': None},
                      osm_ways=osm_ways, osm_kept=sorted({w['ref'] for w in osm_ways}, key=dcsdata.natural_key),
                      osm_icao=osm_icao, projection=proj, n_shelter=n_shelter, heli_mode=heli_mode, icao_known=icao_known, f10_img=f10_img,
-                     ils_antennas=ils_antennas, taxiway_source='jeu' if game is not None else 'aucun')
+                     ils_antennas=ils_antennas, taxiway_source='jeu' if game is not None else 'aucun', reperes=marks)
