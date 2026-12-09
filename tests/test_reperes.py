@@ -380,3 +380,22 @@ def test_an_airfield_without_runway_has_no_marks(fresh_work):
     lines = []
     data = analysis.analyze(fresh_work, 'Syria', 'Kharab_Ishk', 1985, log=lines.append)
     assert data.reperes == [] and 'reperes : aucun (aucune piste)' in lines
+
+
+def test_a_group_without_axis_on_the_runway_axis_takes_the_right_side_and_the_log_says_so(tmp_path, monkeypatch):
+    rw = piste('09/27', 90.0)
+    ex = [sortie('S1', rw, 100.0, 0.5, statut='rn5_seule', axe=False), sortie('S2', rw, 900.0, -0.5, statut='rn5_seule', axe=False)]
+    monkeypatch.setattr(sorties, 'inventaire_base', lambda *a: inventaire([rw], ex))
+    lines = []
+    res = reperes.reperes_base(cfg_of(tmp_path), 'Syria', 'Konya', tmp_path, log=lines.append)
+    assert all(r.sur_axe and r.ligne_source == 'perpendiculaire' for r in res) and len(res) == 2
+    assert [r.ligne[1][0] - r.ligne[0][0] for r in res] == pytest.approx([-120.0, -120.0])      # le cote droit du cap est
+
+
+def test_the_right_side_log_line_is_written_per_mark(tmp_path, monkeypatch):
+    rw = piste('09/27', 90.0)
+    ex = [sortie('S1', rw, 100.0, 0.5, statut='rn5_seule', axe=False), sortie('S2', rw, 900.0, 40.0)]
+    monkeypatch.setattr(sorties, 'inventaire_base', lambda *a: inventaire([rw], ex))
+    lines = []
+    reperes.reperes_base(cfg_of(tmp_path), 'Syria', 'Konya', tmp_path, log=lines.append)
+    assert "reperes : H1 sur l'axe de piste, cote droit" in lines and not any(ln.startswith('reperes : H2') for ln in lines)
