@@ -49,6 +49,7 @@ def test_constants_have_the_framed_values():
     assert (reperes.CONGE_M, reperes.LARGEUR_CENTILE, reperes.BANDE_M, reperes.TUBE_TOL_M) == (50.0, 10, 20.0, 2.0)
     assert (reperes.CUL_DE_SAC_M, reperes.ATTENTE_M) == (100.0, 30.0)
     assert (compose.ACCES_SECOURS_RAYON_MM, compose.ACCES_SECOURS_TRAIT_MAX_MM) == (30.0, 20.0)
+    assert (compose.ACCES_RECOURS_RAYON_MM, compose.ACCES_RECOURS_TRAIT_MAX_MM) == (45.0, 30.0)
 
 
 # ---------- P5 : la fusion ----------
@@ -468,6 +469,35 @@ def test_the_rescue_pass_places_first_the_identifiers_without_label_then_the_oth
     assert lignes_acces(lines)[0].startswith('acces H1 (S1)') and not lignes_acces(lines)[0].endswith('secours')
 
 
+MUR = sbox(20.5, 86.5, 79.5, 145.5)                    # contient le point d'attente (50 ; 116) de mark('H1', 400.0) : le bord libre le plus proche est a 29,5 mm
+
+
+def test_the_second_step_of_the_last_resort_places_the_identifier_at_45_mm_with_a_longer_line_and_the_log_says_so(monkeypatch):
+    d, lines, _ = place([mark('H1', 400.0)], forbidden=[MUR], pav=PAV)
+    assert labels(d) == ['H1'] and 'acces places : 1/1' in lines and not any(compose.LOG_ERROR_LABEL in ln for ln in lines)
+    assert re.fullmatch(r'acces H1 \(S1\) : cout \d+\.\d, [65] pt, sur la voie, loin', lignes_acces(lines)[0])
+    x0, y0, x1, y1 = cadre_de(d)
+    assert not sbox(x0, y0, x1, y1).intersects(MUR)                                    # l'etiquette ne touche toujours aucune zone interdite
+    sg = [tuple(float(re.search(rf' {k}="([^"]+)"', e).group(1)) for k in ('x1', 'y1', 'x2', 'y2')) for e in d.layers['Taxiway labels'] if e.startswith('<line')]
+    ln = LineString([sg[0][:2], sg[0][2:]]).length
+    assert len(sg) == 1 and 20.0 < ln <= 30.0 and max(abs((x0 + x1) / 2 - 50.0), abs((y0 + y1) / 2 - 116.0)) > 30.0       # hors du premier palier : 30 mm
+    monkeypatch.setattr(compose, 'ACCES_RECOURS_RAYON_MM', compose.ACCES_SECOURS_RAYON_MM)
+    lines1 = place([mark('H1', 400.0)], forbidden=[MUR], pav=PAV)[1]                    # sans le second palier, le premier ne trouve pas de place
+    assert f'{compose.LOG_ERROR_LABEL} : H1 (acces S1)' in lines1 and 'acces places : 0/1' in lines1
+
+
+def test_the_second_step_is_only_for_an_identifier_that_still_has_no_label():
+    marks = [mark2('H1', (150.0, 400.0))]
+    lines = place(marks, forbidden=[MUR], pav=PAV)[1]
+    assert not any(ln.endswith(', loin') for ln in lines) and 'acces places : 1/2' in lines and f'{compose.LOG_ERROR_LABEL} : H1 (acces S2)' in lines
+
+
+def test_an_identifier_that_stays_without_label_does_not_stop_the_page():
+    d, lines, (placed, rects) = place([mark('H1', 150.0), mark('H2', 750.0, ('S2',))], forbidden=[sbox(0.0, 0.0, 80.0, 200.0)])        # H1 : rien de libre a 45 mm
+    assert labels(d) == ['H2'] and 'acces places : 1/2' in lines and lines.count(f'{compose.LOG_ERROR_LABEL} : H1 (acces S1)') == 1
+    assert lines.index('acces places : 1/2') == lines.index(f'{compose.LOG_ERROR_LABEL} : H1 (acces S1)') + 1 and len(rects) == 3
+
+
 def test_data_without_marks_draws_as_before():
     data = fake_page_data([])
     d, lines = Doc(), []
@@ -612,6 +642,19 @@ def test_without_a_game_file_the_analysis_carries_the_marks_and_the_10_9_labels_
     assert sorted(LAYER_TEXT.findall(layer)) == sorted(i.split()[0] for i in ACCES['Konya'].split('|'))          # une etiquette par acces, 21
     assert not any(compose.LOG_ERROR_LABEL in ln for ln in log) and 'acces places : 21/21' in log
     assert sum(ln.startswith('acces H') for ln in log) == 21
+
+
+def test_a_page_with_an_identifier_that_stays_without_label_is_still_built(no_names_page):
+    import dataclasses
+    data, _ = no_names_page
+    m = data.reperes[0]
+    ligne = np.array([[m.x, m.z], [m.x + 1.0e6, m.z]])                              # un point d'attente a 1 000 km : aucun cadre a 45 mm n'est dans la page
+    fantome = reperes.Repere('H99', m.piste, ['S99'], m.cotes, m.x, m.z, [reperes.Acces('H99', ['S99'], ligne, [(m.x + 1.0e6, m.z)])])
+    log = []
+    pages = compose.build_pages(dataclasses.replace(data, reperes=list(data.reperes) + [fantome]), log=log.append)
+    assert pages[0].id == '10-9'
+    assert log.count(f'{compose.LOG_ERROR_LABEL} : H99 (acces S99)') == 1 and 'acces places : 21/22' in log
+    assert not re.search(r'>H99</text>', pages[0].svg) and len(re.findall(r'>H\d+</text>', pages[0].svg)) == 21
 
 
 def test_with_a_game_file_there_are_no_marks_and_the_log_says_so(work):

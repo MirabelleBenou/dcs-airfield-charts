@@ -375,6 +375,8 @@ ACCES_ECART_REVETEMENT_MM = 0.3  # du revetement : la place est a cote de la voi
 ACCES_POINT_R_MM = 0.25          # le rayon du point d'attache, comme les traits des etiquettes deportees (passe 4)
 ACCES_SECOURS_RAYON_MM = 30.0    # la passe de secours : les centres a 30 mm au plus de la moyenne des points d'attente
 ACCES_SECOURS_TRAIT_MAX_MM = 20.0  # la passe de secours : un trait de 20 mm au plus par point d'attente (au lieu de 9)
+ACCES_RECOURS_RAYON_MM = 45.0    # le second palier du dernier recours : les centres a 45 mm au plus
+ACCES_RECOURS_TRAIT_MAX_MM = 30.0  # le second palier du dernier recours : un trait de 30 mm au plus par point d'attente
 
 
 def acces_labels(doc, data, view, bounds, forbidden, park_xy, taxi_rects, log, size):
@@ -506,13 +508,15 @@ def acces_labels(doc, data, view, bounds, forbidden, park_xy, taxi_rects, log, s
             else:
                 reste.append(i)
         reste = [i for i in sans if i in reste]
-        sans, reste = reste, []
-        for i in sans:                                                          # le dernier recours : le revetement n'arrete plus l'etiquette
-            if acces[i].nom not in nommes and poser(i, ACCES_SECOURS_RAYON_MM, ACCES_SECOURS_TRAIT_MAX_MM, secours=True, sur_voie=True,
-                                                    suite=', sur la voie'):
-                n_ok += 1
-            else:
-                reste.append(i)
+        # le dernier recours, un palier puis un second, pour les identifiants sans etiquette : le revetement n'arrete plus l'etiquette
+        for rayon, trait_max, suite in ((ACCES_SECOURS_RAYON_MM, ACCES_SECOURS_TRAIT_MAX_MM, ', sur la voie'),
+                                        (ACCES_RECOURS_RAYON_MM, ACCES_RECOURS_TRAIT_MAX_MM, ', sur la voie, loin')):
+            sans, reste = reste, []
+            for i in sans:
+                if acces[i].nom not in nommes and poser(i, rayon, trait_max, secours=True, sur_voie=True, suite=suite):
+                    n_ok += 1
+                else:
+                    reste.append(i)
         for i in reste:
             a = acces[i]
             log(f'{LOG_ERROR_LABEL} : {a.nom} (acces {"+".join(a.sorties)})')
