@@ -387,9 +387,10 @@ def acces_labels(doc, data, view, bounds, forbidden, park_xy, taxi_rects, log, s
     contraints (le moins de places possibles seuls) d'abord. Les acces que cette pose normale laisse sans place passent ensuite par une passe de
     secours (ACCES_SECOURS_RAYON_MM, ACCES_SECOURS_TRAIT_MAX_MM ; les identifiants sans etiquette d'abord ; le trait d'un point d'attente sort
     de la zone interdite qui le contient), puis, pour un identifiant qui n'a toujours aucune etiquette, par un dernier recours qui leve le test du
-    revetement (l'etiquette peut se poser sur une voie, jamais sur une piste). Un acces sans place : ligne `LOG_ERROR_LABEL`, ecrite a la fin.
+    revetement (l'etiquette peut se poser sur une voie, jamais sur une piste), puis, s'il en reste un, par un second palier plus large
+    (ACCES_RECOURS_RAYON_MM, ACCES_RECOURS_TRAIT_MAX_MM). Un acces sans place : ligne `LOG_ERROR_LABEL`, ecrite a la fin.
     Ecrit le calque `Taxiway labels` et ajoute les traits, points et cadres a `taxi_rects` (obstacles de la graduation). Journalise une ligne par
-    acces pose (finie par `, secours` ou `, sur la voie` hors pose normale), puis `acces places : n/m`."""
+    acces pose (finie par `, secours`, `, sur la voie` ou `, sur la voie, loin` hors pose normale), puis `acces places : n/m`."""
     acces = [a for m in data.reperes for a in m.acces]
     acces.sort(key=lambda a: (dcsdata.natural_key(a.nom), not a.bretelle))          # a egalite : l'ordre des jonctions (tri stable)
     g, pav = data.georef, data.masks['pav']
