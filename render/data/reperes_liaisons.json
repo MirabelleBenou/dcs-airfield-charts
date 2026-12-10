@@ -1,0 +1,9 @@
+[
+  {
+    "theatre": "Syria",
+    "base": "Beirut",
+    "a": {"piste": "17L/35R", "x": -132833.78, "z": -42222.92},
+    "b": {"piste": "21/03", "x": -133048.88, "z": -42049.45},
+    "note": "Exits S7 (runway 17L/35R) and S14 (runway 21/03) are the two ends of one taxiway between the two runways: 506 m long, two side branches, so no rule links them."
+  }
+]

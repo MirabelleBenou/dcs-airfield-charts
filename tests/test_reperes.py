@@ -786,3 +786,167 @@ def test_the_link_line_goes_from_one_mouth_to_the_other_along_the_taxiway():
 def test_an_inventory_without_capture_context_has_no_link():
     a, b, ex = deux_pistes(2, 2)
     assert reperes.liens_de_inventaire(inventaire([a, b], ex)) == []
+
+
+# ---------- les acces en trop : aire de retournement (AR3), doublon (DB4), sortie du jeu sans voie (RS2), liaisons faites a la main ----------
+PAD = (-60.0, -22.5, 0.0, 200.0)                     # une aire de 38 m de profondeur collee a la piste 09/27, isolee des autres voies : sa propre composante
+
+
+def avec_voies(rects, ex, contacts=None):
+    """Un inventaire factice de deux pistes (09/27 et 10/28) sur le revetement de `revetement(rects)` ; `contacts` : {id: contact en m}."""
+    a, b = piste('09/27', 90.0, x=0.0), piste('10/28', 90.0, x=-300.0)
+    return SimpleNamespace(doc={'sorties': ex}, rws=[a, b], contacts=contacts or {},
+                           ctx={'pav': revetement(rects), 'g': SimpleNamespace(x_top=X_TOP, z_left=Z_LEFT, mpp=1.0)})
+
+
+def sortie_de(sid, nom, s, t, profondeur=None, **kw):
+    a, b = piste('09/27', 90.0, x=0.0), piste('10/28', 90.0, x=-300.0)
+    return dict(sortie(sid, a if nom == 'a' else b, s, t, axe=False, **kw), profondeur_m=profondeur)
+
+
+def test_constants_of_the_inventory_rules():
+    assert (reperes.AR3_CONTACT_M, reperes.AR3_PROFONDEUR_M, reperes.LIAISON_M, reperes.BOUCHE_M) == (150.0, 219.0, 30.0, 15.0)
+
+
+def retraits(rects, ex, contacts, postes=()):
+    return reperes.retraits_de_inventaire(avec_voies(rects, ex, contacts), postes)
+
+
+def test_a_turn_around_pad_is_removed_and_a_taxiway_exit_is_not():
+    ex = [sortie_de('S1', 'a', 100.0, 25.5, profondeur=80.0)]
+    assert retraits([PAD], ex, {'S1': 200.0}) == [('S1', 'AR3')]
+    assert retraits([PAD], ex, {'S1': 149.0}) == []                                      # le contact fait moins de 150 m
+    assert retraits([PAD], ex, {'S1': 150.0}) == [('S1', 'AR3')]
+    assert retraits([PAD], [sortie_de('S1', 'a', 100.0, 25.5, profondeur=219.0)], {'S1': 200.0}) == []        # la profondeur n'est pas de moins de 219 m
+    assert retraits([PAD], [sortie_de('S1', 'a', 100.0, 25.5, profondeur=218.5)], {'S1': 200.0}) == [('S1', 'AR3')]
+    assert retraits([PAD], [sortie_de('S1', 'a', 100.0, 25.5, profondeur=None)], {'S1': 200.0}) == []
+
+
+def test_a_turn_around_pad_is_kept_with_a_stand_or_a_second_exit_on_its_pavement():
+    ex = [sortie_de('S1', 'a', 100.0, 25.5, profondeur=80.0)]
+    assert retraits([PAD], ex, {'S1': 200.0}, postes=[(-40.0, 100.0)]) == []             # un poste du jeu dans la composante
+    assert retraits([PAD], ex, {'S1': 200.0}, postes=[(-40.0, 500.0)]) == [('S1', 'AR3')]        # un poste ailleurs : sans effet
+    deux = ex + [sortie_de('S2', 'a', 150.0, 25.5, profondeur=80.0)]
+    assert retraits([PAD], deux, {'S1': 200.0, 'S2': 10.0}) == []                         # une deuxieme sortie sur la meme composante
+
+
+def test_a_rn5_only_exit_without_pavement_within_15_m_is_removed_and_with_pavement_it_is_not():
+    ex = [sortie_de('S1', 'a', 600.0, 25.5, statut='rn5_seule')]
+    assert retraits([VOIE], ex, {}) == [('S1', 'RS2')]
+    assert retraits([VOIE, (-60.0, -22.5, 580.0, 620.0)], ex, {}) == []                  # une voie sous le point
+    assert retraits([VOIE, (-60.0, -22.5, 600.0, 620.0)], ex, {}) == []                  # une voie a moins de 15 m
+    assert retraits([VOIE, (-60.0, -22.5, 625.0, 640.0)], ex, {}) == [('S1', 'RS2')]     # a plus de 15 m
+    assert retraits([VOIE], [sortie_de('S1', 'a', 600.0, 25.5)], {}) == []              # une sortie `certaine` sans voie reste telle quelle
+
+
+def test_the_removals_are_computed_on_the_whole_inventory():
+    ex = [sortie_de('S1', 'a', 100.0, 25.5, profondeur=80.0), sortie_de('S2', 'a', 150.0, 25.5, statut='rn5_seule')]
+    assert retraits([PAD], ex, {'S1': 200.0}) == []                                       # S2 est sur la composante de S1 : S1 n'est pas seule
+
+
+def test_removed_exits_keep_their_trace_and_the_log_says_why():
+    inv = avec_voies([PAD], [sortie_de('S1', 'a', 100.0, 25.5, profondeur=80.0), sortie_de('S2', 'b', 600.0, -25.5, statut='rn5_seule')], {'S1': 200.0})
+    lines = []
+    reperes.retirer(inv, reperes.retraits_de_inventaire(inv), lines.append)
+    assert lines == ['reperes : sortie S1 retiree (AR3)', 'reperes : sortie S2 retiree (RS2)']
+    assert [s['statut'] for s in inv.doc['sorties']] == ['retiree_AR3', 'retiree_RS2'] and all(s['statut'] not in reperes.STATUTS for s in inv.doc['sorties'])
+
+
+BRANCHE = (-150.0, -130.0, 100.0, 400.0)             # un embranchement large a 125 m des bouches : la voie n'est pas un lien (voir plus haut)
+
+
+def liens_db4(rects, ex, postes=(), doublons=True, liaisons=()):
+    inv = avec_voies(rects, ex)
+    return [(ln.a, ln.b) for ln in reperes.liens_de_inventaire(inv, postes=postes, doublons=doublons, liaisons=liaisons)]
+
+
+EX2 = [sortie_de('S1', 'a', 100.0, 25.5), sortie_de('S2', 'b', 100.0, -25.5)]
+
+
+def test_the_two_only_exits_of_a_taxiway_between_two_runways_are_one_access_even_with_a_branch():
+    assert liens_db4([VOIE, BRANCHE], EX2, doublons=False) == []                          # sans la regle : l'embranchement coupe le lien
+    assert liens_db4([VOIE, BRANCHE], EX2) == LIE
+
+
+def test_two_exits_are_not_joined_with_a_stand_or_a_third_exit_on_their_taxiways():
+    assert liens_db4([VOIE, BRANCHE], EX2, postes=[(-150.0, 300.0)]) == []               # un poste a la composante
+    assert liens_db4([VOIE, BRANCHE], EX2 + [sortie_de('S3', 'a', 112.0, 25.5)]) == []   # une troisieme sortie
+    assert liens_db4([VOIE], EX2) == LIE                                                  # sans embranchement : un lien comme avant
+
+
+def test_the_inventory_rules_leave_the_inventory_without_context_alone():
+    a, b, ex = deux_pistes(2, 2)
+    inv = inventaire([a, b], ex)
+    assert reperes.retraits_de_inventaire(inv) == [] and reperes.liens_de_inventaire(inv, doublons=True) == []
+
+
+# ---------- la liste de liaisons faites a la main ----------
+def point(inv, sid, ecart=0.0):
+    s = next(s for s in inv.doc['sorties'] if s['id'] == sid)
+    return {'piste': s['piste'], 'x': s['x'] + ecart, 'z': s['z']}
+
+
+def test_a_hand_made_link_joins_two_exits_that_no_rule_joins():
+    inv = avec_voies([VOIE, BRANCHE] + [(-60.0, -22.5, 700.0, 740.0)], EX2 + [sortie_de('S3', 'a', 112.0, 25.5)])
+    entrees = [{'a': point(inv, 'S1', 20.0), 'b': point(inv, 'S2', -25.0)}]               # a 20 m et 25 m des sorties
+    paires = reperes.resoudre_liaisons(inv, entrees, 'Konya')
+    assert paires == [('S1', 'S2')]
+    assert [(ln.a, ln.b) for ln in reperes.liens_de_inventaire(inv, doublons=True)] == []
+    assert [(ln.a, ln.b) for ln in reperes.liens_de_inventaire(inv, doublons=True, liaisons=paires)] == LIE
+
+
+def test_a_hand_made_link_takes_the_nearest_exit_of_its_runway_within_30_m():
+    inv = avec_voies([VOIE], [sortie_de('S1', 'a', 100.0, 25.5), sortie_de('S3', 'a', 112.0, 25.5), sortie_de('S2', 'b', 100.0, -25.5)])
+    pt = {'piste': '09/27', 'x': inv.doc['sorties'][1]['x'], 'z': inv.doc['sorties'][1]['z'] + 1.0}
+    assert reperes._sortie_de_liaison(inv, pt)['id'] == 'S3'
+    assert reperes._sortie_de_liaison(inv, dict(pt, z=pt['z'] + 40.0)) is None            # a plus de 30 m
+    assert reperes._sortie_de_liaison(inv, dict(pt, piste='10/28')) is None               # la piste compte
+
+
+def test_a_link_whose_exit_is_missing_is_ignored_and_logged_and_changes_nothing(tmp_path, monkeypatch):
+    rw = piste('09/27', 90.0)
+    ex = [sortie('S1', rw, 100.0, 30.0), sortie('S2', rw, 900.0, 30.0)]
+    loin = {'piste': '09/27', 'x': 5000.0, 'z': 5000.0}
+    fichier = tmp_path / 'liaisons.json'
+    fichier.write_text('[{"theatre": "Syria", "base": "Konya", "a": %s, "b": %s, "note": "test"}]' % (
+        '{"piste": "09/27", "x": %s, "z": %s}' % (ex[0]['x'], ex[0]['z']), '{"piste": "09/27", "x": 5000.0, "z": 5000.0}'), encoding='utf-8')
+    monkeypatch.setattr(reperes, 'LIAISONS_JSON', fichier)
+    assert len(reperes.liaisons_de_base('Syria', 'Konya')) == 1 and reperes.liaisons_de_base('Syria', 'Paphos') == []
+    monkeypatch.setattr(sorties, 'inventaire_base', lambda *a: inventaire([rw], ex))
+    avec = []
+    res = reperes.reperes_base(cfg_of(tmp_path), 'Syria', 'Konya', tmp_path, log=avec.append)
+    monkeypatch.setattr(reperes, 'LIAISONS_JSON', tmp_path / 'absent.json')
+    sans = []
+    assert noms(res) == noms(reperes.reperes_base(cfg_of(tmp_path), 'Syria', 'Konya', tmp_path, log=sans.append))
+    assert 'reperes : liaison Konya ignoree (sortie introuvable)' in avec and avec[-1] == sans[-1] == 'reperes : 2 jonctions, 2 identifiants (H1-H2)'
+    assert [ln for ln in avec if ln not in sans] == ['reperes : liaison Konya ignoree (sortie introuvable)']
+    assert reperes.resoudre_liaisons(inventaire([rw], ex), [{'a': loin, 'b': loin}], 'Konya', lambda m: None) == []
+
+
+def reperes_de_voies(monkeypatch, tmp_path, rects, ex, contacts, postes=()):
+    inv = avec_voies(rects, ex, contacts)
+    monkeypatch.setattr(sorties, 'inventaire_base', lambda *a: inv)
+    lines = []
+    res = reperes.reperes_base(cfg_of(tmp_path), 'Syria', 'Konya', tmp_path, log=lines.append, postes=postes)
+    return res, [ln for ln in lines if ln.startswith('reperes :')]
+
+
+def test_the_marks_are_numbered_without_gap_after_a_removal(monkeypatch, tmp_path):
+    ex = [sortie_de('S1', 'a', 100.0, 25.5, profondeur=80.0), sortie_de('S2', 'a', 600.0, 25.5, profondeur=219.5), sortie_de('S3', 'a', 900.0, 25.5, profondeur=219.5)]
+    res, lines = reperes_de_voies(monkeypatch, tmp_path, [PAD, (-60.0, -22.5, 580.0, 620.0), (-60.0, -22.5, 880.0, 920.0)], ex, {'S1': 200.0})
+    assert [(r.nom, r.sorties) for r in res] == [('H1', ['S2']), ('H2', ['S3'])]
+    assert lines == ['reperes : sortie S1 retiree (AR3)', 'reperes : 2 jonctions, 2 identifiants (H1-H2)']
+
+
+def test_two_marks_that_merge_move_the_following_ones_up(monkeypatch, tmp_path):
+    ex = EX2 + [sortie_de('S3', 'a', 800.0, 25.5), sortie_de('S4', 'b', 900.0, -25.5)]
+    res, lines = reperes_de_voies(monkeypatch, tmp_path, [VOIE, BRANCHE, (-60.0, -22.5, 780.0, 820.0), (-322.5, -290.0, 880.0, 920.0)], ex, {})
+    assert [(r.nom, r.piste, r.sorties) for r in res] == [('H1', '09/27', ['S1']), ('H2', '09/27', ['S3']), ('H1', '10/28', ['S2']), ('H3', '10/28', ['S4'])]
+    assert lines == ['reperes : 4 jonctions, 3 identifiants (H1-H3)', 'reperes : lien H1 S1-S2']
+    assert sum(1 for r in res for a in r.acces if a.bretelle) == 1                       # un seul acces pour les deux sorties
+
+
+def test_the_hand_made_list_has_beirut_and_only_beirut():
+    liste = reperes.liaisons_de_base('Syria', 'Beirut')
+    assert len(liste) == 1 and (liste[0]['a']['piste'], liste[0]['b']['piste']) == ('17L/35R', '21/03') and liste[0]['note']
+    assert len(reperes.json.loads(reperes.LIAISONS_JSON.read_text(encoding='utf-8'))) == 1

@@ -908,14 +908,16 @@ def _assemble(res, ctx):
 
 class Inventaire:
     """L'inventaire des sorties d'une base : `doc` (le contenu de sorties.json), `sorties` (la liste de doc['sorties']),
-    et ce qu'il faut a la visee : retrouver une sortie par (bretelle, troncon) du .rn5, savoir si un point est sur une piste."""
+    et ce qu'il faut a la visee : retrouver une sortie par (bretelle, troncon) du .rn5, savoir si un point est sur une piste. `contacts` : le contact
+    de chaque sortie avec la piste (m), tel que l'inventaire l'a mesure ; il n'est pas dans `doc`."""
 
-    def __init__(self, doc, rws, ctx=None, marques=None):
+    def __init__(self, doc, rws, ctx=None, marques=None, contacts=None):
         self.doc = doc
         self.sorties = doc['sorties']
         self.rws = rws
         self.ctx = ctx
         self.marques = marques or []
+        self.contacts = contacts or {}      # id de sortie -> longueur (m) de son contact avec la piste ; None pour une sortie du jeu seul (`rn5_seule`)
         self._par_id = {s['id']: s for s in self.sorties}
         self._liens = {}
         for s in self.sorties:
@@ -983,7 +985,8 @@ def inventaire_base(theatre, base, folder, r, with_detection=True, log=None):
         doc['sorties'].append(s)
     doc['comptes'] = _compter(doc['sorties'])
     marques = [(it['id'], it['x'], it['z'], it['provenance'], it['statut'], it['classe']) for it in items]
-    return Inventaire(doc, ctx['rws'], ctx, marques)
+    contacts = {it['id']: (float(it['ref']['contact_m']) if it['ref'] is not None else None) for it in items}
+    return Inventaire(doc, ctx['rws'], ctx, marques, contacts)
 
 
 # ---------- l'image de controle ----------

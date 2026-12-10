@@ -20,6 +20,10 @@ Each version is a GitHub release, tagged `AC-V<major>.<minor>.<patch>`. A new ve
 
 - On the 10-9 of an airfield whose taxiway signs have not been read in DCS, every place where a taxiway meets a runway now carries a mark, H1, H2…, numbered along each runway from the threshold with the lowest heading. One taxiway keeps one mark on both sides of a runway and from one runway to the next as long as it does not branch (a crossing road or a holding bay that leads nowhere does not count). Each access to a runway gets its own label, off the pavement beside the taxiway, with a thin line to its holding point; a taxiway between two runways gets one label with a line to each end. These are marks, not DCS names: the names read on the signs will replace them. The other pages are unchanged.
 
+**Airfield diagrams: fewer false runway junctions.**
+
+- A turn-around pad at a runway, an exit known only from the game files with no taxiway near it, and the second mouth of a short taxiway that only links two runways no longer get a mark of their own. A short hand-made list joins two exits that are the same way in; it has one entry so far. The marks are numbered without gaps.
+
 **Map tiles: a capture square that will not settle gets a second, longer try, and leaves two pictures behind.**
 
 - When the F10 map keeps moving on a square past the usual 10 seconds, the `capture` command tries that square once more at once, waiting up to 30 seconds. If it settles, its image is kept as any other (its line in `captures.jsonl` says `"relance": true`). If it still does not, the square is left for the next run as before, and two pictures of the whole screen, taken one second apart, are kept beside the pass (in its `_instables` folder) with a small file telling how much of the screen changed and where.

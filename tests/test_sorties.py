@@ -519,3 +519,13 @@ def test_konya_visee_replaces_and_drops_the_views_that_aim_the_runway(konya, fre
     assert summ['Konya']['vues'] == 105 and len(doc['vues']) == 105
     assert len([l for l in log if 'retiree (visee sur la piste)' in l]) == 7
     assert sum(1 for v in doc['vues'] if v['sens'].endswith('(sortie vue)')) == 22
+
+
+def test_scene_inventory_gives_the_contact_of_every_seen_exit_and_none_for_the_game_only_ones(scene):
+    res, inv = scene
+    assert set(inv.contacts) == {s['id'] for s in inv.sorties}
+    for s in inv.sorties:
+        assert (inv.contacts[s['id']] is None) == (s['provenance'] == 'rn5')           # le contact n'existe que pour une sortie vue sur la capture
+    assert all(c > 0 for c in inv.contacts.values() if c is not None)
+    assert 'contact_m' not in inv.sorties[0]                                           # il n'est pas dans le contenu de sorties.json
+    assert inv.contacts == {'S1': 14.5, 'S2': 20.0, 'S3': None, 'S4': None, 'S5': 6.5, 'S6': 20.0}          # le contact de la sortie `E` large : sa largeur

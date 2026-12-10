@@ -8,10 +8,15 @@ ils tiennent la place des noms de taxiways tant que les panneaux n'ont pas ete l
 Une meme voie garde un meme identifiant (R1247) : deux jonctions de pistes differentes sont liees quand une seule voie les relie sans
 embranchement (`liens_de_inventaire`) ; les liens se composent et les jonctions liees portent le meme nom.
 
+Tous les acces de l'inventaire n'en sont pas : une aire de retournement collee a la piste (`AR3_CONTACT_M`, `AR3_PROFONDEUR_M`), une sortie du jeu
+seul sans voie a sa bouche (`BOUCHE_M`) sont retirees (`retraits_de_inventaire`), et les deux bouches d'une voie courte qui ne fait que relier deux pistes
+sont liees en un seul acces (`doublons`) ; une courte liste faite a la main (`data/reperes_liaisons.json`) lie des sorties qu'aucune regle ne lie.
+
 Chaque acces a une piste (R1250) porte sa propre etiquette (`Acces`) : un cote d'une jonction, ou la bretelle d'un lien entre deux pistes
 (un seul acces, deux points d'attente). L'acces donne la ligne que suit le placement (`ligne_du_groupe`) et ses points d'attente
 (`point_attente`) ; la 10-9 pose l'etiquette hors du revetement, reliee a chaque point d'attente par un trait fin (`compose.acces_labels`).
 """
+import json
 import math
 import re
 import sys
@@ -127,6 +132,10 @@ CONGE_M = 50.0                         # zone des conges de raccordement : 50 m 
 CUL_DE_SAC_M = 100.0                   # une aire d'attente ou une raquette s'etend a moins de 100 m de sa voie (Konya : 79 m mesures) ; une voie qui mene ailleurs va plus loin (R1253)
 ACCES_LIGNE_M = 400.0                  # la ligne d'un acces simple (et de chaque bout d'une bretelle) : 400 m depuis la piste, assez pour y trouver le point d'attente
 ATTENTE_M = 30.0                       # le point d'attente d'un acces : 30 m au-dela de la bande interdite de la piste (demi-largeur de la piste + demi-bande de la page), ou le roulage s'arrete avant de s'engager
+AR3_CONTACT_M = 150.0                  # aire de retournement : une sortie qui touche la piste sur 150 m au moins (une bretelle : 58 m en mediane, 127 m au 90e centile)
+AR3_PROFONDEUR_M = 219.0               # ... et dont le revetement suivi s'arrete a moins de 219 m (la profondeur est plafonnee a 219,5 m : un acces ordinaire l'atteint)
+LIAISON_M = 30.0                       # une liaison faite a la main retrouve sa sortie : la plus proche de son point sur sa piste, a 30 m au plus
+LIAISONS_JSON = Path(__file__).resolve().parent / 'data' / 'reperes_liaisons.json'      # les liaisons faites a la main : theatre, base, deux sorties (piste, x, z)
 
 
 def _capture():
@@ -257,11 +266,33 @@ def _embranchements(largeur, departs, longueur):
     return out
 
 
-def liens_de_inventaire(inv, detail=None, postes=()):
+def _grandeurs_composantes(utiles, res, comp, postes):
+    """{id: (n, p)} des sorties `utiles` : `n` sorties utiles et `p` postes du jeu pour la composante de voies (`comp`, etiquetee sur la grille `res`) de la bouche
+    de la sortie ; un poste est dans la composante si sa fenetre de 25 x 25 cellules la touche. {id: None} pour une sortie sans bouche."""
+    bouches = {s['id']: _bouche(res, s) for s in utiles}
+    n_par_comp = {}
+    for s in utiles:
+        if bouches[s['id']] is not None:
+            n_par_comp[int(comp[bouches[s['id']]])] = n_par_comp.get(int(comp[bouches[s['id']]]), 0) + 1
+    postes_par_comp = {}
+    for px, pz in postes:
+        i = int(math.floor((px - res['x0']) / RESEAU_M))
+        j = int(math.floor((pz - res['z0']) / RESEAU_M))
+        if 0 <= i < comp.shape[0] and 0 <= j < comp.shape[1]:
+            sub = comp[max(i - 12, 0):i + 13, max(j - 12, 0):j + 13]
+            for c in np.unique(sub[sub > 0]):
+                postes_par_comp[int(c)] = postes_par_comp.get(int(c), 0) + 1
+    return {s['id']: None if bouches[s['id']] is None else (n_par_comp[int(comp[bouches[s['id']]])], postes_par_comp.get(int(comp[bouches[s['id']]]), 0))
+            for s in utiles}
+
+
+def liens_de_inventaire(inv, detail=None, postes=(), doublons=False, liaisons=()):
     """Les liens (`Lien`) entre sorties de pistes differentes d'un `sorties.Inventaire` (statuts `certaine` et `rn5_seule`), triees par ids de piste
     puis de sortie. Il faut `inv.ctx` : le revetement ('pav') et le georef ('g') de la capture. Avec `detail` (une liste), y ajoute un dict par paire
     de sorties reliees par le revetement : a, b, longueur, largeur, lien, embranchements. `postes` : les (x, z) des postes de stationnement du jeu (une aire
-    qui en porte un n'est pas une aire d'attente en cul-de-sac)."""
+    qui en porte un n'est pas une aire d'attente en cul-de-sac). Avec `doublons`, une voie qui n'est qu'une liaison entre deux pistes est un lien meme avec
+    un embranchement : les deux seules sorties de leur composante de voies, sans poste (la composante est celle de l'inventaire complet). `liaisons` : des
+    paires d'ids de sorties (liste de couples) liees quoi qu'il y ait sur la voie, du moment qu'une voie les relie."""
     import cv2  # noqa: F401 - echoue tot si absent
     from skimage.graph import MCP_Geometric
     utiles = [s for s in inv.doc['sorties'] if s['statut'] in STATUTS]
@@ -271,6 +302,8 @@ def liens_de_inventaire(inv, detail=None, postes=()):
     N = res['N']
     comp, _ = ndi.label(N, structure=np.ones((3, 3)))
     bouches = {s['id']: _bouche(res, s) for s in utiles}
+    grandeurs = _grandeurs_composantes(utiles, res, comp, postes) if doublons else {}
+    forcees = {frozenset(p) for p in liaisons}
     cout = np.where(N, 1.0 + COUT_AXE / (1.0 + res['dtN']) ** 2, np.inf)
     liens = []
     for sa in utiles:
@@ -291,7 +324,8 @@ def liens_de_inventaire(inv, detail=None, postes=()):
             bloc = _embranchements(largeur, departs, longueur)
             if detail is not None:
                 detail.append({'a': sa['id'], 'b': sb['id'], 'longueur': longueur, 'largeur': largeur, 'lien': not bloc, 'embranchements': bloc})
-            if not bloc:
+            forcee = frozenset((sa['id'], sb['id'])) in forcees or (doublons and grandeurs.get(sa['id']) == (2, 0))
+            if not bloc or forcee:
                 xz = np.stack([res['x0'] + (chemin[:, 0] + 0.5) * RESEAU_M, res['z0'] + (chemin[:, 1] + 0.5) * RESEAU_M], 1)
                 xz = np.vstack([[float(sa['x']), float(sa['z'])], xz, [float(sb['x']), float(sb['z'])]])
                 liens.append(Lien(sa['id'], sb['id'], _simplifier(xz), largeur))
@@ -414,9 +448,72 @@ def rn5_path(cfg, theatre, base):
     return None
 
 
+def retraits_de_inventaire(inv, postes=()):
+    """[(id, motif)] des sorties de l'inventaire qui ne sont pas des acces, calcule sur l'inventaire complet (avant tout retrait). `AR3` : une aire de
+    retournement, une sortie qui touche la piste sur `AR3_CONTACT_M` au moins, dont la profondeur est de moins de `AR3_PROFONDEUR_M`, seule sortie de sa
+    composante de voies et sans poste du jeu dans la composante. `RS2` : une sortie `rn5_seule` sans cellule de voie a `BOUCHE_M` de son point."""
+    utiles = [s for s in inv.doc['sorties'] if s['statut'] in STATUTS]
+    if not utiles or getattr(inv, 'ctx', None) is None:
+        return []
+    res = _reseau(inv, utiles)
+    comp, _ = ndi.label(res['N'], structure=np.ones((3, 3)))
+    grandeurs = _grandeurs_composantes(utiles, res, comp, postes)
+    contacts = getattr(inv, 'contacts', {})
+    out = []
+    for s in utiles:
+        contact, profondeur = contacts.get(s['id']), s.get('profondeur_m')
+        if s['statut'] == 'rn5_seule' and grandeurs[s['id']] is None:
+            out.append((s['id'], 'RS2'))
+        elif (grandeurs[s['id']] == (1, 0) and contact is not None and contact >= AR3_CONTACT_M
+              and profondeur is not None and profondeur < AR3_PROFONDEUR_M):
+            out.append((s['id'], 'AR3'))
+    return out
+
+
+def retirer(inv, retraits, log=print):
+    """Retire de l'inventaire les sorties de `retraits` ([(id, motif)]) : leur statut devient `retiree_<motif>` (elles restent dans l'inventaire, ne sont
+    plus dans `STATUTS`) ; une ligne au journal par sortie."""
+    par_id = {s['id']: s for s in inv.doc['sorties']}
+    for sid, motif in retraits:
+        log(f'reperes : sortie {sid} retiree ({motif})')
+        par_id[sid]['statut'] = 'retiree_' + motif
+
+
+def liaisons_de_base(theatre, base, chemin=None):
+    """Les liaisons faites a la main de la base (`LIAISONS_JSON`) : [{'a': {'piste', 'x', 'z'}, 'b': {...}, ...}]. Aucune si le fichier n'existe pas."""
+    chemin = Path(chemin or LIAISONS_JSON)
+    if not chemin.is_file():
+        return []
+    return [e for e in json.loads(chemin.read_text(encoding='utf-8')) if e['theatre'] == theatre and e['base'] == base]
+
+
+def _sortie_de_liaison(inv, pt):
+    """La sortie de la piste `pt['piste']` (statuts de `STATUTS`) la plus proche du point (x, z) de `pt`, a `LIAISON_M` au plus ; None sinon."""
+    candidats = [(math.hypot(float(s['x']) - pt['x'], float(s['z']) - pt['z']), s) for s in inv.doc['sorties']
+                 if s['piste'] == pt['piste'] and s['statut'] in STATUTS]
+    candidats = [(d, s) for d, s in candidats if d <= LIAISON_M]
+    return min(candidats, key=lambda t: t[0])[1] if candidats else None
+
+
+def resoudre_liaisons(inv, liaisons, base, log=print):
+    """[(id, id)] : les liaisons de `liaisons` (`liaisons_de_base`) dont les deux sorties sont dans l'inventaire (`_sortie_de_liaison`) et sur deux
+    pistes differentes. Les autres sont ignorees, avec une ligne au journal : ce n'est pas une erreur."""
+    out = []
+    for e in liaisons:
+        a, b = _sortie_de_liaison(inv, e['a']), _sortie_de_liaison(inv, e['b'])
+        if a is None or b is None:
+            log(f'reperes : liaison {base} ignoree (sortie introuvable)')
+        elif a['piste'] == b['piste']:
+            log(f'reperes : liaison {base} ignoree (meme piste)')
+        else:
+            out.append((a['id'], b['id']))
+    return out
+
+
 def reperes_base(cfg, theatre, base, folder, log=print, postes=()):
     """Les reperes de la base capturee `base` (dossier de capture `folder`) : l'inventaire de ses sorties (`sorties.inventaire_base`, avec
-    son .rn5 s'il existe), puis `reperes_et_liens` (`postes` : les (x, z) des postes de stationnement du jeu). Journalise `reperes : <n> jonctions, <m> identifiants (H1-H<m>)` et une ligne par lien
+    son .rn5 s'il existe), les liens (doublons et liaisons faites a la main comprises), les retraits (`retraits_de_inventaire`), puis `reperes_et_liens`
+    (`postes` : les (x, z) des postes de stationnement du jeu). Journalise `reperes : sortie <S> retiree (<motif>)` pour chaque retrait, `reperes : liaison <base> ignoree (<raison>)`, `reperes : <n> jonctions, <m> identifiants (H1-H<m>)` et une ligne par lien
     (`reperes : lien H<k> <Sa>-<Sb>`). Une base ecartee par l'inventaire, sans sortie utile ou dont l'inventaire ou les liens echouent n'a aucun
     repere (la raison est au journal). Retourne la liste des reperes (une par jonction ; les jonctions liees ont le meme nom)."""
     rn5mod, sorties = _capture()
@@ -432,7 +529,13 @@ def reperes_base(cfg, theatre, base, folder, log=print, postes=()):
         if not inv.rws:
             log('reperes : aucun (aucune piste)')
             return []
-        res, liens = reperes_et_liens(inv, postes=postes)
+        paires = resoudre_liaisons(inv, liaisons_de_base(theatre, base), base, log)
+        liens = liens_de_inventaire(inv, postes=postes, doublons=True, liaisons=paires)       # la grille et les composantes : celles de l'inventaire complet
+        for a, b in paires:
+            if not any({ln.a, ln.b} == {a, b} for ln in liens):
+                log(f'reperes : liaison {base} ignoree (aucune voie entre {a} et {b})')
+        retirer(inv, retraits_de_inventaire(inv, postes), log)
+        res, liens = reperes_et_liens(inv, liens, postes)
     except Exception as e:  # noqa: BLE001 - un repere manquant ne doit pas faire echouer le rendu de la base
         log(f'reperes : aucun (inventaire des sorties en erreur : {e!r})')
         return []
