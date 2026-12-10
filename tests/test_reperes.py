@@ -1,5 +1,6 @@
 """Reperes H1, H2... aux jonctions voie-piste (render/reperes.py) : la regle sur un inventaire factice, puis sur les echantillons
 (DCS_CHARTS_SAMPLES) ; les etiquettes d'acces de la 10-9 et leur absence de la 10-8 et des bases qui ont des noms."""
+import json
 import math
 import re
 from types import SimpleNamespace
@@ -9,7 +10,7 @@ import pytest
 from shapely.geometry import LineString, Polygon
 from shapely.geometry import box as sbox
 
-from render import analysis, compose, reperes
+from render import analysis, compose, dcsdata, reperes
 from render.svgdoc import Doc
 import sorties
 
@@ -459,7 +460,10 @@ def sample_marks(work):
     out = {}
     for base in EXPECTED:
         lines = []
-        out[base] = (reperes.reperes_base(work, 'Syria', base, work.work_dir / 'out' / 'syria' / base, log=lines.append), lines)
+        folder = work.work_dir / 'out' / 'syria' / base
+        ap = sorties.find_airdrome('Syria', json.loads((folder / 'base.json').read_text()))[1]
+        postes = [(sl.x, sl.z) for sl in dcsdata.airport_facts(ap).slots]          # les postes du jeu, comme `analysis.analyze` : sans eux, toute composante de voies est sans poste
+        out[base] = (reperes.reperes_base(work, 'Syria', base, folder, log=lines.append, postes=postes), lines)
     return out
 
 
