@@ -12,6 +12,11 @@ Each version is a GitHub release, tagged `AC-V<major>.<minor>.<patch>`. A new ve
 
 ## Unreleased
 
+**Airfield diagrams: hardened shelters come from the game, not from the F10 image.**
+
+- Since DCS 2.9.32 the F10 map no longer draws earth-covered shelters (Laage showed 3 of 43), and in Syria it never drew them, so the shelters read from the image were wrong. A stand is now drawn as a shelter when it lies inside a hardened, covered, open, double or multi-bay shelter object of the scenery in the DCS mission editor (hangars are not shelters). `tools/abris_du_jeu.py` makes the lists, `render/data/abris/` holds them with the footprints learned from the stands, and a theatre without a list keeps the old reading of the image. The legend now reads `SHELTER (HAS)`; `render/republish.py` redraws the stand circles of published pages, recounts the `PARKING` header and rewrites the legend (a theatre without a list: the legend only).
+- `render/republish.py` recognises the footer of a published heliport directory with either set of texts, the old one or that of the engine; a footer with neither still stops.
+
 **Downloads: Afghanistan added to the parking stands and the ICAO codes.**
 
 - `downloads/parkings/Afghanistan.json` and `downloads/navaids/Afghanistan.json` give the airfields of the Afghanistan map, their parking stands and their ICAO codes, from pydcs `c6e16c8` and OurAirports, like the other theatres not read in the game. No beacons yet (`null`), and no charts for this theatre.

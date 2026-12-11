@@ -62,7 +62,7 @@ Examples from Syria: three airfields, a helicopter base and a page of the helipo
 |---|---|
 | ![Naqoura 10-9](docs/examples/syria/Naqoura_10-9_preview.jpg) | ![Heliport directory, HI16 and HI17](docs/examples/syria/Syria_heliports_directory_p11.jpg) |
 
-What a chart shows: pavement, runways and their markings, buildings and hardened shelters (vectorised from the F10 map); runway designators, magnetic bearings, lengths and threshold elevations; tower frequencies, TACAN, VOR, NDB and ILS (from the game files); every parking spot with its number as in DCS; taxiway names read from the game's signs (`taxiways_dcs`, see "Taxiway signs"), where they have been read; latitude/longitude ticks, the game's north (the map grid) and magnetic north, a scale in feet and metres.
+What a chart shows: pavement, runways and their markings, buildings and hardened shelters (which stands are shelters comes from the scenery objects of the DCS mission editor, `render/data/abris/`, made by `tools/abris_du_jeu.py`; the buildings are vectorised from the F10 map); runway designators, magnetic bearings, lengths and threshold elevations; tower frequencies, TACAN, VOR, NDB and ILS (from the game files); every parking spot with its number as in DCS; taxiway names read from the game's signs (`taxiways_dcs`, see "Taxiway signs"), where they have been read; latitude/longitude ticks, the game's north (the map grid) and magnetic north, a scale in feet and metres.
 
 ## Contents
 

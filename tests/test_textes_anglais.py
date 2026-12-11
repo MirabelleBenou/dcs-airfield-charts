@@ -91,7 +91,7 @@ def test_p2_no_french_on_a_10_8(built):
 def test_p1_10_9_of_konya_has_the_table_texts(rendered):
     data, pages = rendered['Konya']
     t = set(page_texts(pages['10-9'].svg))
-    want = {'AIRFIELD', 'NAVAIDS', 'RWY', 'MAG HDG', 'LENGTH × WIDTH', 'THR ELEV', 'ILS', 'OPEN', 'SHELTER (HAS, HANGAR)',
+    want = {'AIRFIELD', 'NAVAIDS', 'RWY', 'MAG HDG', 'LENGTH × WIDTH', 'THR ELEV', 'ILS', 'OPEN', 'SHELTER (HAS)',
             'HELICOPTER ONLY', f'ELEV {data.elev_ft} FT', f'PARKING: {len(data.parkings)} ({data.n_shelter} SHELTERED)',
             'DCS AIRFIELD CHARTS · data: F10 map and DCS World files (Eagle Dynamics) · ICAO © OpenStreetMap contributors',
             'NOT FOR REAL-WORLD NAVIGATION'}
@@ -103,7 +103,7 @@ def test_p1_10_9a_of_paphos_and_konya(rendered):
     for base in ('Konya', 'Paphos'):
         data, pages = rendered[base]
         t = set(page_texts(pages['10-9A'].svg))
-        assert {'PARKING', 'PARKING NUMBERS AS IN DCS', 'OPEN', 'SHELTER (HAS, HANGAR)', 'HELICOPTER ONLY',
+        assert {'PARKING', 'PARKING NUMBERS AS IN DCS', 'OPEN', 'SHELTER (HAS)', 'HELICOPTER ONLY',
                 'NOT FOR REAL-WORLD NAVIGATION', f'ELEV {data.elev_ft} FT'} <= t, base
         assert not any(x.startswith('PARKING:') for x in t)
 
