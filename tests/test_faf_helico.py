@@ -1,4 +1,4 @@
-"""Lot faf-helico (R1238, R1335) : la procedure helicoptere `11-xH` : palier a 150 m QFE (releve par le relief), IF une minute et FAF
+"""La procedure helicoptere `11-xH` : palier a 150 m QFE (releve par le relief), IF une minute et FAF
 30 s avant le seuil, allongement au-dela de 7,5 deg (finale puis eloignement), journal et page. Donnees synthetiques."""
 import math
 import re
@@ -81,7 +81,7 @@ def test_palier_is_capped_at_the_zone_altitude():
     assert p.desc_deg == pytest.approx(0.0) and not p.palier_raised
 
 
-# ---------- l'allongement de la finale (R1335) ----------
+# ---------- l'allongement de la finale  ----------
 def test_final_over_7_5_degrees_pushes_the_faf_back_to_45_s():
     p = helico(bump(relief(), -4700.0, 800.0, 330.0))            # palier a 1420 ft : 9,9 deg a 30 s
     assert (p.faf_s, p.if_s) == (45.0, 75.0) and p.allonge and not p.trop_raide
@@ -94,7 +94,7 @@ def test_final_still_over_7_5_degrees_at_60_s_is_flagged():
     assert p.faf_s == 60.0 and p.if_s == 90.0 and p.allonge and p.trop_raide and p.slope > P.HELI_PENTE_MAX
 
 
-# ---------- l'allongement de l'eloignement (R1335) ----------
+# ---------- l'allongement de l'eloignement  ----------
 def test_outbound_over_7_5_degrees_pushes_the_if_back_by_15_s_steps():
     alt = bump(relief(), 5000.0, 800.0, 1000.0)                  # l'attente est haute : zone 4300 ft, palier 1160 ft
     p = helico(alt)

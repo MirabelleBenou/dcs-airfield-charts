@@ -40,10 +40,10 @@ TCH_DEFAULT_FT = 50
 # helicoptere (cadrage 4.6)
 HELI_KT = 80.0
 HELI_KMH = 150
-HELI_FAF_S = 30.0                 # R1238 : FAF a 30 s du seuil (0,67 NM a 80 kt)
+HELI_FAF_S = 30.0                 # FAF a 30 s du seuil (0,67 NM a 80 kt)
 HELI_IF_GAP_S = 30.0              # l'IF (fin du virage de base) est 30 s avant le FAF, soit 1 min avant le seuil
-HELI_IF_MAX_NM = 3.1              # R1335 : l'IF ne recule pas au-dela de l'ancienne fin du virage de base
-HELI_PALIER_QFE_M = 150           # R1238 : palier a 150 m au-dessus de l'AD ELEV
+HELI_IF_MAX_NM = 3.1              # l'IF ne recule pas au-dela de l'ancienne fin du virage de base
+HELI_PALIER_QFE_M = 150           # palier a 150 m au-dessus de l'AD ELEV
 HELI_PALIER_MOC_M = 100           # garde : 100 m au-dessus du sol le plus haut sous le virage de base et la finale
 HELI_PALIER_HALF_NM = 0.5         # demi-largeur du couloir du palier
 HELI_HOLD_MIN = 1.0
@@ -422,7 +422,7 @@ class Procedure:
     palier_raised: bool = False   # palier releve par le relief (au-dessus de 150 m)
     d_T_nm: float = 0.0           # debut du virage de base, rapporte a l'axe (NM avant le seuil)
     desc_deg: float = 0.0         # pente de l'eloignement (deg)
-    allonge: bool = False         # FAF ou IF reculé au-dela de 30 s / 60 s (R1335)
+    allonge: bool = False         # FAF ou IF reculé au-dela de 30 s / 60 s
     trop_raide: bool = False      # encore au-dela de 7,5 deg apres l'allongement
     traversals: list = field(default_factory=list)      # [(segment, piste (indice), hauteur au-dessus de l'AD ELEV en ft)]
     d_strict_rw: float = 0.0      # distance minimale aux pistes du virage de base (ou des virages de l'hippodrome) et de l'intermediaire
@@ -615,14 +615,14 @@ def avion(e, alt, x0, z0):
     return P
 
 
-HELI_PENTE_MAX = 7.5               # R1335 : au-dela, la procedure s'allonge (finale puis eloignement)
+HELI_PENTE_MAX = 7.5               # au-dela, la procedure s'allonge (finale puis eloignement)
 HELI_PAS_S = 15.0
 HELI_FAF_MAX_S = 60.0
 HELI_IF_MAX_S = HELI_IF_MAX_NM / HELI_KT * 3600.0
 
 
 def helico(e, alt, x0, z0):
-    """La procedure helicoptere (NDB seul) du sens `e` (R1238, R1335) : palier a 150 m QFE (plus haut si le sol l'impose), IF
+    """La procedure helicoptere (NDB seul) du sens `e` : palier a 150 m QFE (plus haut si le sol l'impose), IF
     1 min et FAF 30 s avant le seuil. Au-dela de 7,5 deg en finale, le FAF recule par pas de 15 s (60 s au plus) ; puis, au-dela
     de 7,5 deg en eloignement, l'IF recule par pas de 15 s (3,1 NM au plus). `allonge` et `trop_raide` disent ce qui est arrive."""
     faf_s = HELI_FAF_S
@@ -692,7 +692,7 @@ def _helico_at(e, alt, x0, z0, faf_s, if_s):
     P.hold_ft = P.init_ft = P.int_ft = P.mis_ft = P.zone_ft
     P.msa = msa.msa_terrain(alt, x0, z0, ndb[0], ndb[1], e.gamma, e.decl)
     P.hold_msa = P.msa['sectors'][sector_of(centroid(P.hold_pts), ndb, e.gamma, e.decl)]['msa_ft']
-    # R1238 : palier a 150 m QFE (plus haut si le sol sous le palier et la finale l'impose), FAF a 30 s du seuil
+    # palier a 150 m QFE (plus haut si le sol sous le palier et la finale l'impose), FAF a 30 s du seuil
     elev_m = e.elev_ft / FT
     g = corridor_max_m(alt, x0, z0, [P.T] + list(P.arc) + [e.thr], HELI_PALIER_HALF_NM * NM)
     P.palier_sol_m = g
