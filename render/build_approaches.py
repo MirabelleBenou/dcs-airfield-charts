@@ -468,6 +468,8 @@ def _alts(P):
     if P.famille == 'helico':
         txt = (f'zone {P.zone_ft} ft (QFE {procedure.qfe_m(P.zone_ft, P.e.elev_ft)} m), palier {P.palier_ft} ft ({P.palier_m} m), '
                f'MSA attente {P.hold_msa}')
+        if P.hold_tie:
+            txt += ', attente : côté opposé au virage de base (égalité)'
         if P.palier_raised:
             txt += ', palier relevé par le relief'
         if P.allonge:

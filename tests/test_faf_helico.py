@@ -182,3 +182,25 @@ def test_page_of_the_simple_case_says_30_s():
     t = [x[0] for x in flat_texts(po.svg)]
     assert '30 S · 0.7 NM FROM THR' in t and '1160 FT' in t and '150 M' in t and 'IF 1.3 NM' in t
     assert any('FAF 30 S before THR' in x for x in t)
+
+
+# ---------- l'attente a egalite : cote oppose au virage de base ----------
+@pytest.mark.parametrize('z', [700.0, -700.0])
+def test_hold_tie_goes_opposite_to_the_base_turn_for_both_signs(monkeypatch, z):
+    real = P.dist_runways
+    monkeypatch.setattr(P, 'dist_runways', lambda pts, polys: 0.0 if len(pts) > 2 else real(pts, polys))   # l'attente coupe la piste des deux cotes
+    global NDB
+    saved, NDB = NDB, Balise('NDB', 'TS', '400', 1800.0, z)
+    try:
+        p = helico(relief())
+    finally:
+        NDB = saved
+    assert p.hold_tie
+    sg = 1 if p.turn == 'LEFT' else -1
+    assert p.hold_turns == ('RIGHT TURNS' if sg > 0 else 'LEFT TURNS')                  # hs = sg : l'attente tourne a l'oppose du virage de base
+    assert 'attente : côté opposé au virage de base (égalité)' in line_of(p)
+
+
+def test_no_tie_keeps_the_farther_side_and_says_nothing():
+    p = helico(relief())
+    assert not p.hold_tie and 'égalité' not in line_of(p)

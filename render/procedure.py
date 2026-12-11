@@ -423,6 +423,7 @@ class Procedure:
     d_T_nm: float = 0.0           # debut du virage de base, rapporte a l'axe (NM avant le seuil)
     desc_deg: float = 0.0         # pente de l'eloignement (deg)
     allonge: bool = False         # FAF ou IF reculé au-dela de 30 s / 60 s
+    hold_tie: bool = False        # helicoptere : les deux cotes de l'attente a egalite, cote oppose au virage de base
     trop_raide: bool = False      # encore au-dela de 7,5 deg apres l'allongement
     traversals: list = field(default_factory=list)      # [(segment, piste (indice), hauteur au-dessus de l'AD ELEV en ft)]
     d_strict_rw: float = 0.0      # distance minimale aux pistes du virage de base (ou des virages de l'hippodrome) et de l'intermediaire
@@ -491,10 +492,13 @@ def check_runways(P, polys):
     P.d_strict_rw = min(P.strict_parts.values())
 
 
-def _hold_pick(beacon, inbound_az, leg_m, r, polys):
+def _hold_pick(beacon, inbound_az, leg_m, r, polys, tie_hs=None):
+    """Le cote de l'attente : le plus eloigne des pistes ; a egalite (1 m pres) virages a droite, ou `tie_hs` s'il est donne."""
     cands = {hs: alignment_hold(beacon, inbound_az, leg_m, r, hs) for hs in (1, -1)}
     d = {hs: dist_runways(cands[hs][0], polys) for hs in (1, -1)}
     hs = 1 if d[1] + TIE_M >= d[-1] else -1                         # a egalite (1 m pres), virages a droite
+    if tie_hs is not None and abs(d[1] - d[-1]) < TIE_M:
+        hs = tie_hs
     return hs, cands[hs], d
 
 
@@ -670,7 +674,9 @@ def _helico_at(e, alt, x0, z0, faf_s, if_s):
     P.turn = 'LEFT' if sg > 0 else 'RIGHT'
     P.out_pts = [ndb, P.T] + P.arc
     P.out_az = h
-    hs, (pts, ob, hb, ha), _ = _hold_pick(ndb, h, HELI_KT / 60.0 * HELI_HOLD_MIN * NM, R, polys)
+    # a egalite des deux cotes, l'attente prend le cote oppose au virage de base (elle ne coupe pas la finale)
+    hs, (pts, ob, hb, ha), dh = _hold_pick(ndb, h, HELI_KT / 60.0 * HELI_HOLD_MIN * NM, R, polys, tie_hs=sg)
+    P.hold_tie = abs(dh[1] - dh[-1]) < TIE_M
     P.hold_pts, P.hold_ob, P.hold_hb, P.hold_ha = pts, ob, hb, ha
     P.hold_turns = 'RIGHT TURNS' if hs > 0 else 'LEFT TURNS'
     P.hold_inb_az = h
