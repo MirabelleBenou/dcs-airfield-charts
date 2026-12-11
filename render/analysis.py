@@ -227,6 +227,12 @@ def shelter_flags(parkings_xz, bld, g):
     return shares
 
 
+def is_shelter(number, listed_numbers, heli_mode):
+    """Une place est dessinee en abri si son numero est dans la liste de son aerodrome, sauf sur une base d'helicopteres (`heli_mode` :
+    toutes les places reservees aux helicopteres ; sa 10-9 n'a ni en-tete `PARKING` ni abri a la legende) : aucun abri."""
+    return (not heli_mode) and number in listed_numbers
+
+
 def shelter_lists(theatre):
     """{id de l'aerodrome : numeros (`parking`) des places en abri} du theatre, d'apres
     `render/data/abris/<Theatre du jeu>.json` ; None si ce theatre n'a pas de fichier (les abris viennent alors de l'image F10).
@@ -422,7 +428,7 @@ def analyze(cfg, theatre, base, year=1985.0, icao=None, osm_path=None, osm_dir=N
         flags = [sh >= SHELTER_SHARE for sh in shares]
     else:                                                 # le numero de la place est dans la liste de son aerodrome
         mine = listed.get(ap.id, frozenset())
-        flags = [ps.crossroad_idx in mine for ps in ap.parking_slots]
+        flags = [is_shelter(ps.crossroad_idx, mine, heli_mode) for ps in ap.parking_slots]
     for s, shelter in zip(facts.slots, flags):
         kind = 'shelter' if shelter else ('heli' if s.heli_only else 'open')
         parkings.append(Parking(s.name, s.x, s.z, kind, length=float(s.length or 20.0)))

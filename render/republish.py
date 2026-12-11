@@ -1105,13 +1105,20 @@ def _read_circles(text, name):
     return out
 
 
-def _wanted(slot, number_list):
-    """Le genre de la place, comme `analysis.analyze` : abri si son numero est dans la liste de l'aerodrome, sinon helicoptere
-    seul ou ouvert."""
-    return 'shelter' if slot.crossroad_idx in number_list else ('heli' if slot.helicopter and not slot.airplanes else 'open')
+def _heli_mode(slots):
+    """Base d'helicopteres, comme `analysis.analyze` : toutes les places reservees aux helicopteres."""
+    return bool(slots) and all(s.helicopter and not s.airplanes for s in slots)
 
 
-def _redraw(text, circles, slots, number_list, name):
+def _wanted(slot, number_list, heli_mode):
+    """Le genre de la place, comme `analysis.analyze` : abri si son numero est dans la liste de l'aerodrome (`analysis.is_shelter` :
+    jamais sur une base d'helicopteres), sinon helicoptere seul ou ouvert."""
+    if analysis.is_shelter(slot.crossroad_idx, number_list, heli_mode):
+        return 'shelter'
+    return 'heli' if slot.helicopter and not slot.airplanes else 'open'
+
+
+def _redraw(text, circles, slots, number_list, name, heli_mode=False):
     """(nouveau texte, nombre de ronds changes, nombre d'abris) : les `circles` de `text` apparies a `slots` par `plans.fit`."""
     if len(circles) != len(slots):
         raise RepublishError(f'{name} : {len(circles)} ronds pour {len(slots)} places')
@@ -1125,7 +1132,7 @@ def _redraw(text, circles, slots, number_list, name):
     pieces, last, changed, n_shelter = [], 0, 0, 0
     for slot, j in zip(slots, pair):
         c = circles[j]
-        old, new = _kind_of(c, name), _wanted(slot, number_list)
+        old, new = _kind_of(c, name), _wanted(slot, number_list, heli_mode)
         n_shelter += new == 'shelter'
         X, Y, r = float(c['cx']), float(c['cy']), float(c['r'])
         if page.parking_symbol(old, X, Y, r) != c['text']:
@@ -1194,6 +1201,7 @@ def retouch_shelters(svg_text, name, fields, index, shelters):
         ap = _airport(shelters, fields, index, name)
         number_list = shelters.listed.get(ap.id, frozenset())
         slots = list(ap.parking_slots)
+        heli_mode = _heli_mode(slots)
         m = _PARKING_LAYER.search(svg)
         n_shelter = None
         if m is not None:                                                    # le calque Parking : toutes les places de l'aerodrome
@@ -1202,7 +1210,7 @@ def retouch_shelters(svg_text, name, fields, index, shelters):
             if circles and any(c['fill'] == 'none' for c in circles):         # chart sur fond F10 : cercles rouges sans abri, rien a redessiner
                 circles = []
             if circles:
-                new_body, changed, n_shelter = _redraw(body, circles, slots, number_list, name)
+                new_body, changed, n_shelter = _redraw(body, circles, slots, number_list, name, heli_mode)
                 svg = svg[:m.start('body')] + new_body + svg[m.end('body'):]
                 circles_changed += changed
         zones = {z.label: z for z in layout.make_zones([_Zone(str(s.slot_name), s.position.x, s.position.y) for s in slots])}
@@ -1214,7 +1222,7 @@ def retouch_shelters(svg_text, name, fields, index, shelters):
             if f'>{z.title}</text>' not in svg[b:b + 600].replace('&#183;', '·'):
                 raise RepublishError(f'{name} : le titre de l\'encart {label} n\'est pas {z.title!r}')
             circles = _read_circles(part, name)
-            new_part, changed, _ = _redraw(part, circles, [slots[i] for i in z.members], number_list, name)
+            new_part, changed, _ = _redraw(part, circles, [slots[i] for i in z.members], number_list, name, heli_mode)
             svg = svg[:a] + new_part + svg[b:]
             circles_changed += changed
         if n_shelter is not None:                                              # l'en-tete `PARKING: <n> (<k> SHELTERED)` de la 10-9

@@ -87,7 +87,7 @@ def numbers_on_pages(pages):
 
 def test_c4_konya_parkings_and_pages(charts):
     data, pages = charts['Konya']
-    assert len(data.parkings) == 152 and abs(data.n_shelter - 48) <= 4
+    assert len(data.parkings) == 152 and data.n_shelter == 42
     assert pages[0].info['zones'] == 7 and pages[0].info['mode'] == 3
     assert [p.id for p in pages] == ['10-9', '10-9A', '10-9B', '11-1']
 

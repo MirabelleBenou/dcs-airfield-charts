@@ -305,3 +305,38 @@ def test_a_circle_with_no_stand_stops_the_republication(sample, shelters):
     cut = svg[:first] + svg[svg.index('\n', first) + 1:]
     with pytest.raises(republish.RepublishError):
         _retouch(cut, 'Konya_10-9', shelters)
+
+
+# ---------- une base d'helicopteres ne dessine aucun abri (Oranienburg) ----------
+def test_a_helicopter_base_draws_no_shelter_even_for_a_listed_number():
+    assert analysis.is_shelter(28, frozenset({28, 69}), False) is True
+    assert analysis.is_shelter(28, frozenset({28, 69}), True) is False
+    assert analysis.is_shelter(5, frozenset({28, 69}), False) is False
+
+
+def _synthetic_page(ap, kind_of, header):
+    """Une 10-9 minimale d'apres le jeu : le calque Parking (un rond par place, calage X = 20 + z*0,02, Y = 150 - x*0,02) et le decompte."""
+    circles = [page.parking_symbol(kind_of(s), 20 + s.position.y * 0.02, 150 - s.position.x * 0.02, 0.45) for s in ap.parking_slots]
+    return ('<svg>\n<g inkscape:groupmode="layer" id="layer-parking" inkscape:label="Parking" clip-path="url(#clip-plan)">\n'
+            + '\n'.join(circles) + f'\n</g>\n<text x="142" y="1" font-size="2">{header}</text>\n</svg>\n')
+
+
+def _arp_key(index, ap):
+    return next(k for k, hits in index.items() if len(hits) == 1 and hits[0][0] == ap.name)
+
+
+def test_the_republication_keeps_the_helicopter_symbol_on_oranienburg_and_draws_shelters_on_an_airfield():
+    th = 'GermanyColdWar'
+    terrain, listed, index = dcsdata.load_terrain(th), analysis.shelter_lists(th), update_coords.arp_index(th)
+    sh = republish.Shelters(terrain, listed)
+    ap = next(a for a in terrain.airports.values() if a.name == 'Oranienburg')
+    assert listed[ap.id] == frozenset({28, 69}) and republish._heli_mode(list(ap.parking_slots))
+    svg = _synthetic_page(ap, lambda s: 'heli', 'HELIPADS: 81')
+    new, det = republish.retouch_shelters(svg, 'Oranienburg_10-9', ['x', _arp_key(index, ap)], index, sh)
+    assert new == svg and det == {'circles': 0, 'header': None, 'legend': False}
+    laage = next(a for a in terrain.airports.values() if a.name == 'Laage')
+    n = len(listed[laage.id])
+    svg = _synthetic_page(laage, lambda s: 'heli' if s.helicopter and not s.airplanes else 'open', f'PARKING: {len(laage.parking_slots)} (0 SHELTERED)')
+    new, det = republish.retouch_shelters(svg, 'Laage_10-9', ['x', _arp_key(index, laage)], index, sh)
+    assert n == 72 and det['circles'] == 72 and det['header'] == (len(laage.parking_slots), 0, 72)
+    assert f'({n} SHELTERED)' in new and new.count('stroke-width="0.2"') == 72
