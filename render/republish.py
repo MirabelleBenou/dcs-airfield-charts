@@ -847,6 +847,12 @@ def rewrite_directory_pdf(pdf_bytes, new_jpegs, n_jpegs, name, out_path):
             raise RepublishError(f'{name} page {k} : image ecrite differente de celle attendue')
 
 
+def foot_texts(index_page):
+    """(texte de l'ancien pied, texte du moteur) du pied d'une page du repertoire : une page d'index (`FOOT_INDEX_PUBLIE`,
+    `directory.FOOT_INDEX`) ou de plans (`FOOT_LEFT_PUBLIE`, `directory.FOOT_LEFT`). Un zip publie porte l'un ou l'autre."""
+    return (FOOT_INDEX_PUBLIE, directory.FOOT_INDEX) if index_page else (FOOT_LEFT_PUBLIE, directory.FOOT_LEFT)
+
+
 def redraw_directory_foot(im, left):
     """La page `im` (RGB) redessinee au pied : rectangle blanc des lignes `FOOT_ROWS`, sur toute la largeur, puis `directory.footer`
     avec le texte de gauche `left`. Retourne une copie."""
@@ -874,8 +880,9 @@ def retouch_directory(theatre, zin, infos, tmp):
     sous-echantillonnage de l'original ; le PDF recoit les octets du nouveau JPEG.
 
     Lot ac-marque-pied : pour chaque page, sur le resultat de cette retouche, la page redessinee (`redraw_directory_foot` : le pied
-    blanchi puis `directory.footer`) est comparee a la page publiee sur les lignes du pied (`foot_gap`) : sous `FOOT_HAS_MAX`, la
-    page porte deja le pictogramme (JPEG recopie a l'octet) ; au-dela, la page redessinee est encodee comme l'originale ; un ecart
+    blanchi puis `directory.footer`, avec l'ancien texte du pied ou celui du moteur : `foot_texts`) est comparee a la page publiee
+    sur les lignes du pied (`foot_gap`) : sous `FOOT_HAS_MAX`, la page porte deja le pictogramme et ce jeu de textes (JPEG recopie a
+    l'octet) ; au-dela, la page redessinee est encodee comme l'originale ; un ecart
     dans `FOOT_GREY_ZONE` : RepublishError."""
     res = DirectoryResult()
     jpgs, pdf = _directory_entries(infos, theatre)
@@ -887,6 +894,7 @@ def retouch_directory(theatre, zin, infos, tmp):
         raise RepublishError(f'repertoire : {len(jpgs)} JPEG (pages {min(jpgs)} a {max(jpgs)}), {n_plans} pages rejouees '
                              f"({n_index} d'index + {n_plans - n_index} de plans)")
     res.tiles = len(tiles)
+    texts = 0                                      # le jeu de textes du pied du zip (`foot_texts`) : l'ancien, tant qu'une page n'a pas porte l'autre
     by_page = {}
     for t in tiles:
         if t[7] < directory.LINE_SIZE:
@@ -921,13 +929,20 @@ def retouch_directory(theatre, zin, infos, tmp):
                                  f'(release anterieure) ou page modifiee ; cet outil ne relit que le repertoire en anglais')
             res.rows.append((no, site, town, size, g36, gs, decision))
         # lot ac-marque-pied : le pied, sur le resultat de la retouche de la ville (un seul encodage)
-        redrawn = redraw_directory_foot(work, FOOT_INDEX_PUBLIE if no <= n_index else FOOT_LEFT_PUBLIE)
-        gap = foot_gap(im, redrawn)
+        # le pied publie porte l'un des deux jeux de textes (`foot_texts`) : la page redessinee avec chacun est comparee a la page publiee
+        candidates = [redraw_directory_foot(work, left) for left in foot_texts(no <= n_index)]
+        gaps = [foot_gap(im, c) for c in candidates]
+        best = min(range(len(gaps)), key=gaps.__getitem__)
+        if gaps[best] < FOOT_HAS_MAX and not FOOT_GREY_ZONE[0] <= gaps[best] <= FOOT_GREY_ZONE[1]:
+            texts, redrawn, gap = best, None, gaps[best]            # la page porte deja le pictogramme, avec ce jeu de textes
+        elif all(g > FOOT_GREY_ZONE[1] for g in gaps):
+            redrawn, gap = candidates[texts], gaps[texts]           # sans pictogramme : redessinee avec le jeu de textes du zip
+        else:
+            raise RepublishError(f'repertoire page {no} : ecart moyen du pied {min(gaps):.2f}, entre {FOOT_GREY_ZONE[0]:g} et {FOOT_GREY_ZONE[1]:g} : '
+                                 f'le seuil de {FOOT_HAS_MAX:g} ne separe plus une page qui porte le pictogramme de celle qui ne le porte pas, '
+                                 f'ou son pied n\'a ni l\'ancien texte ni celui du moteur')
         res.foot_gaps[no] = gap
-        if FOOT_GREY_ZONE[0] <= gap <= FOOT_GREY_ZONE[1]:
-            raise RepublishError(f'repertoire page {no} : ecart moyen du pied {gap:.2f}, entre {FOOT_GREY_ZONE[0]:g} et {FOOT_GREY_ZONE[1]:g} : '
-                                 f'le seuil de {FOOT_HAS_MAX:g} ne separe plus une page qui porte le pictogramme de celle qui ne le porte pas')
-        if gap < FOOT_HAS_MAX:
+        if redrawn is None:
             res.foot_kept.append(no)
             final = work if d is not None else None
         else:
