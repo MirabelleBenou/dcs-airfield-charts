@@ -321,8 +321,8 @@ def build_page(site, P, index, log=print):
     kmh = procedure.HELI_KMH
     spd = f'{int(procedure.HELI_KT)} KT · {kmh} KM/H'
     if heli:
-        _bands(doc, 'CAT H', [('NDB', beacon_text(ref)), ('FINAL CRS', f'{P.crs:03d}° RWY AXIS'), ('FAF', 'END OF BASE TURN'),
-                              ('ALT', f'{P.zone_ft} FT'), ('QFE', f'{procedure.qfe_m(P.zone_ft, site.elev_ft)} M'), ('IAS', spd)],
+        _bands(doc, 'CAT H', [('NDB', beacon_text(ref)), ('FINAL CRS', f'{P.crs:03d}° RWY AXIS'), ('FAF', f'{int(P.faf_s)} S · {P.faf_nm:.1f} NM FROM THR'),
+                              ('ALT', f'{P.palier_ft} FT'), ('QFE', f'{P.palier_m} M'), ('IAS', spd)],
                'LANDING', [('RWY', e.sens), ('THR', f'{e.thr_ft} FT · {int(round(e.thr_ft / FT))} M'), ('OR', 'HELIPAD VISUALLY · 10-9')])
     else:
         b1 = ([('LOC', e.ils['loc'])] if P.ils else []) + [(ref.kind, beacon_text(ref))] + \
@@ -437,8 +437,11 @@ def build_page(site, P, index, log=print):
     B, R_ = 'bold', 'regular'
     if heli:
         zone, hgt = P.zone_ft, procedure.qfe_m(P.zone_ft, site.elev_ft)
-        q('FAF', [('FAF', pt(6.0), B, INK), (f'{zone} FT', pt(6.0), B, INK), (f'QFE {hgt} M', pt(5.0), B, INK2),
+        q('FAF', [('FAF', pt(6.0), B, INK), (f'{P.palier_ft} FT', pt(6.0), B, INK), (f'QFE {P.palier_m} M', pt(5.0), B, INK2),
                   (f'QDM {cs} {P.qdm_faf:03d}°', pt(5.0), B, INK)], (fX, fY), (awayX, awayY), d0=1.8)
+        iX, iY = V(P.IF)
+        q('IF', [(f'IF {P.if_nm:.1f} NM', pt(5.6), B, INK), (f'{P.palier_ft} FT', pt(5.6), B, INK), (f'QFE {P.palier_m} M', pt(5.0), R_, INK2)],
+          (iX, iY), (awayX, awayY))
         q('MAPt', [('MAPt', pt(5.6), B, INK), (f'THR {e.sens}', pt(5.0), R_, INK2), (f'QDM {cs} {P.qdm_thr:03d}°', pt(5.0), B, INK)],
           V(e.thr), (awayX, awayY))
     else:
@@ -741,19 +744,23 @@ def _profile_helico(doc, site, P, frame, log):
     pl.block(box(X0, PT_, X0 + 20, PT_ + 4))
     zone, hgt = P.zone_ft, procedure.qfe_m(P.zone_ft, site.elev_ft)
     spd = f'{int(procedure.HELI_KT)} KT · {procedure.HELI_KMH} KM/H'
-    l1 = (f'Hold, outbound and {P.turn.lower()} base turn level at {zone} FT, QFE {hgt} M; outbound from {cs}: QDR {P.qdr_out:03d}° '
-          f'{procedure.mmss(P.t_bt)} at {spd}')
+    l1 = (f'Hold at {zone} FT, QFE {hgt} M; outbound from {cs}: QDR {P.qdr_out:03d}° {procedure.mmss(P.t_bt)} at {spd}, descending to '
+          f'{P.palier_ft} FT, QFE {P.palier_m} M; {P.turn.lower()} base turn and final level until FAF')
     ax_m = abs(P.v_lat_m)
     if ax_m > procedure.AXIS_TOL_NM * NM:
-        l2 = (f'Final on the runway axis {P.crs:03d}°; NDB {cs} is {int(round(ax_m, -1))} M {"E" if _east(e) else "W"} of the axis: '
-              f'check QDM {cs} {P.qdm_faf:03d}° at FAF, {P.qdm_thr:03d}° at THR')
+        l2 = (f'IF {P.if_nm:.1f} NM ({procedure.mmss(P.if_s / 60.0)}) before THR; final {P.crs:03d}° (NDB {cs} '
+              f'{int(round(ax_m, -1))} M {"E" if _east(e) else "W"} of the axis): QDM {P.qdm_faf:03d}° at FAF, {P.qdm_thr:03d}° at THR')
     else:
-        l2 = f'Final on the runway axis {P.crs:03d}°; QDM {cs} {P.qdm_faf:03d}° at FAF, {P.qdm_thr:03d}° at THR'
+        l2 = (f'IF {P.if_nm:.1f} NM ({procedure.mmss(P.if_s / 60.0)}) before THR; final on the runway axis {P.crs:03d}°: '
+              f'QDM {cs} {P.qdm_faf:03d}° at FAF, {P.qdm_thr:03d}° at THR')
+    boxes = []
     for y_, s_ in ((PT_ + 7.4, l1), (PT_ + 10.6, l2)):
         doc.add(R, text(X0 + 2.0, y_, s_, pt(5.4), 'regular', INK2))
-        pl.block(page.elem_geom(text(X0 + 2.0, y_, s_, pt(5.4), 'regular', INK2)))
+        boxes.append(page.elem_geom(text(X0 + 2.0, y_, s_, pt(5.4), 'regular', INK2)))
+        pl.block(boxes[-1])
     ay = PB - 6.4
-    d_end = P.faf_nm
+    d_faf, d_if = P.faf_nm, P.if_nm
+    d_end = max(P.d_T_nm, P.if_nm)
     rw_nm = math.dist(e.thr, e.end) / NM
     d_ndb = -P.v_par_nm
     ext = max(P.v_par_nm, rw_nm) + 0.7
@@ -780,21 +787,33 @@ def _profile_helico(doc, site, P, frame, log):
     _profile_place(doc, pl, R, 'KM', pt(4.6), 'regular', INK2, xd(max(d_end, d_ndb) + 0.6) - 1.0, ay - 1.4, 'end', [(-2, 0)])
     _profile_place(doc, pl, R, f'THR {e.sens} {e.thr_ft} FT · {int(round(e.thr_ft / FT))} M', pt(5.0), 'regular', INK2, x_thr, ay + 5.6,
                    'middle', [(4, 0), (8, 0), (-4, 0), (12, 0)])
-    ln(xd(d_ndb), ay, xd(d_ndb), PT_ + 5.0, INK2, 0.25, 'stroke-dasharray="0.6 0.6"')
+    xn, y_top = xd(d_ndb), PT_ + 5.0                        # la verticale de la balise s'interrompt sous les deux lignes de texte
+    cut = sorted((b.bounds[1] - 0.4, b.bounds[3] + 0.4) for b in boxes if b.bounds[0] - 0.4 <= xn <= b.bounds[2] + 0.4)
+    y_a = y_top
+    for c0, c1 in cut + [(ay, ay)]:
+        if c0 > y_a + 0.5:
+            ln(xn, min(c0, ay), xn, y_a, INK2, 0.25, 'stroke-dasharray="0.6 0.6"')
+        y_a = max(y_a, c1)
     _profile_place(doc, pl, R, cs, pt(6.0), 'bold', INK, xd(d_ndb), PT_ + 4.2, 'middle', [(3, 0), (-3, 0), (5, 0), (-5, 0)])
     YL = ya(zone)
-    ln(min(xd(d_ndb), xd(d_end)), YL, max(xd(d_ndb), xd(d_end)), YL, INK2, 0.35)
-    ln(xd(d_end), ya(zone), x_thr, ya(e.thr_ft + P.tch), INK, 0.8)
-    doc.add(R, malte(xd(d_end), ya(zone), 1.1))
-    pl.block(malte_geom(xd(d_end), ya(zone), 1.1))
+    pal = P.palier_ft
+    ln(xd(d_ndb) - 6.0, YL, xd(d_ndb) + 6.0, YL, INK2, 0.35)
+    ln(xd(d_ndb), YL, xd(d_end), ya(pal), INK2, 0.45)
+    ln(xd(d_end), ya(pal), xd(d_faf), ya(pal), INK, 0.6)
+    ln(xd(d_faf), ya(pal), x_thr, ya(e.thr_ft + P.tch), INK, 0.8)
+    doc.add(R, malte(xd(d_faf), ya(pal), 1.1))
+    pl.block(malte_geom(xd(d_faf), ya(pal), 1.1))
+    ln(xd(d_if), ya(pal) - 1.0, xd(d_if), ya(pal) + 1.0, INK, 0.5)
     d_mis = d_ndb if P.mis_direct else -procedure.HELI_MIS_STRAIGHT_NM
     ln(x_thr, ya(e.thr_ft + P.tch), xd(d_mis), ya(P.mis_ft), INK, 0.4, 'stroke-dasharray="1.4 0.8"')
     _profile_place(doc, pl, R, f'{zone} FT · QFE {hgt} M', pt(5.6), 'bold', INK, xd(d_ndb) - 1.0, YL - 1.0, 'end', ALTS)
-    _profile_place(doc, pl, R, f'hold · QDR {P.qdr_out:03d} outbound · {P.turn.lower()} base turn', pt(5.0), 'regular', INK2,
-                   (xd(d_ndb) + xd(d_end)) / 2, YL - 1.2, 'middle', ALTS)
-    _profile_place(doc, pl, R, f'FAF {zone}', pt(6.0), 'bold', INK, xd(d_end) - 1.8, ya(zone) + 0.2, 'end', ALTS)
-    _profile_place(doc, pl, R, f'QFE {hgt} M', pt(4.8), 'regular', INK2, xd(d_end) - 1.8, ya(zone) + 2.6, 'end', ALTS)
-    _profile_place(doc, pl, R, f'{P.slope:.1f}°', pt(5.8), 'bold', INK, xd(d_end * 0.45), ya(P.gp_alt(d_end * 0.45)) - 2.0, 'middle', ALTS)
+    _profile_place(doc, pl, R, f'outbound QDR {P.qdr_out:03d} descending', pt(5.0), 'regular', INK2,
+                   (xd(d_ndb) + xd(d_end)) / 2, (YL + ya(pal)) / 2 - 1.6, 'middle', ALTS)
+    _profile_place(doc, pl, R, f'{pal} FT · QFE {P.palier_m} M · {P.turn.lower()} base turn', pt(5.6), 'bold', INK,
+                   (xd(d_end) + xd(d_faf)) / 2, ya(pal) - 1.2, 'middle', ALTS)
+    _profile_place(doc, pl, R, f'IF {P.if_nm:.1f}', pt(5.4), 'bold', INK, xd(d_if), ya(pal) + 3.2, 'middle', ALTS)
+    _profile_place(doc, pl, R, f'FAF {pal}', pt(6.0), 'bold', INK, xd(d_faf) - 1.8, ya(pal) + 3.2, 'end', ALTS)
+    _profile_place(doc, pl, R, f'{P.slope:.1f}°', pt(5.8), 'bold', INK, xd(d_faf * 0.5) + 1.5, ya(P.gp_alt(d_faf * 0.5)) - 1.6, 'start', ALTS)
     _profile_place(doc, pl, R, 'MAPt', pt(5.4), 'bold', INK, x_thr - 1.0, ya(e.thr_ft + P.tch) - 1.4, 'end', ALTS)
     _profile_place(doc, pl, R, 'missed', pt(5.0), 'regular', INK2, xd(d_mis) - 1.0, ya(P.mis_ft) + 2.6, 'end', ALTS)
     # tableau : la finale sans DME, au chrono et au variometre
@@ -808,10 +827,10 @@ def _profile_helico(doc, site, P, frame, log):
         x = cx0 + n_ * cp
         doc.add(R, text(x, TY + 3.2, str(g), pt(7.0), 'bold', INK, 'middle'))
         doc.add(R, text(x, TY + 6.2, f'{procedure.kmh_label(g)} KM/H', pt(5.0), 'regular', INK2, 'middle'))
-        doc.add(R, text(x, TY + 11.6, procedure.mmss(d_end / g * 60), pt(7.2), 'regular', INK, 'middle'))
+        doc.add(R, text(x, TY + 11.6, procedure.mmss(d_faf / g * 60), pt(7.2), 'regular', INK, 'middle'))
         v = procedure.vs_ftmin(g, P.slope)
         doc.add(R, text(x, TY + 16.6, f'{int(round(v / 10.0)) * 10} · {procedure.ftmin_to_ms(v):.1f}', pt(7.2), 'regular', INK, 'middle'))
-    doc.add(R, text(8.0, TY + 11.6, f'FAF TO MAPt {d_end:.1f} NM · {procedure.km(d_end):.1f} KM', pt(5.4), 'regular', INK2))
+    doc.add(R, text(8.0, TY + 11.6, f'FAF TO MAPt {d_faf:.1f} NM · {procedure.km(d_faf):.1f} KM', pt(5.4), 'regular', INK2))
     doc.add(R, text(8.0, TY + 16.6, f'VS FT/MIN · M/S ({P.slope:.1f}°)', pt(5.4), 'regular', INK2))
     doc.add(R, line(X0, TY + 18.6, X1, TY + 18.6, INK, 0.35))
     y = TY + 22.4
@@ -829,7 +848,7 @@ def _profile_helico(doc, site, P, frame, log):
                     pt(5.2), 'regular', INK2, 'end'))
     doc.add(R, text(X1, y + 6.8, f'At MAPt: land on RWY {e.sens}, or proceed visually to a helipad (10-9).', pt(5.2), 'regular', INK2, 'end'))
     doc.add(R, text(X0, y + 10.2, 'Not a real approach chart: DCS gives no procedure and no minima. Helicopters, NDB only (no DME, no VOR). '
-                    'One altitude for the whole procedure: highest ground + 1000 FT, ground read in DCS.', pt(4.9), 'regular', INK2))
+                    f'Hold: ground + 1000 FT; base turn and level at QFE {P.palier_m} M; FAF {int(P.faf_s)} S before THR.', pt(4.9), 'regular', INK2))
     return pl.failed
 
 

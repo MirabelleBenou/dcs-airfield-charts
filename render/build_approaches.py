@@ -466,7 +466,15 @@ def entree(t, e, ref, ndb, ils, proj, alt, x0, z0, year):
 
 def _alts(P):
     if P.famille == 'helico':
-        return f'zone {P.zone_ft} ft (QFE {procedure.qfe_m(P.zone_ft, P.e.elev_ft)} m), MSA attente {P.hold_msa}'
+        txt = (f'zone {P.zone_ft} ft (QFE {procedure.qfe_m(P.zone_ft, P.e.elev_ft)} m), palier {P.palier_ft} ft ({P.palier_m} m), '
+               f'MSA attente {P.hold_msa}')
+        if P.palier_raised:
+            txt += ', palier relevé par le relief'
+        if P.allonge:
+            txt += f', allongée (FAF {P.faf_s:.0f} s, IF {P.if_s:.0f} s)'
+        if P.trop_raide:
+            txt += ', au-delà de 7,5°'
+        return txt
     return f'attente {P.hold_ft}, initiale {P.init_ft}, intermediaire {P.int_ft}, interrompue {P.mis_ft} ft'
 
 
