@@ -189,14 +189,15 @@ def test_option3_ndb_gives_the_qdm_checks():
     assert p.qdm_thr == P.mag_int(P.az_of((-1500.0, 0.0), ndb.pos), 0.0)
 
 
-def test_helico_one_altitude_and_faf_at_3_1_nm():
+def test_helico_hold_at_the_zone_altitude_palier_at_150_m_and_faf_at_30_s():
     ndb = Balise('NDB', 'TS', '400', 1800.0, 700.0)
     p = P.helico(entree(ndb), relief(), X0, Z0)
     assert p.zone_ft == max(p.corridors['hold'][1], p.corridors['out'][1], p.corridors['mis'][1])
     assert p.hold_ft == p.init_ft == p.mis_ft == p.zone_ft
-    assert p.FAF == pytest.approx(P.axis_point((-1500.0, 0.0), 0.0, 3.1))
-    assert p.arc[-1] == pytest.approx(p.FAF)
-    assert p.slope == pytest.approx(math.degrees(math.atan((p.zone_ft - 660 - 50) / (3.1 * NM * P.FT))))
+    assert (p.faf_s, p.if_s, p.palier_m, p.palier_ft) == (30.0, 60.0, 150, 1160)
+    assert p.FAF == pytest.approx(P.axis_point((-1500.0, 0.0), 0.0, 80 * 30 / 3600))
+    assert p.IF == pytest.approx(P.axis_point((-1500.0, 0.0), 0.0, 80 * 60 / 3600)) and p.arc[-1] == pytest.approx(p.IF)
+    assert p.slope == pytest.approx(math.degrees(math.atan((p.palier_ft - 660 - 50) / (80 * 30 / 3600 * NM * P.FT))))
     assert p.t_bt == pytest.approx(p.l_out_nm / 80 * 60)
     # attente : 1 min a 80 kt
     assert math.dist(p.hold_ha, ndb.pos) == pytest.approx(80 / 60 * NM)
@@ -301,4 +302,5 @@ def test_faf_beyond_10_nm_drops_the_runway_direction():
     with pytest.raises(P.GeometrieImpossible, match=r"^FAF à 1\d\.\d NM du seuil \(relief dans l'axe\), au-delà de 10 NM$"):
         P.avion(entree_d(vor), alt, X0, Z0)
     ndb = Balise('NDB', 'TS', '400', 1800.0, 700.0)
-    assert P.helico(entree_d(ndb), alt, X0, Z0).faf_nm == 3.1       # la page helicoptere n'est pas concernee
+    h = P.helico(entree_d(ndb), alt, X0, Z0)                # la page helicoptere n'est pas concernee : allongee a 60 s, signalee
+    assert h.faf_nm == pytest.approx(80 * 60 / 3600) and h.trop_raide
