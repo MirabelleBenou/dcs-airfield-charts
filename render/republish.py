@@ -37,6 +37,13 @@ Entree : un zip de la release (airfields ou helicopters). Chaque `…/svg/<page>
   10. la frequence d'une NDB (lot ac-corrections), APRES les retouches 0 a 4 puis 8 : sur chaque page SVG 10-8, 10-9* et 11-x (11-xH comprises),
      dans chaque element texte, un morceau (decoupe sur l'espace simple) fait uniquement de chiffres ASCII, de valeur >= 100 000 et multiple de
      1000, est remplace par sa valeur divisee par 1000 (`CKR 320000` -> `CKR 320`) : voir `retouch_ndb_freq`. Rien d'autre du SVG ne change.
+  11. les abris du jeu (`render/data/abris/<Theatre>.json`), APRES toutes les autres retouches : sur chaque page 10-9*, chaque rond de place
+     (calque `Parking` de la 10-9, ronds des encarts et des pages de parkings 10-9A, 10-9B...) est redessine comme le moteur le dessine
+     (`analysis.py` : abri si le numero de la place est dans la liste de son aerodrome, sinon helicoptere ou ouvert), par le meme
+     symbole (`page.parking_symbol`) ; l'en-tete `PARKING: <n> (<k> SHELTERED)` de la 10-9 est recompte ; le texte de la legende passe a
+     `SHELTER (HAS)` sur toute page 10-9* qui le porte, quel que soit le theatre. Un theatre sans fichier d'abris : la legende seule.
+     L'appariement d'un rond a sa place : `plans.fit` (la 10-9 : toutes les places de l'aerodrome ; un encart : les places de sa zone,
+     `layout.make_zones`) ; un rond sans place univoque : arret. Voir `retouch_shelters`.
 Chaque page 10-9*, et chaque page 10-8 ou 11-x dont le pied ou la frequence d'une NDB a ete retouche, est ensuite reexportee (SVG, PDF, PNG ; une page avec `<image>` : PNG a 256 couleurs, /Interpolate dans le PDF) et le
 recueil `pdf/<stem>_charts.pdf` de chaque chart est refait. Sortie : un nouveau zip, memes entrees dans le meme ordre ; les
 entrees hors charts sont recopiees a l'octet, sauf, pour 5, les JPEG des pages touchees et le PDF du repertoire (un zip sans page de
@@ -55,6 +62,7 @@ import tempfile
 import zipfile
 from dataclasses import dataclass, field
 from pathlib import Path
+from xml.sax.saxutils import escape
 
 import numpy as np
 
@@ -63,7 +71,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))      # python -I
 from PIL import Image, ImageDraw, JpegImagePlugin                     # noqa: E402
 from pypdf import PdfReader, PdfWriter                                # noqa: E402
 
-from render import dcsdata, directory, export, fiches, geo, marque, page, update_coords   # noqa: E402
+from render import analysis, dcsdata, directory, export, fiches, geo, layout, marque, page, plans, update_coords   # noqa: E402
 from render.svgdoc import INK, INK2, f                                # noqa: E402
 from render.update_coords import ROW_Y, UpdateError, _PAGE_NAME, _PAGE_SVG, _TEXT, _Y   # noqa: E402
 
@@ -1026,9 +1034,196 @@ def retouch_ndb_text(text):
     return ''.join(p if i % 2 else fix(p) for i, p in enumerate(re.split(r'( |\n)', text)))
 
 
+# ---------- 10. les abris du jeu (retouche 11) ----------
+_OLD_SHELTER_LEGEND = 'SHELTER (HAS, HANGAR)'
+_PARKING_LAYER = re.compile(r'<g inkscape:groupmode="layer" id="layer-parking" [^>]*>\n(?P<body>.*?)\n</g>', re.S)
+_INSET_OPEN = re.compile(r'<g inkscape:groupmode="layer" id="layer-inset-[a-z0-9]+" inkscape:label="(?P<label>P\d+)">\n')
+_CIRCLE = re.compile(r'<circle cx="(?P<cx>[^"]+)" cy="(?P<cy>[^"]+)" r="(?P<r>[^"]+)" fill="(?P<fill>[^"]+)"'
+                     r'(?: stroke="(?P<stroke>[^"]+)" stroke-width="(?P<sw>[^"]+)")?/>')
+_G_TOKEN = re.compile(r'<g\b|</g>')
+_COUNT = re.compile(r'(PARKING: )(\d+)( \()(\d+)( SHELTERED\))')
+_LEGEND_SHELTER = re.compile(r'<text x="[^"]*" y="(?P<y>[^"]*)"[^>]*>' + re.escape(_OLD_SHELTER_LEGEND) + '</text>')
+
+
+@dataclass
+class Shelters:
+    """Les faits de la retouche 11 : le terrain du jeu et les listes d'abris du theatre (`analysis.shelter_lists`)."""
+    terrain: object
+    listed: dict
+
+
+@dataclass
+class _Zone:
+    """Une place vue par `layout.make_zones` (nom, x, z)."""
+    name: str
+    x: float
+    z: float
+
+
+def _airport(shelters, fields, index, name):
+    """L'aerodrome du jeu de la page : son texte ARP (deuxieme champ de la ligne d'en-tete) le designe, un seul."""
+    hits = index.get(fields[1], [])
+    airports = [ap for ap in shelters.terrain.airports.values() if len(hits) == 1 and ap.name == hits[0][0]]
+    if len(airports) != 1:
+        raise RepublishError(f'{name} : {len(airports)} aerodromes du jeu pour {fields[1]!r} (un seul attendu)')
+    return airports[0]
+
+
+def _kind_of(circle, name):
+    """'open', 'shelter' ou 'heli' : ce que dit le rond publie (remplissage et trait, comme `page.parking_symbol`)."""
+    fill, sw = circle['fill'], circle['sw']
+    if fill == page.INK and sw is None:
+        return 'open'
+    if fill == '#FFFFFF' and circle['stroke'] == page.INK and sw in (page.f(page.STROKE_SHELTER), page.f(page.STROKE_HELI)):
+        return 'shelter' if sw == page.f(page.STROKE_SHELTER) else 'heli'
+    raise RepublishError(f'{name} : rond de place inattendu : {circle["text"]}')
+
+
+def _read_circles(text, name):
+    """[{cx, cy, r, fill, stroke, sw, text, start, end}] des `<circle>` de `text` ; tout autre `<circle` : RepublishError."""
+    out = []
+    for m in re.finditer(r'<circle\b[^>]*/>', text):
+        c = _CIRCLE.fullmatch(m.group(0))
+        if not c:
+            raise RepublishError(f'{name} : rond de forme inattendue : {m.group(0)}')
+        out.append({**c.groupdict(), 'text': m.group(0), 'start': m.start(), 'end': m.end()})
+    return out
+
+
+def _wanted(slot, number_list):
+    """Le genre de la place, comme `analysis.analyze` : abri si son numero est dans la liste de l'aerodrome, sinon helicoptere
+    seul ou ouvert."""
+    return 'shelter' if slot.crossroad_idx in number_list else ('heli' if slot.helicopter and not slot.airplanes else 'open')
+
+
+def _redraw(text, circles, slots, number_list, name):
+    """(nouveau texte, nombre de ronds changes, nombre d'abris) : les `circles` de `text` apparies a `slots` par `plans.fit`."""
+    if len(circles) != len(slots):
+        raise RepublishError(f'{name} : {len(circles)} ronds pour {len(slots)} places')
+    if len(slots) == 1:
+        pair = [0]
+    else:
+        try:
+            *_, pair, _gap = plans.fit([(s.position.x, s.position.y) for s in slots], [(float(c['cx']), float(c['cy'])) for c in circles])
+        except plans.PlansError as e:
+            raise RepublishError(f'{name} : rond de place sans place univoque : {e}') from None
+    pieces, last, changed, n_shelter = [], 0, 0, 0
+    for slot, j in zip(slots, pair):
+        c = circles[j]
+        old, new = _kind_of(c, name), _wanted(slot, number_list)
+        n_shelter += new == 'shelter'
+        X, Y, r = float(c['cx']), float(c['cy']), float(c['r'])
+        if page.parking_symbol(old, X, Y, r) != c['text']:
+            raise RepublishError(f'{name} : le rond publie differe du symbole du moteur : {c["text"]}')
+        if new != old:
+            c['new'] = page.parking_symbol(new, X, Y, r)
+            changed += 1
+    for c in circles:
+        if 'new' in c:
+            pieces.append(text[last:c['start']] + c['new'])
+            last = c['end']
+    return ''.join(pieces) + text[last:], changed, n_shelter
+
+
+def _inset_spans(svg_text, name):
+    """[(label, debut, fin)] du contenu du groupe decoupe de chaque encart `layer-inset-*` (de `<g clip-path` a son `</g>`)."""
+    spans = []
+    for m in _INSET_OPEN.finditer(svg_text):
+        a = svg_text.find('<g clip-path="url(#clip-inset-', m.end())
+        if a < 0:
+            raise RepublishError(f'{name} : encart {m["label"]} sans groupe decoupe')
+        depth, b = 0, None
+        for t in _G_TOKEN.finditer(svg_text, a):
+            depth += 1 if t.group(0) != '</g>' else -1
+            if depth == 0:
+                b = t.end()
+                break
+        if b is None:
+            raise RepublishError(f'{name} : encart {m["label"]} : groupe decoupe non ferme')
+        spans.append((m['label'], a, b))
+    return spans
+
+
+def _legend_blocks(svg_text, name):
+    """(ancien bloc, nouveau bloc) de la legende des parkings de la page, ou None sans legende `SHELTER (HAS, HANGAR)` : les deux sont
+    regeneres par `page.legend` (page 10-9 : alignee a droite ; page de parkings : a gauche, avec sa note), d'apres le y du texte."""
+    found = _LEGEND_SHELTER.findall(svg_text)
+    if not found:
+        return None
+    if len(found) != 1:
+        raise RepublishError(f'{name} : {len(found)} legendes {_OLD_SHELTER_LEGEND}')
+    y = float(found[0])
+    variants = ({'x_right': page.X1, 'sym_r': page.SYM_PLAN_R},
+                {'x_left': page.X0, 'note': 'PARKING NUMBERS AS IN DCS', 'sym_r': page.SYM_INSET_R})
+    matches = []
+    for kw in variants:
+        blocks = []
+        for text in (_OLD_SHELTER_LEGEND, page.SHELTER_LEGEND):
+            d = page.Doc()
+            page.legend(d, y, shelter_text=text, **kw)
+            blocks.append('\n'.join(d.layer('Runway table')))
+        if svg_text.count(blocks[0]) == 1:
+            matches.append(tuple(blocks))
+    if len(matches) != 1:
+        raise RepublishError(f'{name} : la legende des parkings ne correspond a aucune des formes du moteur ({len(matches)})')
+    return matches[0]
+
+
+def retouch_shelters(svg_text, name, fields, index, shelters):
+    """(nouveau SVG, details) : la retouche 11 sur une page 10-9*. `shelters` : `Shelters`, ou None (theatre sans fichier d'abris :
+    la legende seule). details = {circles, header, legend} : ronds changes, (n, k avant, k apres) de l'en-tete ou None, legende
+    reecrite (bool)."""
+    circles_changed, header = 0, None
+    svg = svg_text
+    if shelters is not None:
+        ap = _airport(shelters, fields, index, name)
+        number_list = shelters.listed.get(ap.id, frozenset())
+        slots = list(ap.parking_slots)
+        m = _PARKING_LAYER.search(svg)
+        n_shelter = None
+        if m is not None:                                                    # le calque Parking : toutes les places de l'aerodrome
+            body = m['body']
+            circles = _read_circles(body, name)
+            if circles and any(c['fill'] == 'none' for c in circles):         # chart sur fond F10 : cercles rouges sans abri, rien a redessiner
+                circles = []
+            if circles:
+                new_body, changed, n_shelter = _redraw(body, circles, slots, number_list, name)
+                svg = svg[:m.start('body')] + new_body + svg[m.end('body'):]
+                circles_changed += changed
+        zones = {z.label: z for z in layout.make_zones([_Zone(str(s.slot_name), s.position.x, s.position.y) for s in slots])}
+        for label, a, b in reversed(_inset_spans(svg, name)):                  # les encarts, de la fin au debut (les positions restent valables)
+            z = zones.get(label)
+            if z is None:
+                raise RepublishError(f'{name} : encart {label} sans zone dans le jeu')
+            part = svg[a:b]
+            if f'>{z.title}</text>' not in svg[b:b + 600].replace('&#183;', '·'):
+                raise RepublishError(f'{name} : le titre de l\'encart {label} n\'est pas {z.title!r}')
+            circles = _read_circles(part, name)
+            new_part, changed, _ = _redraw(part, circles, [slots[i] for i in z.members], number_list, name)
+            svg = svg[:a] + new_part + svg[b:]
+            circles_changed += changed
+        if n_shelter is not None:                                              # l'en-tete `PARKING: <n> (<k> SHELTERED)` de la 10-9
+            counts = _COUNT.findall(svg)
+            if len(counts) > 1:
+                raise RepublishError(f'{name} : {len(counts)} en-tetes PARKING (un seul attendu)')
+            if counts:                                                         # une helistation : `HELIPADS: <n>`, pas de decompte
+                n_old, k_old = int(counts[0][1]), int(counts[0][3])
+                if n_old != len(slots):
+                    raise RepublishError(f'{name} : en-tete PARKING: {n_old} pour {len(slots)} places du jeu')
+                svg = _COUNT.sub(lambda c: f'{c[1]}{c[2]}{c[3]}{n_shelter}{c[5]}', svg)
+                header = (n_old, k_old, n_shelter)
+    blocks = _legend_blocks(svg, name)
+    legend = False
+    if blocks is not None:
+        svg = svg.replace(blocks[0], blocks[1])
+        legend = True
+    return svg, {'circles': circles_changed, 'header': header, 'legend': legend}
+
+
 # ---------- une page ----------
-def retouch_page(svg_text, name, suffix, index):
-    """(nouveau SVG, details) : toutes les retouches ; details = {fields, header, bar, image, xlink, moves, unplaced, north, foot}."""
+def retouch_page(svg_text, name, suffix, index, shelters=None):
+    """(nouveau SVG, details) : toutes les retouches ; details = {fields, header, bar, image, xlink, moves, unplaced, north, foot, ndb, shelters}.
+    `shelters` : `Shelters` du theatre, ou None s'il n'a pas de fichier d'abris (la retouche 11 ne change alors que la legende)."""
     svg, north = svg_text, None
     if suffix == '10-9':                                     # lot caps-cockpit : avant toutes les autres retouches
         svg, north = retouch_north_and_caps(svg, name)
@@ -1045,8 +1240,9 @@ def retouch_page(svg_text, name, suffix, index):
     svg, n_xlink = add_xlink_href(svg, name)
     svg, foot = retouch_footer(svg, name)                    # lot ac-marque-pied : apres les retouches 0 a 4
     svg, n_ndb = retouch_ndb_freq(svg)                       # lot ac-corrections : apres le pied
+    svg, shel = retouch_shelters(svg, name, fields, index, shelters)       # retouche 11 : apres toutes les autres
     return svg, {'fields': fields, 'header': header, 'bar': bar, 'image': has_image, 'xlink': n_xlink, 'moves': moves, 'unplaced': unplaced,
-                'north': north, 'foot': foot, 'ndb': n_ndb}
+                'north': north, 'foot': foot, 'ndb': n_ndb, 'shelters': shel}
 
 
 @dataclass
@@ -1071,6 +1267,8 @@ class Result:
     ignored: list = field(default_factory=list)      # noms des fichiers du dossier `--ajouter` qui ne sont pas des pages 11-x
     completed: list = field(default_factory=list)    # [(stem, pages)] : recueils completes des pages 11-xH de `--helicopteres`
     ndb: dict = field(default_factory=dict)          # {page: n textes} : frequences de NDB retouchees (retouche 9)
+    shelters: dict = field(default_factory=dict)     # {page: details de retouch_shelters} : abris du jeu (retouche 11)
+    shelters_file: bool = False                      # le theatre a un fichier d'abris (render/data/abris)
 
 
 def find_added_pages(folder, ignored=None):
@@ -1145,6 +1343,9 @@ def republish_zip(theatre, zip_in, zip_out, add_dir=None, heli_zip=None):
     res = Result()
     added = find_added_pages(add_dir, res.ignored) if add_dir is not None else {}
     index = update_coords.arp_index(theatre)
+    listed = analysis.shelter_lists(theatre)                     # retouche 11 : None sans fichier d'abris, la legende seule
+    shelters = Shelters(dcsdata.load_terrain(theatre), listed) if listed is not None else None
+    res.shelters_file = shelters is not None
     with zipfile.ZipFile(zip_in) as zin, (zipfile.ZipFile(heli_zip) if heli_zip else contextlib.nullcontext()) as zheli, \
             tempfile.TemporaryDirectory(prefix='republish_') as tmp:
         tmp = Path(tmp)
@@ -1200,7 +1401,7 @@ def republish_zip(theatre, zip_in, zip_out, add_dir=None, heli_zip=None):
                 new[f'{d}svg/{name}.svg'], new[f'{d}pdf/{name}.pdf'], new[f'{d}png/{name}.png'] = svg_p, pdf_p, png_p
                 continue
             svg_old = zin.read(f'{d}svg/{name}.svg').decode('utf-8')
-            svg_new, det = retouch_page(svg_old, name, suffix, index)
+            svg_new, det = retouch_page(svg_old, name, suffix, index, shelters)
             for sub, ext in (('png', 'png'), ('pdf', 'pdf')):
                 if f'{d}{sub}/{name}.{ext}' not in names:
                     raise RepublishError(f'{name} : entree {d}{sub}/{name}.{ext} absente du zip')
@@ -1212,6 +1413,7 @@ def republish_zip(theatre, zip_in, zip_out, add_dir=None, heli_zip=None):
             (res.foot if det['foot'] == 'retouchee' else res.foot_kept).append(name)
             if det['ndb']:
                 res.ndb[name] = det['ndb']
+            res.shelters[name] = det['shelters']
             res.lines[name] = det['fields']
             if det['header'] == 'reecrit':
                 res.rewritten += 1
@@ -1392,6 +1594,11 @@ def main(argv):
     else:
         print('repertoire des heliports : aucun dans ce zip')
     print(f'frequences NDB (retouche 9) : {sum(res.ndb.values())} textes retouches sur {len(res.ndb)} pages')
+    sh = res.shelters
+    print(f"abris du jeu (retouche 11) : {'fichier du theatre' if res.shelters_file else 'pas de fichier pour ce theatre'} ; "
+          f"{sum(d['circles'] for d in sh.values())} ronds redessines sur {sum(1 for d in sh.values() if d['circles'])} pages ; "
+          f"en-tetes recomptes : {sum(1 for d in sh.values() if d['header'] and d['header'][1] != d['header'][2])} ; "
+          f"legendes reecrites : {sum(1 for d in sh.values() if d['legend'])}")
     print(f'entrees recopiees telles quelles : {res.copied}')
     if not res.pages and not res.approach and not res.vicinity:
         print('aucune page de chart dans ce zip : toutes les entrees sont recopiees telles quelles')

@@ -30,6 +30,7 @@ LEGEND_Y, FOOTER_RULE_Y, FOOTER_Y = 198.9, 201.2, 203.7
 SYM_PLAN_R = 0.45       # rayon (mm) des trois symboles de parking sur le 10-9 (addendum 3)
 SYM_INSET_R = 0.6       # rayon (mm) dans les encarts
 STROKE_SHELTER, STROKE_HELI = 0.2, 0.25
+SHELTER_LEGEND = 'SHELTER (HAS)'            # les abris viennent du jeu (render/data/abris) : des abris durcis, pas des hangars
 CORNER_PAD = 2.0
 CORNER_PAD_Y = 5.5
 FRAME_CELL = layout.CELL_MM
@@ -88,6 +89,15 @@ def rot_box(cx, cy, w, h, ang_deg):
 
 
 # ---------- scene (plan et encarts) ----------
+
+def parking_symbol(kind, X, Y, r):
+    """Rond d'une place : `open` plein, `shelter` et `heli` blancs cercles (traits de `STROKE_SHELTER` et `STROKE_HELI`). Le moteur et
+    `republish.py` dessinent ainsi chaque place."""
+    if kind == 'open':
+        return circle(X, Y, r, INK)
+    return circle(X, Y, r, '#FFFFFF', INK, STROKE_SHELTER if kind == 'shelter' else STROKE_HELI)
+
+
 def draw_scene(view, data, rings_pav, rings_bld, parkings, layers, sym_r=SYM_PLAN_R, mark_w=0.30, designators=True, boxes=None):
     """Remplit `layers` (dict calque -> liste de chaines) : revetement, pistes, marquages, batiments, parkings."""
     s = view.s
@@ -150,13 +160,7 @@ def draw_scene(view, data, rings_pav, rings_bld, parkings, layers, sym_r=SYM_PLA
         layers['Buildings'].append(f'<path d="{d}" fill="{BUILD}" fill-rule="evenodd"/>')
     for p in parkings:
         X, Y = view.pt(p.x, p.z)
-        r = sym_r
-        if p.kind == 'open':
-            layers['Parking'].append(circle(X, Y, r, INK))
-        elif p.kind == 'shelter':
-            layers['Parking'].append(circle(X, Y, r, '#FFFFFF', INK, STROKE_SHELTER))
-        else:
-            layers['Parking'].append(circle(X, Y, r, '#FFFFFF', INK, STROKE_HELI))
+        layers['Parking'].append(parking_symbol(p.kind, X, Y, sym_r))
 
 
 def fond_circles(view, parkings, layers):
@@ -448,10 +452,11 @@ def footer(doc, data, credit):
     doc.add(L, marque.block())
 
 
-def legend(doc, y, x_left=None, x_right=None, note=None, sym_r=SYM_PLAN_R, heli=False, fond=False):
+def legend(doc, y, x_left=None, x_right=None, note=None, sym_r=SYM_PLAN_R, heli=False, fond=False, shelter_text=SHELTER_LEGEND):
     """Legende des parkings (symboles dessines, pas de glyphes de police) ; alignee a gauche (x_left) ou a droite (x_right) ;
     `note` : texte secondaire aligne a droite sur la meme ligne.
-    `heli` (lot heliports, 4.1) : base d'helicopteres, un seul element (l'aire d'helicoptere), sans texte secondaire."""
+    `heli` (lot heliports, 4.1) : base d'helicopteres, un seul element (l'aire d'helicoptere), sans texte secondaire.
+    `shelter_text` : le texte de l'abri (`SHELTER_LEGEND`) ; `republish.py` passe l'ancien pour reconnaitre une legende deja publiee."""
     L = 'Runway table'
     size = pt(6.3)
     if fond:                                           # lot heliports-fond (4.6) : cercle rouge de 1,3 mm, aligne a droite sur x_right
@@ -460,7 +465,7 @@ def legend(doc, y, x_left=None, x_right=None, note=None, sym_r=SYM_PLAN_R, heli=
         doc.add(L, circle(x + 1.5, y - 1.0, 1.3, 'none', AIRE_RED, AIRE_STROKE))
         doc.add(L, text(x + 4.4, y, t, size, 'regular', INK2))
         return
-    items = [('open', 'OPEN'), ('shelter', 'SHELTER (HAS, HANGAR)'), ('heli', 'HELICOPTER ONLY')]
+    items = [('open', 'OPEN'), ('shelter', shelter_text), ('heli', 'HELICOPTER ONLY')]
     if heli:
         items, note = [('heli', 'HELIPAD (DCS NUMBER)')], None
     widths = [3.8 + text_width(t, 'regular', size) for _, t in items]

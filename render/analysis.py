@@ -9,12 +9,14 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 
-from . import dcsdata, directory, geo, georef, naming, reperes, runways, vector
+from . import dcsdata, directory, gamedata, geo, georef, naming, reperes, runways, vector
 
 FT = 3.28084
 NO_FREQUENCY = '\u2014'          # tiret cadratin : frequence de tour inconnue
 Image.MAX_IMAGE_PIXELS = None
-SHELTER_HALF_M, SHELTER_SHARE = 6.0, 0.35
+SHELTER_HALF_M, SHELTER_SHARE = 6.0, 0.35           # theatre sans liste d'abris du jeu : part de batiment sur l'image F10
+ABRIS_DIR = Path(__file__).resolve().parent / 'data' / 'abris'      # <Theatre du jeu>.json, fait par tools/abris_du_jeu.py
+ABRIS_FORMAT = 'dcs-abris-v1'
 THRESHOLD_ELEV_MAX_M, THRESHOLD_ELEV_N = 250.0, 5
 THRESHOLD_ELEV_FALLBACK_MAX_M = 1000.0      # repli : aucun point a THRESHOLD_ELEV_MAX_M, le plus proche est pris jusqu'a cette distance
 OSM_TAXIWAY_REF = re.compile(r'^[A-Z]{1,2}[0-9]{0,2}$')
@@ -225,6 +227,23 @@ def shelter_flags(parkings_xz, bld, g):
     return shares
 
 
+def shelter_lists(theatre):
+    """{id de l'aerodrome : numeros (`parking`) des places en abri} du theatre, d'apres
+    `render/data/abris/<Theatre du jeu>.json` ; None si ce theatre n'a pas de fichier (les abris viennent alors de l'image F10).
+    Un fichier illisible ou d'un autre format : ChartError."""
+    name = gamedata.game_theatre(theatre)
+    path = ABRIS_DIR / f'{name}.json'
+    if not path.is_file():
+        return None
+    try:
+        d = json.loads(path.read_text(encoding='utf-8'))
+        if d.get('format') != ABRIS_FORMAT or d.get('theatre') != name:
+            raise ValueError(f'format {d.get("format")!r}, theatre {d.get("theatre")!r}')
+        return {int(k): frozenset(int(n) for n in v) for k, v in d['airdromes'].items()}
+    except (ValueError, KeyError, TypeError, AttributeError) as e:
+        raise ChartError(f'liste d\'abris illisible : {path} ({e})') from None
+
+
 def game_taxiways_path(cfg, theatre, base):
     """Fichier de noms de taxiways tire du jeu (commande `attribuer`) : <work_dir>/taxiways_dcs/<theatre en minuscules>/<Base>.json."""
     return Path(cfg.work_dir) / 'taxiways_dcs' / theatre.lower() / f'{base}.json'
@@ -397,10 +416,17 @@ def analyze(cfg, theatre, base, year=1985.0, icao=None, osm_path=None, osm_dir=N
     ends.sort(key=lambda e: naming.sort_key(e.name))
 
     parkings = []
-    shares = shelter_flags([(s.x, s.z) for s in facts.slots], bld, g)
-    for s, sh in zip(facts.slots, shares):
-        kind = 'shelter' if sh >= SHELTER_SHARE else ('heli' if s.heli_only else 'open')
+    listed = shelter_lists(theatre)
+    if listed is None:                                    # pas de liste du jeu pour ce theatre : le bati de l'image F10
+        shares = shelter_flags([(s.x, s.z) for s in facts.slots], bld, g)
+        flags = [sh >= SHELTER_SHARE for sh in shares]
+    else:                                                 # le numero de la place est dans la liste de son aerodrome
+        mine = listed.get(ap.id, frozenset())
+        flags = [ps.crossroad_idx in mine for ps in ap.parking_slots]
+    for s, shelter in zip(facts.slots, flags):
+        kind = 'shelter' if shelter else ('heli' if s.heli_only else 'open')
         parkings.append(Parking(s.name, s.x, s.z, kind, length=float(s.length or 20.0)))
+    log(f'abris : jeu ({sum(flags)})' if listed is not None else 'abris : image')
     n_shelter = sum(1 for p in parkings if p.kind == 'shelter')
 
     osm_icao, osm_ways = None, []
