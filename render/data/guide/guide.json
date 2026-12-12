@@ -151,7 +151,7 @@
    "num": "1",
    "title": "About these charts",
    "paragraphs": [
-    "**Built from DCS, for DCS.** Every chart is drawn from the game itself: the pavement, buildings and parking stands from the F10 map, the runways, beacons and frequencies from the DCS World files, the ground from the terrain read in DCS. Taxiway names come from OpenStreetMap, or from the signs read in DCS. Where DCS and the real world disagree, the chart follows DCS: what you see on the chart is what you will find in the game.",
+    "**Built from DCS, for DCS.** Every chart is drawn from the game itself: the pavement, buildings and parking stands from the F10 map, the runways, beacons and frequencies from the DCS World files, the ground from the terrain read in DCS. Taxiway names are those read on the signs in DCS; until the signs of an airfield are read, every place where a taxiway meets a runway carries a mark, H1, H2… Where DCS and the real world disagree, the chart follows DCS: what you see on the chart is what you will find in the game.",
     "**Two norths.** The top of every page is the north of the DCS map grid — the north of the F10 map. Every heading, bearing and radial printed on a chart is **magnetic**, computed for the year 1985. The magnetic variation is printed on each page (VAR 3°E at Konya): magnetic heading = grid heading − variation when it is east.",
     "**Units.** Altitudes and elevations in feet; distances in nautical miles (NM); runway lengths in feet and metres. Helicopter pages add metres and kilometres, and heights above the airfield (QFE) in metres, for aircraft whose instruments are metric.",
     "**What is not on the charts.** Minima (DCS publishes none), obstacles, real procedures. The approaches are standard patterns laid on the DCS beacons and the DCS terrain: plausible, not official.",
@@ -536,15 +536,16 @@
      "target": {
       "kind": "text",
       "layer": "Taxiway labels",
-      "text": "B",
-      "at": "end"
+      "text": "H1",
+      "at": "end",
+      "occurrence": 1
      },
      "badge": [
       5.0,
       0.0
      ],
-     "title": "Taxiway names",
-     "text": "Real names, from OpenStreetMap or read on the signs in DCS. No name: none found."
+     "title": "Runway junctions",
+     "text": "The taxiway name read on the signs in DCS or, until they are read, a mark H1, H2…, numbered along the runway from the threshold with the lowest heading."
     },
     {
      "n": 11,
@@ -634,7 +635,7 @@
      "target": {
       "kind": "text",
       "layer": "Runway table",
-      "text": "PARKING: 152 (48 SHELTERED)",
+      "text": "PARKING: 152 (42 SHELTERED)",
       "at": "end"
      },
      "badge": [
@@ -662,7 +663,7 @@
    ],
    "use": [
     "Before the flight, copy the tower frequency and the beacons your aircraft can use (6, 7) into your radio presets.",
-    "Find your stand on the 10-9A with the number the mission gives, then plan your taxi with the taxiway names (10).",
+    "Find your stand on the 10-9A with the number the mission gives, then plan your taxi with the taxiway names or junction marks (10).",
     "For the runway in use, the table (15) gives its heading, its length and the elevation of its threshold: your altimeter minus that elevation is your height above the runway.",
     "Your navigation system wants coordinates? Take the airfield position (4) in the format it uses."
    ],
@@ -765,7 +766,7 @@
       -6
      ],
      "title": "Stand type",
-     "text": "Open, shelter (hardened aircraft shelter or hangar), helicopter only."
+     "text": "Open, shelter (hardened aircraft shelter; hangars are not shelters), helicopter only."
     },
     {
      "n": 6,
@@ -785,7 +786,7 @@
    ],
    "use": [
     "Your mission gives you a stand number: find its inset by the ranges in the inset titles, then the stand.",
-    "From the stand, follow the pavement to the taxiway names of the 10-9."
+    "From the stand, follow the pavement to the taxiway names or junction marks of the 10-9."
    ],
    "cited": [
     {
@@ -1351,7 +1352,7 @@
      "target": {
       "kind": "text",
       "layer": "Runway bearings",
-      "text": "203°",
+      "text": "206°",
       "at": "start"
      },
      "badge": [
@@ -1546,7 +1547,7 @@
      "thumbs": [
       "konya_10-9"
      ],
-     "text": "**Taxi.** Follow the taxiway names to the runway in use; the runway table gives its heading."
+     "text": "**Taxi.** Follow the taxiway names or junction marks to the runway in use; the runway table gives its heading."
     },
     {
      "thumbs": [
@@ -1999,7 +2000,7 @@
      "heading": "Appendix B — Limits and credits",
      "paragraphs": [
       "**Limits.** For DCS World only, not for real-world navigation. No minima. The MSA counts the ground, not the obstacles. The approaches are standard patterns on DCS data, not published procedures. The aircraft table reflects the modules as documented in November 2026; a module update can change it.",
-      "**Credits.** Data: DCS World and its files (Eagle Dynamics); taxiway names © OpenStreetMap contributors (ODbL); ICAO codes from OurAirports; magnetic field IGRF-14; font Barlow Condensed (SIL OFL). Relief read in DCS: non-commercial use. DCS Airfield Charts is written with Claude (Anthropic)."
+      "**Credits.** Data: DCS World and its files (Eagle Dynamics); ICAO codes © OpenStreetMap contributors (ODbL); ICAO codes from OurAirports; magnetic field IGRF-14; font Barlow Condensed (SIL OFL). Relief read in DCS: non-commercial use. DCS Airfield Charts is written with Claude (Anthropic)."
      ]
     }
    ]
