@@ -17,6 +17,7 @@ Each version is a GitHub release, tagged `AC-V<major>.<minor>.<patch>`. A new ve
 - The hold stays at the zone altitude; the outbound leg descends to a level at 150 m above the airfield elevation (higher, in steps of 10 m, where the ground under the base turn and the final within 0.5 NM requires 100 m of clearance); the base turn and the level run at that height. The base turn ends at the IF, one minute (1.3 NM at 80 kt) before the threshold; the FAF is 30 s (0.7 NM) before it, and the final runs on to the threshold as before.
 - A final steeper than 7.5° moves the FAF back by 15 s steps, up to 60 s from the threshold; then an outbound steeper than 7.5° moves the IF back by 15 s steps, up to 3.1 NM. The build log says when a procedure is lengthened, when its level is raised by the relief, and when it is still above 7.5°.
 - The page shows the new FAF in the banner, an IF label on the plan, the descending outbound, the level, the IF and the FAF on the profile, and the new rule in the note. Aircraft approaches and the missed approach are unchanged.
+- Where the outbound would cross a runway below the airfield elevation + 1 000 ft, it holds the zone altitude until past the last runway it crosses and only then descends to the level; the descent is steeper, so the IF may move back. The profile says `descending after RWY …` and the build log gives the distance from the NDB.
 
 **Airfield diagrams: hardened shelters come from the game, not from the F10 image.**
 

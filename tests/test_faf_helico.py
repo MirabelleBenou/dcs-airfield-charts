@@ -204,3 +204,90 @@ def test_hold_tie_goes_opposite_to_the_base_turn_for_both_signs(monkeypatch, z):
 def test_no_tie_keeps_the_farther_side_and_says_nothing():
     p = helico(relief())
     assert not p.hold_tie and 'égalité' not in line_of(p)
+
+
+# ---------- l'eloignement ne descend qu'apres la piste qu'il coupe ----------
+def helico_rw(rws, alt=None, elev_ft=660):
+    e = Entree('36', THR, (1500.0, 0.0), 0.0, 50.0, rws, elev_ft, elev_ft, 0.0, 0.0, NDB, None, None)
+    return e, P.helico(e, alt if alt is not None else relief(), X0, Z0)
+
+
+def fake_runway(p0, f, half_len=150.0, half_w=25.0):
+    """Une piste factice au travers de l'eloignement de `p0`, a la fraction f de NDB -> T."""
+    nd = NDB.pos
+    c = (nd[0] + (p0.T[0] - nd[0]) * f, nd[1] + (p0.T[1] - nd[1]) * f)
+    a = math.atan2(p0.T[1] - nd[1], p0.T[0] - nd[0])
+    ux, uz = math.cos(a), math.sin(a)
+    return [(c[0] + ux * half_len * s1 - uz * half_w * s2, c[1] + uz * half_len * s1 + ux * half_w * s2)
+            for s1, s2 in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
+
+
+def test_a_runway_crossed_too_low_with_the_linear_profile_moves_the_descent_after_it(monkeypatch):
+    p0 = helico_rw([RUNWAY])[1]
+    rws = [RUNWAY, fake_runway(p0, 0.5)]
+    p = helico_rw(rws)[1]
+    assert p.T == pytest.approx(p0.T) and p.l_out_nm == pytest.approx(p0.l_out_nm) and p.if_s == 60.0
+    assert p.s0_rw == 1 and 0 < p.s0_nm < p.l_out_nm
+    assert p.s0_pt is not None and math.dist(p.s0_pt, NDB.pos) / NM == pytest.approx(p.s0_nm)
+    assert p.out_alt(NDB.pos) == pytest.approx(p.zone_ft) and p.out_alt(p.s0_pt) == pytest.approx(p.zone_ft)
+    assert p.out_alt(p.T) == pytest.approx(p.palier_ft)
+    after = ((p.s0_pt[0] + p.T[0]) / 2, (p.s0_pt[1] + p.T[1]) / 2)
+    assert p.out_alt(after) == pytest.approx((p.zone_ft + p.palier_ft) / 2)
+    assert p.desc_deg == pytest.approx(math.degrees(math.atan((p.zone_ft - p.palier_ft) / ((p.l_out_nm - p.s0_nm) * NM * FT))))
+    assert p.desc_deg > p0.desc_deg
+    assert all(h >= P.TRAVERSAL_MIN_FT for _, _, h in p.traversals) and any(n == 'éloignement' for n, _, _ in p.traversals)
+    assert B.runway_problems('T_X', '11-1H', p) == []
+    monkeypatch.setattr(P, 'helico_s0', lambda P_, polys: (0.0, None, -1))        # le profil d'avant : la traversee est trop basse
+    q = helico_rw(rws)[1]
+    assert any(n == 'éloignement' and h < P.TRAVERSAL_MIN_FT for n, _, h in q.traversals)
+    assert B.runway_problems('T_X', '11-1H', q)
+
+
+def test_no_runway_crossed_too_low_keeps_the_linear_profile_and_the_slope():
+    p0 = helico_rw([RUNWAY])[1]
+    assert p0.s0_nm == 0.0 and p0.s0_pt is None and p0.s0_rw == -1
+    p = helico_rw([RUNWAY, fake_runway(p0, 0.02)])[1]                    # coupee tout pres du NDB : encore a l'altitude de la zone
+    assert p.s0_nm == 0.0 and p.desc_deg == p0.desc_deg and p.T == p0.T
+    mid = ((NDB.pos[0] + p.T[0]) / 2, (NDB.pos[1] + p.T[1]) / 2)
+    assert p.out_alt(mid) == p0.out_alt(mid) and p.out_alt(p.T) == p0.out_alt(p0.T)
+    assert p.traversals and all(h >= P.TRAVERSAL_MIN_FT for _, _, h in p.traversals)
+
+
+def test_a_descent_made_too_steep_by_the_runway_pushes_the_if_back():
+    p0 = helico_rw([RUNWAY])[1]
+    e, p = helico_rw([RUNWAY, fake_runway(p0, 0.78)])
+    q = P._helico_at(e, relief(), X0, Z0, 30.0, 60.0)                  # a 60 s : la descente apres la piste depasse 7,5 deg
+    assert q.s0_nm > 0 and q.desc_deg > P.HELI_PENTE_MAX
+    assert p.allonge and p.if_s > 60.0 and p.desc_deg <= P.HELI_PENTE_MAX
+
+
+def test_the_threshold_of_the_turn_inside_a_runway_is_impossible():
+    p0 = helico_rw([RUNWAY])[1]
+    with pytest.raises(P.GeometrieImpossible, match='descente impossible après la piste'):
+        helico_rw([RUNWAY, fake_runway(p0, 1.0, 200.0, 60.0)])
+
+
+def test_journal_and_runway_name_of_the_descent_after_the_runway():
+    from types import SimpleNamespace
+    p0 = helico_rw([RUNWAY])[1]
+    p = helico_rw([RUNWAY, fake_runway(p0, 0.5)])[1]
+    assert 'descente après' not in line_of(p0)
+    p.s0_name = '04L/22R'
+    assert f'descente après la piste 04L/22R ({p.s0_nm:.1f} NM du NDB)' in line_of(p)
+    ends = [SimpleNamespace(name=n, rw=k) for n, k in (('22R', 1), ('04L', 1), ('18', 0), ('36', 0))]
+    t = SimpleNamespace(ends=ends)
+    assert B.rw_name(t, 1) == '04L/22R' and B.rw_name(t, 0) == '18/36' and B.rw_name(t, -1) == ''
+
+
+def test_page_says_the_outbound_descends_after_the_runway():
+    p0 = helico_rw([RUNWAY])[1]
+    rws = [RUNWAY, fake_runway(p0, 0.5)]
+    p = helico_rw(rws)[1]
+    p.s0_name = '04L/22R'
+    site = approach_ifr.Site([], 660, 1985.0, [(THR, (1500.0, 0.0), 50.0)], [NDB], relief(), X0, Z0)
+    po = approach_ifr.build_page(site, p, '11-1H', log=lambda *a: None)
+    t = [x[0] for x in flat_texts(po.svg)]
+    assert f'outbound QDR {p.qdr_out:03d} · descending after RWY 04L/22R' in t
+    assert po.info['failed'] == [] and B.text_overlaps(po.svg) == []
+    for tx, x0, y0, x1, y1 in flat_texts(po.svg):
+        assert 5.9 <= x0 and x1 <= 142.1 and 0 <= y0 and y1 <= 210, tx
