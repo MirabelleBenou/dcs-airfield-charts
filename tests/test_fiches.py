@@ -340,11 +340,10 @@ def test_unknown_theatre_stops(synthetic):
 def test_chart_pages_accept_the_helicopter_approach_pages(tmp_path):
     af, he = tmp_path / 'airfields.zip', tmp_path / 'helicopters.zip'
     with zipfile.ZipFile(af, 'w') as z:
-        for n in ('Konya_11-2', 'Konya_11-1', 'Konya_10-9'):
+        for n in ('Konya_11-2', 'Konya_11-1', 'Konya_10-9', 'Konya_11-2H', 'Konya_11-1H'):     # lot ac-11xh-dans-airfields : 11-xH avec leur terrain
             z.writestr(f'pack/png/{n}.png', b'x')
     with zipfile.ZipFile(he, 'w') as z:
-        for n in ('Konya_11-2H', 'Konya_11-1H'):
-            z.writestr(f'heli/png/{n}.png', b'x')
+        z.writestr('heli/heliports/p01.jpg', b'x')
     pages = fiches.chart_pages([af, he])
     assert [s for s, _ in pages['Konya']] == ['10-9', '11-1', '11-1H', '11-2', '11-2H']
-    assert dict(pages['Konya'])['11-1H'] == (he, 'heli/png/Konya_11-1H.png')
+    assert dict(pages['Konya'])['11-1H'] == (af, 'pack/png/Konya_11-1H.png')

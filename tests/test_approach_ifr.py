@@ -2,7 +2,7 @@
 
 Donnees synthetiques : une 10-9 de Konya fabriquee avec les briques du moteur (en-tete, places de pydcs, pistes), une page ILS,
 un `beacons.lua` de trois balises et une grille de relief plate ; les zips refaits sont controles (entrees recopiees a
-l'octet, pages ILS retirees, recueil, pages 11-xH dans le zip helicopters, deux passes identiques). Les tests sur les
+l'octet, pages ILS retirees, recueil, pages 11-xH dans le zip airfields, helicopters recopie, deux passes identiques). Les tests sur les
 echantillons (DCS_CHARTS_SAMPLES) relisent la vraie 10-9 du moteur et le vrai `beacons.lua` de Syria."""
 import hashlib
 import io
@@ -354,9 +354,9 @@ def test_airfields_zip_replaces_the_ils_page_and_keeps_the_rest(inputs, produced
     kept_new = [e for e in new_e if e[0] in {k for k, _ in kept_old}]
     assert kept_new == kept_old                       # meme ordre, memes octets
     added = [n for n, _ in new_e if n not in {k for k, _ in old_e}]
-    assert added == [f'{d}{s}/LTAN_Konya_11-2.{s}' for s in ('pdf', 'png', 'svg')]
+    assert added == [f'{d}{s}/LTAN_Konya_{p}.{s}' for p in ('11-2', '11-1H', '11-2H') for s in ('pdf', 'png', 'svg')]
     names = [n for n, _ in new_e]
-    assert names.index(f'{d}svg/LTAN_Konya_11-2.svg') < names.index(f'{d}pdf/LTAN_Konya_charts.pdf')
+    assert names.index(f'{d}svg/LTAN_Konya_11-2H.svg') < names.index(f'{d}pdf/LTAN_Konya_charts.pdf')
     with zipfile.ZipFile(new) as z:
         svg1 = z.read(f'{d}svg/LTAN_Konya_11-1.svg').decode()
         assert 'ILS OR VOR/DME OR NDB RWY 01L' in svg1 and svg1 != inputs.files['LTAN_Konya_11-1'][0].decode()
@@ -367,16 +367,25 @@ def test_airfields_zip_replaces_the_ils_page_and_keeps_the_rest(inputs, produced
         assert info.date_time == z.getinfo(f'{d}pdf/LTAN_Konya_charts.pdf').date_time
 
 
-def test_helicopters_zip_gets_the_11_xh_pages_under_its_root(inputs, produced):
-    new = produced.outs[0] / inputs.he.name
-    old_e, new_e = entries(inputs.he), entries(new)
-    assert new_e[:len(old_e)] == old_e
-    h = inputs.h
-    assert [n for n, _ in new_e[len(old_e):]] == [f'{h}{s}/LTAN_Konya_11-{k}H.{s}' for k in (1, 2) for s in ('pdf', 'png', 'svg')]
+def test_11_xh_pages_of_an_airfield_are_in_the_airfields_zip_and_not_in_the_helicopters_zip(inputs, produced):
+    new = produced.outs[0] / inputs.af.name
+    d = inputs.d
     with zipfile.ZipFile(new) as z:
-        svg = z.read(f'{h}svg/LTAN_Konya_11-1H.svg').decode()
+        names = z.namelist()
+        for k in (1, 2):
+            for sub in ('pdf', 'png', 'svg'):
+                assert f'{d}{sub}/LTAN_Konya_11-{k}H.{sub}' in names
+        svg = z.read(f'{d}svg/LTAN_Konya_11-1H.svg').decode()
         assert 'COPTER NDB RWY 01L' in svg and 'ELEV 3407 FT · 1038 M' in svg
-        assert '/CreationDate' not in (PdfReader(io.BytesIO(z.read(f'{h}pdf/LTAN_Konya_11-1H.pdf'))).metadata or {})
+        assert '/CreationDate' not in (PdfReader(io.BytesIO(z.read(f'{d}pdf/LTAN_Konya_11-1H.pdf'))).metadata or {})
+        info, rec = z.getinfo(f'{d}svg/LTAN_Konya_11-1H.svg'), z.getinfo(f'{d}pdf/LTAN_Konya_charts.pdf')
+        assert (info.date_time, info.compress_type) == (rec.date_time, rec.compress_type)
+    with zipfile.ZipFile(produced.outs[0] / inputs.he.name) as z:
+        assert not any(re.search(r'_11-\d+H\.', n) for n in z.namelist())
+
+
+def test_helicopters_zip_is_copied_byte_for_byte(inputs, produced):
+    assert entries(produced.outs[0] / inputs.he.name) == entries(inputs.he)
 
 
 def test_tool_stops_when_an_output_exists(inputs, produced, capsys):
@@ -472,13 +481,14 @@ def test_airfield_without_aircraft_page_keeps_its_helicopter_pages(inputs, monke
     monkeypatch.setattr(B, 'check_plan', lambda crossing, c: None)
     out = tmp_path / 'o'
     assert run(inputs, out) == 0
-    d, h = inputs.d, inputs.h
+    d = inputs.d
     with zipfile.ZipFile(out / inputs.af.name) as z:
         names = z.namelist()
-        assert not any('_11-' in n for n in names)                    # la page ILS de la base est retiree, aucune page avion
+        assert not any(re.search(r'_11-\d+\.', n) for n in names)     # la page ILS de la base est retiree, aucune page avion
         assert len(PdfReader(io.BytesIO(z.read(f'{d}pdf/LTAN_Konya_charts.pdf'))).pages) == 1 + 2      # 10-9, 11-1H, 11-2H
+        assert f'{d}svg/LTAN_Konya_11-1H.svg' in names and f'{d}svg/LTAN_Konya_11-2H.svg' in names
     with zipfile.ZipFile(out / inputs.he.name) as z:
-        assert f'{h}svg/LTAN_Konya_11-1H.svg' in z.namelist() and f'{h}svg/LTAN_Konya_11-2H.svg' in z.namelist()
+        assert not any('_11-' in n for n in z.namelist())
 
 
 def test_unexpected_error_exits_2_with_one_line(inputs, monkeypatch, tmp_path, capsys):

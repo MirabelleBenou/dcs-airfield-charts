@@ -12,6 +12,11 @@ Each version is a GitHub release, tagged `AC-V<major>.<minor>.<patch>`. A new ve
 
 ## Unreleased
 
+**Packages: every page of an airfield is in the airfields zip.**
+
+- The helicopter approach pages (11-1H, 11-2H…) of an airfield move from the *helicopters* zip to the *airfields* zip, next to the other pages of the same airfield. The *helicopters* zip keeps the helicopter bases and the heliport directory (PDF and JPEG).
+- No page changes: only the zip that holds it.
+
 **Website: the reading guide follows the runway junction marks.**
 
 - The website had not been published since AC-V1.13.0 (the guide looked for taxiway B of Konya). The guide's targets now follow the pages of AC-V1.14.0, and its texts speak of the H1, H2… junction marks and of the shelters read from the game (hangars are not shelters); the credits name OpenStreetMap only for the ICAO codes.

@@ -29,11 +29,9 @@ Entree : un zip de la release (airfields ou helicopters). Chaque `…/svg/<page>
   8. le pictogramme de la famille au pied de chaque page (lot ac-marque-pied), APRES les retouches 0 a 4 : voir `retouch_footer` pour
      les pages SVG (10-8, 10-9*, 11-x ; une page a la forme neuve du pied n'est pas touchee ; une page 10-8 ou 11-x a l'ancienne forme est
      retouchee puis reexportee, sinon elle est recopiee a l'octet) et `retouch_directory` pour les pages du repertoire des heliports.
-  9. `--helicopteres <zip>` (addendum 1 du lot ac-marque-pied) : le recueil d'une chart du zip *airfields* publie porte, a la fin, les pages
-     11-<n>H de l'aerodrome, qui n'ont pas d'entree dans ce zip. `manquantes` = pages de l'ancien recueil - entrees de page de la chart ;
-     si `manquantes` > 0, l'option est obligatoire : son zip est la SORTIE de cet outil sur le zip *helicopters* de la meme release, et
-     ses pages `<stem>_11-<n>H` (PDF `.../pdf/<stem>_11-<n>H.pdf`) completent le recueil, a la fin, dans l'ordre naturel : leur nombre
-     egale `manquantes`, leur SVG a le pied de la forme neuve, leur texte egale celui des dernieres pages de l'ancien recueil.
+  9. les pages `11-<n>H` d'un aerodrome avion sont des entrees du zip *airfields* (lot ac-11xh-dans-airfields) : le recueil d'une chart
+     les trouve dans son propre zip, comme les pages 11-x. `--helicopteres <zip>` (ancien addendum 1 du lot ac-marque-pied) est conserve
+     sans effet : il est accepte et ignore, avec un avertissement. Un recueil qui a plus de pages que sa chart n'a d'entrees de page est un arret.
   10. la frequence d'une NDB (lot ac-corrections), APRES les retouches 0 a 4 puis 8 : sur chaque page SVG 10-8, 10-9* et 11-x (11-xH comprises),
      dans chaque element texte, un morceau (decoupe sur l'espace simple) fait uniquement de chiffres ASCII, de valeur >= 100 000 et multiple de
      1000, est remplace par sa valeur divisee par 1000 (`CKR 320000` -> `CKR 320`) : voir `retouch_ndb_freq`. Rien d'autre du SVG ne change.
@@ -51,7 +49,6 @@ chart ni repertoire des heliports aux noms ci-dessus est recopie tel quel). Un f
 deja : arret. Au moindre doute, rien n'est ecrit.
 """
 import argparse
-import contextlib
 import html
 import io
 import math
@@ -1032,22 +1029,6 @@ def retouch_ndb_freq(svg_text):
     return _TEXT_ELEMENT.sub(fix, svg_text), count
 
 
-def retouch_ndb_text(text):
-    """Le texte extrait d'un PDF (morceaux separes par ' ' ou par un saut de ligne), avec la regle de `retouch_ndb_freq` : sert a comparer
-    une page 11-xH deja retouchee (zip *helicopters* de sortie) a la page correspondante de l'ancien recueil (le texte extrait colle un
-    texte dessine deux fois : `320000320000`, `30003000`)."""
-    def one(part):
-        if _DIGITS.fullmatch(part) and int(part) >= NDB_KHZ_TROP_HAUT and int(part) % 1000 == 0:
-            return str(int(part) // 1000)
-        return part
-
-    def fix(part):
-        h = len(part) // 2
-        if len(part) % 2 == 0 and part[:h] == part[h:]:                      # texte dessine deux fois : `320000320000`, `30003000`
-            return one(part[:h]) * 2
-        return one(part)
-    return ''.join(p if i % 2 else fix(p) for i, p in enumerate(re.split(r'( |\n)', text)))
-
 
 # ---------- 10. les abris du jeu (retouche 11) ----------
 _OLD_SHELTER_LEGEND = 'SHELTER (HAS, HANGAR)'
@@ -1288,7 +1269,6 @@ class Result:
     foot_kept: list = field(default_factory=list)    # noms de celles qui le portaient deja
     added: dict = field(default_factory=dict)        # {stem: [pages 11-x ajoutees]} (`--ajouter`)
     ignored: list = field(default_factory=list)      # noms des fichiers du dossier `--ajouter` qui ne sont pas des pages 11-x
-    completed: list = field(default_factory=list)    # [(stem, pages)] : recueils completes des pages 11-xH de `--helicopteres`
     ndb: dict = field(default_factory=dict)          # {page: n textes} : frequences de NDB retouchees (retouche 9)
     shelters: dict = field(default_factory=dict)     # {page: details de retouch_shelters} : abris du jeu (retouche 11)
     shelters_file: bool = False                      # le theatre a un fichier d'abris (render/data/abris)
@@ -1319,47 +1299,10 @@ def find_added_pages(folder, ignored=None):
     return dict(sorted(found.items(), key=lambda kv: dcsdata.natural_key(kv[0])))
 
 
-_HELI_PDF = re.compile(r'^(?P<dir>(?:.*/)?)pdf/(?P<stem>.+)_(?P<suffix>11-\d+H)\.pdf$')
-
-
-def _page_texts(pdf_bytes):
-    return [pg.extract_text() for pg in PdfReader(io.BytesIO(pdf_bytes)).pages]
-
-
-def helicopter_pages(zheli, stem, missing, old_texts, name):
-    """[(suffixe, PDF en octets)] des `missing` pages 11-<n>H de `stem` dans le zip de sortie *helicopters* (`zheli`, ouvert), dans l'ordre
-    naturel, apres les controles de l'addendum 1 : leur nombre egale `missing`, leur SVG a le pied de la forme neuve, leur texte egale
-    celui des `missing` dernieres pages de l'ancien recueil (`old_texts`). Sinon RepublishError."""
-    found = []
-    for n in zheli.namelist():
-        m = _HELI_PDF.match(n)
-        if m and m['stem'] == stem:
-            found.append((m['suffix'], n, m['dir']))
-    found.sort(key=lambda t: dcsdata.natural_key(t[0]))
-    if len(found) != missing:
-        raise RepublishError(f'{stem} : le recueil a {missing} pages sans entree, le zip de `--helicopteres` a {len(found)} pages 11-<n>H de cette chart '
-                             f'(attendu : {missing})')
-    out = []
-    for (suffix, entry, d), old in zip(found, old_texts[-missing:]):
-        svg_name = f'{d}svg/{stem}_{suffix}.svg'
-        if svg_name not in zheli.namelist():
-            raise RepublishError(f'{stem}_{suffix} : entree {svg_name} absente du zip de `--helicopteres`')
-        form = footer_form(zheli.read(svg_name).decode('utf-8'), f'{stem}_{suffix} (--helicopteres)')[0]
-        if form != 'neuve':
-            raise RepublishError(f'{stem}_{suffix} : le zip de `--helicopteres` n\'a pas le pied de la forme neuve (page non traitee par cet outil)')
-        data = zheli.read(entry)
-        texts = _page_texts(data)
-        if len(texts) != 1 or texts[0] != retouch_ndb_text(old):      # lot ac-corrections : l'ancien recueil porte encore la frequence en Hz
-            raise RepublishError(f'{stem}_{suffix} : le texte de la page du zip de `--helicopteres` differe de celui de la page correspondante '
-                                 f'de l\'ancien recueil de {name}')
-        out.append((suffix, data))
-    return out
-
-
-def republish_zip(theatre, zip_in, zip_out, add_dir=None, heli_zip=None):
+def republish_zip(theatre, zip_in, zip_out, add_dir=None):
     """Calcule les nouvelles pages et les recueils, puis ecrit `zip_out`. Retourne un `Result`. `add_dir` : dossier de pages 11-x a
-    ajouter (`find_added_pages`) ; chaque page entre dans le zip juste avant le recueil de sa chart (pdf, png, svg). `heli_zip` : la
-    sortie de cet outil sur le zip *helicopters* (`--helicopteres`), dont les pages 11-xH completent les recueils qui les portent."""
+    ajouter (`find_added_pages`) ; chaque page entre dans le zip juste avant le recueil de sa chart (pdf, png, svg). Les pages 11-xH d'un
+    aerodrome avion sont des entrees du zip *airfields* : un recueil les trouve dans son propre zip."""
     zip_in, zip_out = Path(zip_in), Path(zip_out)
     if zip_out.exists():
         raise RepublishError(f'{zip_out} existe deja (pas d\'ecrasement)')
@@ -1369,8 +1312,7 @@ def republish_zip(theatre, zip_in, zip_out, add_dir=None, heli_zip=None):
     listed = analysis.shelter_lists(theatre)                     # retouche 11 : None sans fichier d'abris, la legende seule
     shelters = Shelters(dcsdata.load_terrain(theatre), listed) if listed is not None else None
     res.shelters_file = shelters is not None
-    with zipfile.ZipFile(zip_in) as zin, (zipfile.ZipFile(heli_zip) if heli_zip else contextlib.nullcontext()) as zheli, \
-            tempfile.TemporaryDirectory(prefix='republish_') as tmp:
+    with zipfile.ZipFile(zip_in) as zin, tempfile.TemporaryDirectory(prefix='republish_') as tmp:
         tmp = Path(tmp)
         infos = zin.infolist()
         names = {i.filename for i in infos}
@@ -1483,22 +1425,11 @@ def republish_zip(theatre, zip_in, zip_out, add_dir=None, heli_zip=None):
             before = len(PdfReader(io.BytesIO(zin.read(entry))).pages)
             missing = before - len([m for m in members if not isinstance(m[1], str)])         # pages du recueil sans entree dans le zip
             if missing > 0:
-                if zheli is None:
-                    raise RepublishError(f'{stem} : le recueil a {missing} pages de plus que la chart n\'a d\'entrees (les pages 11-<n>H) : '
-                                         f'passer l\'option --helicopteres <zip>, la sortie de cet outil sur le zip helicopters de la meme release')
-                old_texts = _page_texts(zin.read(entry))
-                hp = helicopter_pages(zheli, stem, missing, old_texts, entry)
-                for suffix, data in hp:
-                    pdf_p = tmp / f'heli_{k}_{suffix}.pdf'
-                    pdf_p.write_bytes(data)
-                    members.append((suffix, pdf_p))
-                members.sort(key=lambda t: _approach_key(t[0]))
-                res.completed.append((stem, missing))
+                raise RepublishError(f'{stem} : le recueil a {missing} pages de plus que la chart n\'a d\'entrees de page (les pages 11-<n>H d\'un '
+                                     f'aerodrome avion sont des entrees du zip airfields) : zip de l\'ancienne organisation ?')
             sources = []
             for _, n in members:
-                if isinstance(n, Path):                # page 11-<n>H prise dans la sortie helicopters (`--helicopteres`)
-                    sources.append(n)
-                elif isinstance(n, str):                 # page ajoutee : son PDF du dossier
+                if isinstance(n, str):                 # page ajoutee : son PDF du dossier
                     sources.append(added[n]['pdf'])
                 elif f'{d}pdf/{pages[n][1]}.pdf' in new:       # page reexportee (10-9*, ou 10-8 et 11-x au pied retouche)
                     sources.append(new[f'{d}pdf/{pages[n][1]}.pdf'])
@@ -1548,7 +1479,7 @@ def parse_args(argv):
     ap.add_argument('--zip', required=True, help='zip de release (airfields ou helicopters)')
     ap.add_argument('--out', required=True, help='nouveau zip (ne doit pas exister)')
     ap.add_argument('--ajouter', metavar='DOSSIER', help="dossier de pages d'approche 11-x (la sortie de build_chart.py --approches-seulement) a ajouter aux charts du zip")
-    ap.add_argument('--helicopteres', metavar='ZIP', help="zip *airfields* dont des recueils portent des pages 11-xH : la SORTIE de cet outil sur le zip helicopters de la meme release")
+    ap.add_argument('--helicopteres', metavar='ZIP', help="sans effet (conserve pour les lignes de commande existantes) : les pages 11-xH d'un aerodrome avion sont dans le zip airfields")
     ap.add_argument('--moves', help='fichier TSV (nouveau) : une ligne par etiquette deplacee ou retiree (page, calque, texte, avant, apres)')
     return ap.parse_args(argv)
 
@@ -1558,8 +1489,10 @@ def main(argv):
     if args.moves and Path(args.moves).exists():
         print(f'ARRET : {args.moves} existe deja (pas d\'ecrasement)', file=sys.stderr)
         return 1
+    if args.helicopteres:
+        print('AVERTISSEMENT : --helicopteres est sans effet (les pages 11-xH sont dans le zip airfields) ; option ignoree', file=sys.stderr)
     try:
-        res = republish_zip(args.theatre, args.zip, args.out, args.ajouter, args.helicopteres)
+        res = republish_zip(args.theatre, args.zip, args.out, args.ajouter)
     except (RepublishError, dcsdata.DataError, FileNotFoundError, zipfile.BadZipFile) as e:
         print(f'ARRET : {e}', file=sys.stderr)
         return 1
@@ -1591,7 +1524,6 @@ def main(argv):
     print(f"graduations glissees : {len(slid)} ; retirees : {len(grads) - len(slid)} (sur {len({m[0] for m in grads})} pages)")
     print(f"pages a fond F10 : {len(res.f10)}" + ''.join(f'\n  {n}' for n in res.f10))
     print(f'recueils refaits : {res.charts}')
-    print(f"recueils completes par --helicopteres : {len(res.completed)} ; pages ajoutees a leur fin : {sum(n for _, n in res.completed)}")
     foot_kinds = (('10-8', lambda n: _VICINITY.match(n.rsplit('_', 1)[1])), ('10-9*', lambda n: n.rsplit('_', 1)[1].startswith('10-9')),
                   ('11-x', lambda n: _APPROACH.match(n.rsplit('_', 1)[1])))
     print(f"pictogramme au pied : {len(res.foot)} pages SVG retouchees ("

@@ -270,6 +270,7 @@ def test_fake_site_pages_content(fake):
     first = (out / 'syria/first/index.html').read_text(encoding='utf-8')
     assert '<title>First (ABCD) — DCS Airfield Charts</title>' in first
     assert first.count('class="pg-card"') == 3
+    assert 'airfields zip' in first and 'helicopters zip' not in first       # lot ac-11xh-dans-airfields : une page d'aerodrome avion ne renvoie qu'au zip airfields
     assert 'href="../../lotatc/syria/ABCD_First.json" download' in first and '_parking.json' not in first
     assert 'https://github.com/MirabelleBenou/dcs-airfield-charts/releases/download/AC-V1.11.0/DCS_Airfield_Charts_Syria_1985_airfields.zip' in first
     assert 'https://raw.githubusercontent.com/MirabelleBenou/dcs-airfield-charts/AC-V1.11.0/downloads/syria/ABCD_First_charts.pdf' in first
@@ -416,7 +417,7 @@ def guide_data():
                              'contents': 'X'}},
         'sources': {'k109': {'zip': 'airfields', 'file': 'svg/LTAN_Konya_10-9.svg'},
                     'k111': {'zip': 'airfields', 'file': 'svg/LTAN_Konya_11-1.svg'},
-                    'k111h': {'zip': 'helicopters', 'file': 'svg/LTAN_Konya_11-1H.svg'},
+                    'k111h': {'zip': 'airfields', 'file': 'svg/LTAN_Konya_11-1H.svg'},
                     'naq': {'zip': 'helicopters', 'file': 'svg/Naqoura_10-9.svg'},
                     'dir': {'zip': 'helicopters', 'file': 'heliports/Syria_heliports_directory_p11.jpg', 'size': [1748, 2480]}},
         'pages': [

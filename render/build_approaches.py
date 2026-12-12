@@ -7,8 +7,8 @@ Pour chaque terrain charte (une page `<stem>_10-9.svg` du zip *airfields*) qui a
 NDB, TACAN ou RSBN de `beacons.lua`) a 3 NM au plus de sa position dans le jeu (cas A) : une page avion par sens de piste et, s'il a
 un NDB, une page helicoptere par sens. La geometrie (seuils, pistes, en-tete) est relue sur la page 10-9, calee sur les places
 du jeu (`plans.fit`) ; aucune capture F10. Les pages ILS `11-x` de la base de ces terrains sont remplacees, leur recueil
-`pdf/<stem>_charts.pdf` est refait ; les pages `11-xH` vont dans le zip *helicopters* (et dans le recueil du terrain). Toute
-autre entree est recopiee a l'octet. Les deux zips de sortie portent les noms de ceux de la base, sous `<out>/`.
+`pdf/<stem>_charts.pdf` est refait ; les pages `11-xH` d'un aerodrome avion vont dans le zip *airfields*, avec le reste du terrain
+(et dans son recueil) ; le zip *helicopters* est recopie a l'octet. Toute autre entree est recopiee a l'octet. Les deux zips de sortie portent les noms de ceux de la base, sous `<out>/`.
 Codes : 0 fait, 1 usage, 2 arret (rien n'est ecrit).
 """
 import argparse
@@ -735,6 +735,7 @@ def write_zips(pl, zip_af, zip_he, rendered, recueils, out_dir):
     try:
         with zipfile.ZipFile(zip_af) as zin, zipfile.ZipFile(temps[0], 'x') as zout:
             infos = zin.infolist()
+            names = {i.filename for i in infos}
             by_recueil = {f'{t.folder}pdf/{t.stem}_charts.pdf': t for t in pl.terrains if t.case_a}
             for info in infos:
                 if info.filename in removed:
@@ -749,31 +750,22 @@ def write_zips(pl, zip_af, zip_he, rendered, recueils, out_dir):
                     svg_p, pdf_p, png_p, _ = rendered[(t.stem, s.index)]
                     for sub, p in (('pdf', pdf_p), ('png', png_p), ('svg', svg_p)):
                         _write_file(zout, _zinfo(f'{t.folder}{sub}/{t.stem}_{s.index}.{sub}', info), p)
-                zi = _zinfo(info.filename, info)
-                zi.comment = info.comment
-                _write_file(zout, zi, recueils[info.filename][0])
-            like = {f'{t.stem}': zin.getinfo(f'{t.folder}pdf/{t.stem}_charts.pdf') for t in pl.terrains if t.case_a}
-        with zipfile.ZipFile(zip_he) as zin, zipfile.ZipFile(temps[1], 'x') as zout:
-            infos = zin.infolist()
-            roots = {i.filename.split('/')[0] + '/' for i in infos if '/' in i.filename}
-            if len(roots) != 1:
-                raise Arret(f'{Path(zip_he).name} : {len(roots)} dossiers racine (un seul attendu)')
-            root = roots.pop()
-            names = {i.filename for i in infos}
-            for info in infos:
-                _copy(zin, zout, info)
-            for t in pl.terrains:
-                if not t.case_a:
-                    continue
-                for s in t.sens:
+                for s in t.sens:                   # les 11-xH d'un aerodrome avion : dans le zip de leur terrain
                     if s.helico is None:
                         continue
                     svg_p, pdf_p, png_p, _ = rendered[(t.stem, s.index_h)]
                     for sub, p in (('pdf', pdf_p), ('png', png_p), ('svg', svg_p)):
-                        n = f'{root}{sub}/{t.stem}_{s.index_h}.{sub}'
+                        n = f'{t.folder}{sub}/{t.stem}_{s.index_h}.{sub}'
                         if n in names:
-                            raise Arret(f'{n} existe deja dans le zip helicopters')
-                        _write_file(zout, _zinfo(n, like[t.stem]), p)
+                            raise Arret(f'{n} existe deja dans le zip airfields')
+                        _write_file(zout, _zinfo(n, info), p)
+                zi = _zinfo(info.filename, info)
+                zi.comment = info.comment
+                _write_file(zout, zi, recueils[info.filename][0])
+        with zipfile.ZipFile(zip_he) as zin, zipfile.ZipFile(temps[1], 'x') as zout:
+            infos = zin.infolist()
+            for info in infos:
+                _copy(zin, zout, info)
         done = []
         try:
             for tmp, dst in zip(temps, targets):
