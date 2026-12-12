@@ -10,7 +10,7 @@ Each version is a GitHub release, tagged `AC-V<major>.<minor>.<patch>`. A new ve
 - **Minor** version (1.**x**.0): new charts, a new tool or document, or a visible change to every chart.
 - **Patch** version (1.2.**x**): corrections to some charts or files.
 
-## Unreleased
+## AC-V1.14.0 — 12 December 2026
 
 **Helicopter approaches (11-1H, 11-2H…): the base turn is flown at 150 m QFE and the FAF is 30 s from the threshold.**
 
