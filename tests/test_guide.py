@@ -386,7 +386,7 @@ def test_cited_entry_without_its_keys_stops_and_names_it():
 # --------------------------------------------------------------------------------------------------------------- texte
 def test_wrap_breaks_at_the_measured_width_not_an_average():
     width = 40.0
-    for text in ('iiii ' * 40, 'WWWW ' * 40, 'Taxiway names come from OpenStreetMap, or from the signs read in DCS. ' * 3):
+    for text in ('iiii ' * 40, 'WWWW ' * 40, 'Taxiway names are those read on the signs in DCS; until the signs of an airfield are read, every place where a taxiway meets a runway carries a mark, H1, H2… ' * 3):
         lines = guide.wrap_runs([(text, 'regular')], width, 9.5, 't')
         for ln in lines:
             end = ln[-1][2] + guide.tw(ln[-1][1], ln[-1][0], 9.5)
@@ -758,7 +758,7 @@ REQUIRED_CITED = {                                    # cadrage 2.3, plus `80 KT
     'konya_10-9A': ['87–124', '1:9329'],
     'konya_11-1': ['R-210', 'MSA 25 NM KNY', 'ILS OR VOR/DME OR NDB RWY 01L', 'ILS, VOR/DME OR ADF REQUIRED',
                    'TACAN KON', 'VOR/DME KNY'],
-    'konya_11-1H': ['COPTER NDB RWY 01L', '4700 FT', 'QFE 400 M', '203°', '3:40', '80 KT', '150 KM/H', '017°'],
+    'konya_11-1H': ['COPTER NDB RWY 01L', '4700 FT', 'QFE 400 M', '206°', '2:20', '80 KT', '150 KM/H', '017°'],
 }
 
 
@@ -773,8 +773,8 @@ def test_the_cited_figures_of_the_data_file_include_the_required_list_page_by_pa
         assert set(strings) <= by_page.get(page, set()), (page, set(strings) - by_page.get(page, set()))
     # les blocs que le cadrage nomme
     assert set(REQUIRED_CITED['konya_10-9']) <= by_chapter['ch4']['konya_10-9']
-    assert {'COPTER NDB RWY 01L', '4700 FT', 'QFE 400 M', '203°', '3:40', '80 KT', '150 KM/H'} <= by_chapter['ch8']['konya_11-1H']
-    assert {'QFE 400 M', '203°', '3:40', '80 KT', '150 KM/H', '017°'} <= by_chapter['ch11-1']['konya_11-1H']   # fiche du Mi-24P
+    assert {'COPTER NDB RWY 01L', '4700 FT', 'QFE 400 M', '206°', '2:20', '80 KT', '150 KM/H'} <= by_chapter['ch8']['konya_11-1H']
+    assert {'QFE 400 M', '206°', '2:20', '80 KT', '150 KM/H', '017°'} <= by_chapter['ch11-1']['konya_11-1H']   # fiche du Mi-24P
     assert {'TACAN KON', 'VOR/DME KNY'} <= by_chapter['ch11-6']['konya_11-1']                 # la fiche du F-5E
     assert sum(len(c['strings']) for p in d['pages'] for c in p.get('cited', [])) >= 40
 
@@ -1169,3 +1169,22 @@ def test_compose_stops_with_the_same_errors_as_build(tmp_path):
     with pytest.raises(guide.GuideError, match='1748 × 2480'):
         guide.compose(mini_zips(tmp_path, directory_size=(1000, 1400)), 'AC-V9.9.9', mini_data())
     assert guide._LABELS == {}
+
+
+def test_guide_text_cites_openstreetmap_only_for_icao_codes():
+    """Les noms de taxiways ne viennent plus d'OpenStreetMap : seule la ligne des credits le nomme, pour les codes OACI."""
+    found = []
+
+    def walk(o):
+        if isinstance(o, dict):
+            for v in o.values():
+                walk(v)
+        elif isinstance(o, list):
+            for v in o:
+                walk(v)
+        elif isinstance(o, str) and 'OpenStreetMap' in o:
+            found.append(o)
+
+    walk(guide.load_data()['pages'])
+    assert found, 'les credits doivent nommer OpenStreetMap'
+    assert all('ICAO codes © OpenStreetMap' in t for t in found), found

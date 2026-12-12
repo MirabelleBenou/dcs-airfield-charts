@@ -1436,8 +1436,8 @@
       "COPTER NDB RWY 01L",
       "4700 FT",
       "QFE 400 M",
-      "203°",
-      "3:40",
+      "206°",
+      "2:20",
       "80 KT",
       "150 KM/H",
       "017°"
@@ -1688,7 +1688,7 @@
    "items": [
     "**Can receive**: NDB (ARK-15M, ARK-U2). No VOR, no ILS, no DME, no TACAN.",
     "**Your pages**: the 11-xH, built for it: NDB only, one altitude, heights in metres above the airfield, 80 kt · 150 km/h.",
-    "**Example**: Konya 11-1H. Set QFE; tune NDB KNY 390; fly the hold at 400 m QFE; outbound 203° for 3:40 at 150 km/h; base turn left; final 017°; land on 01L or on a pad of the 10-9.",
+    "**Example**: Konya 11-1H. Set QFE; tune NDB KNY 390; fly the hold at 400 m QFE; outbound 206° for 2:20 at 150 km/h; base turn left; final 017°; land on 01L or on a pad of the 10-9.",
     "**Note**: the Doppler counts distance from a point you set; the chart does not use it."
    ],
    "example": "konya_11-1H",
@@ -1700,8 +1700,8 @@
      "strings": [
       "KNY 390",
       "QFE 400 M",
-      "203°",
-      "3:40",
+      "206°",
+      "2:20",
       "80 KT",
       "150 KM/H",
       "017°"
@@ -2000,7 +2000,7 @@
      "heading": "Appendix B — Limits and credits",
      "paragraphs": [
       "**Limits.** For DCS World only, not for real-world navigation. No minima. The MSA counts the ground, not the obstacles. The approaches are standard patterns on DCS data, not published procedures. The aircraft table reflects the modules as documented in November 2026; a module update can change it.",
-      "**Credits.** Data: DCS World and its files (Eagle Dynamics); ICAO codes © OpenStreetMap contributors (ODbL); ICAO codes from OurAirports; magnetic field IGRF-14; font Barlow Condensed (SIL OFL). Relief read in DCS: non-commercial use. DCS Airfield Charts is written with Claude (Anthropic)."
+      "**Credits.** Data: DCS World and its files (Eagle Dynamics); ICAO codes © OpenStreetMap contributors (ODbL) and from OurAirports; magnetic field IGRF-14; font Barlow Condensed (SIL OFL). Relief read in DCS: non-commercial use. DCS Airfield Charts is written with Claude (Anthropic)."
      ]
     }
    ]
