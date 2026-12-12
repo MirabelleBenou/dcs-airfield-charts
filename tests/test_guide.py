@@ -1188,3 +1188,8 @@ def test_guide_text_cites_openstreetmap_only_for_icao_codes():
     walk(guide.load_data()['pages'])
     assert found, 'les credits doivent nommer OpenStreetMap'
     assert all('ICAO codes © OpenStreetMap' in t for t in found), found
+
+
+def test_guide_never_says_one_altitude_for_helicopter_procedures():
+    """La procedure hélicoptère publiée a deux niveaux (attente, puis palier) : plus de « one altitude » dans le guide."""
+    assert 'one altitude' not in json.dumps(guide.load_data()['pages'], ensure_ascii=False).lower()
