@@ -464,6 +464,13 @@ def entree(t, e, ref, ndb, ils, proj, alt, x0, z0, year):
                   geo.declination(tlat, tlon, year))
 
 
+def rw_name(t, k):
+    """La designation de la piste d'indice k (les deux extremites, par numero croissant) : '04L/22R' ; '' si k < 0."""
+    if k < 0:
+        return ''
+    return '/'.join(n for n in sorted((e.name for e in t.ends if e.rw == k), key=lambda n: (int(number_of(n)[0]) if number_of(n)[0].isdigit() else 0, n)))
+
+
 def _alts(P):
     if P.famille == 'helico':
         txt = (f'zone {P.zone_ft} ft (QFE {procedure.qfe_m(P.zone_ft, P.e.elev_ft)} m), palier {P.palier_ft} ft ({P.palier_m} m), '
@@ -472,6 +479,8 @@ def _alts(P):
             txt += ', attente : côté opposé au virage de base (égalité)'
         if P.palier_raised:
             txt += ', palier relevé par le relief'
+        if P.s0_nm > 0:
+            txt += f', descente après la piste {P.s0_name or P.s0_rw} ({P.s0_nm:.1f} NM du NDB)'
         if P.allonge:
             txt += f', allongée (FAF {P.faf_s:.0f} s, IF {P.if_s:.0f} s)'
         if P.trop_raide:
@@ -531,6 +540,7 @@ def plan_theatre(theatre, zip_af, beacons_path, alt, x0, z0, year=1985.0, log=pr
                 try:
                     E = entree(t, e, ndb, None, t.ils.get(e.name), proj, alt, x0, z0, year)
                     s.helico = procedure.helico(E, alt, x0, z0)
+                    s.helico.s0_name = rw_name(t, s.helico.s0_rw)
                     n_h += 1
                     s.index_h = f'11-{n_h}H'
                 except GeometrieImpossible as err:

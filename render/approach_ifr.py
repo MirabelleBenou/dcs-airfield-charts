@@ -798,7 +798,17 @@ def _profile_helico(doc, site, P, frame, log):
     YL = ya(zone)
     pal = P.palier_ft
     ln(xd(d_ndb) - 6.0, YL, xd(d_ndb) + 6.0, YL, INK2, 0.35)
-    ln(xd(d_ndb), YL, xd(d_end), ya(pal), INK2, 0.45)
+    if P.s0_nm > 0:                                          # l'eloignement garde l'altitude de la zone jusqu'apres la piste coupee
+        d_s0 = -procedure.along_cross(P.s0_pt, e.thr, e.az)[0] / NM
+        ln(xd(d_ndb), YL, xd(d_s0), YL, INK2, 0.45)
+        ln(xd(d_s0), YL, xd(d_end), ya(pal), INK2, 0.45)
+        out_lbl = (f'outbound QDR {P.qdr_out:03d} · descending after RWY {P.s0_name}' if P.s0_name
+                   else f'outbound QDR {P.qdr_out:03d} · descending after the runway')
+        out_xy = ((xd(d_s0) + xd(d_end)) / 2, (YL + ya(pal)) / 2 - 1.6)
+    else:
+        ln(xd(d_ndb), YL, xd(d_end), ya(pal), INK2, 0.45)
+        out_lbl = f'outbound QDR {P.qdr_out:03d} descending'
+        out_xy = ((xd(d_ndb) + xd(d_end)) / 2, (YL + ya(pal)) / 2 - 1.6)
     ln(xd(d_end), ya(pal), xd(d_faf), ya(pal), INK, 0.6)
     ln(xd(d_faf), ya(pal), x_thr, ya(e.thr_ft + P.tch), INK, 0.8)
     doc.add(R, malte(xd(d_faf), ya(pal), 1.1))
@@ -807,8 +817,7 @@ def _profile_helico(doc, site, P, frame, log):
     d_mis = d_ndb if P.mis_direct else -procedure.HELI_MIS_STRAIGHT_NM
     ln(x_thr, ya(e.thr_ft + P.tch), xd(d_mis), ya(P.mis_ft), INK, 0.4, 'stroke-dasharray="1.4 0.8"')
     _profile_place(doc, pl, R, f'{zone} FT · QFE {hgt} M', pt(5.6), 'bold', INK, xd(d_ndb) - 1.0, YL - 1.0, 'end', ALTS)
-    _profile_place(doc, pl, R, f'outbound QDR {P.qdr_out:03d} descending', pt(5.0), 'regular', INK2,
-                   (xd(d_ndb) + xd(d_end)) / 2, (YL + ya(pal)) / 2 - 1.6, 'middle', ALTS)
+    _profile_place(doc, pl, R, out_lbl, pt(5.0), 'regular', INK2, out_xy[0], out_xy[1], 'middle', ALTS)
     _profile_place(doc, pl, R, f'{pal} FT · QFE {P.palier_m} M · {P.turn.lower()} base turn', pt(5.6), 'bold', INK,
                    (xd(d_end) + xd(d_faf)) / 2, ya(pal) - 1.2, 'middle', ALTS)
     _profile_place(doc, pl, R, f'IF {P.if_nm:.1f}', pt(5.4), 'bold', INK, xd(d_if), ya(pal) + 3.2, 'middle', ALTS)

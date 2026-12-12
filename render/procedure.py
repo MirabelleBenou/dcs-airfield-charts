@@ -422,6 +422,10 @@ class Procedure:
     palier_raised: bool = False   # palier releve par le relief (au-dessus de 150 m)
     d_T_nm: float = 0.0           # debut du virage de base, rapporte a l'axe (NM avant le seuil)
     desc_deg: float = 0.0         # pente de l'eloignement (deg)
+    s0_nm: float = 0.0            # helicoptere : l'eloignement garde l'altitude de la zone jusqu'ici (NM du NDB), puis descend
+    s0_pt: tuple = None           # ce point (x, z), None si s0_nm = 0
+    s0_rw: int = -1               # indice de la piste dont la sortie fixe s0_nm (-1 : aucune)
+    s0_name: str = ''             # sa designation (renseignee par build_approaches), ex. '04L/22R'
     allonge: bool = False         # FAF ou IF reculé au-dela de 30 s / 60 s
     hold_tie: bool = False        # helicoptere : les deux cotes de l'attente a egalite, cote oppose au virage de base
     trop_raide: bool = False      # encore au-dela de 7,5 deg apres l'allongement
@@ -432,8 +436,9 @@ class Procedure:
     def out_alt(self, p):
         """Altitude (ft) du profil de l'eloignement au point p, comme sur la page : de l'attente a la verticale de la balise a
         l'altitude initiale au IF, lineaire en distance au seuil le long de l'axe (bornee aux deux altitudes)."""
-        if self.famille == 'helico':       # l'eloignement descend de la zone au palier, lineaire sur sa longueur
-            f = min(max(math.dist(p, self.e.ref.pos) / (self.l_out_nm * NM), 0.0), 1.0) if self.l_out_nm else 1.0
+        if self.famille == 'helico':       # l'eloignement descend de la zone au palier, lineaire apres s0 (zone avant)
+            f = (min(max((math.dist(p, self.e.ref.pos) - self.s0_nm * NM) / ((self.l_out_nm - self.s0_nm) * NM), 0.0), 1.0)
+                 if self.l_out_nm else 1.0)
             return self.zone_ft - (self.zone_ft - self.palier_ft) * f
         d = -along_cross(p, self.e.thr, self.e.az)[0] / NM
         d_v = -self.v_par_nm
@@ -469,6 +474,29 @@ def crossings(pts, polys, alt_fn):
             coords.extend(part.coords)
         out.append((k, min(alt_fn(c) for c in coords)))
     return out
+
+
+def helico_s0(P, polys):
+    """(s0 en NM, point, indice de piste) : si l'eloignement (profil lineaire) coupe une piste sous AD ELEV + 1 000 ft, la distance
+    au NDB du point le plus eloigne ou il sort d'une piste ; sinon (0.0, None, -1). `GeometrieImpossible` si T est dans la derniere."""
+    ndb, T = P.e.ref.pos, P.T
+    P.s0_nm = 0.0
+    if all(a - P.e.elev_ft >= TRAVERSAL_MIN_FT for _, a in crossings([ndb, T], polys, P.out_alt)):
+        return 0.0, None, -1
+    g = LineString([ndb, T])
+    best = (0.0, None, -1)
+    for k, poly in enumerate(polys):
+        inter = g.intersection(poly)
+        if inter.is_empty:
+            continue
+        for part in getattr(inter, 'geoms', [inter]):
+            for c in part.coords:
+                d = math.dist(c, ndb)
+                if d > best[0]:
+                    best = (d, c, k)
+    if best[0] >= P.l_out_nm * NM - 1e-6:
+        raise GeometrieImpossible('éloignement : descente impossible après la piste')
+    return best[0] / NM, best[1], best[2]
 
 
 def check_runways(P, polys):
@@ -708,7 +736,8 @@ def _helico_at(e, alt, x0, z0, faf_s, if_s):
     if P.palier_ft >= P.zone_ft:
         P.palier_ft, P.palier_m = P.zone_ft, qfe_m(P.zone_ft, e.elev_ft)
     P.d_T_nm = -along_cross(P.T, e.thr, az)[0] / NM          # debut du virage de base, rapporte a l'axe (profil)
-    P.desc_deg = math.degrees(math.atan((P.zone_ft - P.palier_ft) / (P.l_out_nm * NM * FT)))   # descente en eloignement
+    P.s0_nm, P.s0_pt, P.s0_rw = helico_s0(P, polys)          # l'eloignement ne descend qu'apres la derniere piste qu'il coupe trop bas
+    P.desc_deg = math.degrees(math.atan((P.zone_ft - P.palier_ft) / ((P.l_out_nm - P.s0_nm) * NM * FT)))   # descente en eloignement
     rise = P.palier_ft - e.thr_ft - tch
     if rise <= 0:
         raise GeometrieImpossible('palier sous le seuil + TCH')
