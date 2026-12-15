@@ -43,6 +43,7 @@ class Beacon:
     x: float = 0.0
     z: float = 0.0
     direction: float = 0.0     # degres, tel quel dans beacons.lua (0 si absent) ; pour un localizer : direction de l'antenne
+    y: float = 0.0             # altitude de l'antenne en metres : deuxieme composante de `position` dans beacons.lua
 
 
 _BLOCK = re.compile(r'beaconId\s*=\s*\'([^\']+)\'')
@@ -72,7 +73,8 @@ def parse_beacons_lua(path):
             freq /= 1000
         out[m.group(1)] = Beacon(m.group(1), typ, grab(r"callsign\s*=\s*'([^']*)'") or '',
                                  freq, ch,
-                                 float(pos.group(1)), float(pos.group(3)), grab(r'direction\s*=\s*([-\d.eE+]+)', float) or 0.0)
+                                 float(pos.group(1)), float(pos.group(3)), grab(r'direction\s*=\s*([-\d.eE+]+)', float) or 0.0,
+                                 float(pos.group(2)))
     return out
 
 

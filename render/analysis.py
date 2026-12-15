@@ -196,7 +196,7 @@ def attach_ils(ends, blist, log=None):
 
 def ils_antenna_info(attachments, blist):
     """Lot ac-approche-ils : antennes de chaque ILS rattache par `attach_ils` (`attachments` : son retour ; `blist` : les balises
-    brutes de l'aerodrome). {nom de l'extremite : {'callsign', 'freq_hz', 'loc': (x, z), 'gs_candidates': [(x, z, freq_hz)]}} ; un
+    brutes de l'aerodrome). {nom de l'extremite : {'callsign', 'freq_hz', 'loc': (x, z), 'gs_candidates': [(x, z, freq_hz, y)]}} ; un
     doublon (deuxieme localizer d'une extremite) n'y est pas. Les candidats sont toutes les balises `ILS_GLIDESLOPE` (pas
     `PRMG_GLIDESLOPE`) de l'aerodrome a la meme frequence a 1 Hz pres, dans l'ordre du fichier ; le choix de celui d'une extremite
     (dans la premiere moitie de la piste, puis le plus pres de l'axe) est fait par `approach.eligible_ends`."""
@@ -207,8 +207,26 @@ def ils_antenna_info(attachments, blist):
             continue
         b = r['beacon']
         out[r['end'].name] = {'callsign': b.callsign, 'freq_hz': b.frequency, 'loc': (b.x, b.z),
-                              'gs_candidates': [(g.x, g.z, g.frequency) for g in gss if abs(g.frequency - b.frequency) < 1.0]}
+                              'gs_candidates': [(g.x, g.z, g.frequency, g.y) for g in gss if abs(g.frequency - b.frequency) < 1.0]}
     return out
+
+
+def threshold_from_glide(ends, ils_antennas, rws, log=print):
+    """Un seuil sans altitude (`thr_elev_ft` None : aucun point de roulage a THRESHOLD_ELEV_FALLBACK_MAX_M) rattache a un ILS prend
+    l'altitude de l'antenne de glide que `approach.pick_glide` choisit pour sa page d'approche (memes candidats, meme longueur de
+    piste `L`, celle de `approach.eligible_ends`) : `round(y * FT)`, avec une ligne au journal. Sans glide dans la premiere moitie de
+    la piste, rien ne change."""
+    from . import approach, page
+    for e in ends:
+        ant = ils_antennas.get(e.name)
+        if e.thr_elev_ft is not None or ant is None:
+            continue
+        L = page.rw_axes(rws[e.rw])[2]
+        gs, s_gs, _ = approach.pick_glide(e, ant['gs_candidates'], L)
+        if gs is None:
+            continue
+        e.thr_elev_ft = int(round(gs[3] * FT))
+        log(f"altitude du seuil {e.name} prise à l'antenne de glide {ant['callsign']} ({s_gs:.0f} m du seuil ; aucun point de roulage à {THRESHOLD_ELEV_FALLBACK_MAX_M:.0f} m)")
 
 
 def shelter_flags(parkings_xz, bld, g):
@@ -425,6 +443,7 @@ def analyze(cfg, theatre, base, year=1985.0, icao=None, osm_path=None, osm_dir=N
             ends.append(End(nm, az, mag, pos, i, thr))
     attachments = attach_ils(ends, blist, log=log)          # ILS rattaches par la geometrie (lot balises, 4.2)
     ils_antennas = ils_antenna_info(attachments, blist)     # lot ac-approche-ils : antennes de chaque ILS rattache
+    threshold_from_glide(ends, ils_antennas, rws, log)      # un seuil sans point de roulage proche prend l'altitude de son glide
     ends.sort(key=lambda e: naming.sort_key(e.name))
 
     parkings = []

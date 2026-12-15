@@ -84,9 +84,9 @@ def test_ils_antenna_info_pairs_a_glide_at_the_same_frequency_to_1_hz():
     info = analysis.ils_antenna_info(att, blist)
     assert set(info) == {'05'}
     # seulement les ILS_GLIDESLOPE a 1 Hz pres (ni PRMG_GLIDESLOPE, ni une autre frequence)
-    assert info['05'] == {'callsign': 'IAB', 'freq_hz': 109.5e6, 'loc': (loc.x, loc.z), 'gs_candidates': [(300.0, 100.0, 109.5e6 + 0.5)]}
+    assert info['05'] == {'callsign': 'IAB', 'freq_hz': 109.5e6, 'loc': (loc.x, loc.z), 'gs_candidates': [(300.0, 100.0, 109.5e6 + 0.5, 0.0)]}
     two = analysis.ils_antenna_info(analysis.attach_ils(ends, [loc, gs_ok, gs_ok2]), [loc, gs_ok, gs_ok2])
-    assert two['05']['gs_candidates'] == [(300.0, 100.0, 109.5e6 + 0.5), (900.0, -50.0, 109.5e6)]      # tous les candidats, dans l'ordre du fichier
+    assert two['05']['gs_candidates'] == [(300.0, 100.0, 109.5e6 + 0.5, 0.0), (900.0, -50.0, 109.5e6, 0.0)]      # tous les candidats, dans l'ordre du fichier
     only_far = analysis.ils_antenna_info(analysis.attach_ils(ends, [loc, gs_far, gs_prmg]), [loc, gs_far, gs_prmg])
     assert only_far['05']['gs_candidates'] == []
     dup = lb(callsign='ZZZ', x=loc.x + 50.0, z=loc.z + 50.0, direction=230.0)
