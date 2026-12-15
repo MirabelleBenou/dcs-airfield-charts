@@ -124,7 +124,7 @@ The files written during the night are packed into zip files with a `bilan.json`
 
 ## Map tiles (work in progress)
 
-`capture/f10tiles.py` makes web-map tiles (XYZ, Web Mercator, 256 px) from the F10 map of the game: it captures an area in a grid at the scale of a target zoom, reprojects the captures to tiles, builds the lower zoom levels and packs the tiles in tar parts. Two layers: `alt` (the Alt map, PNG with at most 256 colours) and `sat` (the Sat map, WebP quality 85). The map mode is set by hand in the F10 before the capture: the tool checks it on one image over a fixed point on land and never changes it.
+`capture/f10tiles.py` makes web-map tiles (XYZ, Web Mercator, 256 px) from the F10 map of the game: it captures an area in a grid at the scale of a target zoom, reprojects the captures to tiles, builds the lower zoom levels and packs the tiles in tar parts. Two layers: `alt` (the Alt map, PNG with at most 256 colours) and `sat` (the Sat map, WebP quality 85). The map mode is set by hand in the F10 before the capture: the tool checks it over a fixed point on land and never changes it.
 
 ```
 python -I capture/f10tiles.py plan <Theatre> --couche alt|sat --zoom <z> (--emprise <geojson> | --rectangle <lat_s>,<lon_o>,<lat_n>,<lon_e>) [--nom <zone>]
@@ -147,7 +147,7 @@ python -I capture/f10tiles.py retoucher <Theatre> --couche alt|sat --base <zone>
 
 The F10 camera scale follows a measured law: metres per pixel = 0.00033555 x h, where h is the camera altitude up to 5,232.6 m and altitude squared over 5,232.6 above; the tool uses it to set the altitude from the scale it wants.
 
-The map mode is read on one image taken at the altitude of zoom 15, at a fixed point on land for the theatre (in Syria, the Homs heliport HMed16; elsewhere, the airfield closest to the area), whatever the zoom of the pass: over sea, or over a dense town at the closest zooms, the measure would mislead.
+The map mode is read on one image taken at the altitude of zoom 15, at a fixed point on land for the theatre (in Syria, the Homs heliport HMed16; elsewhere, the airfield closest to the area), whatever the zoom of the pass: over sea, or over a dense town at the closest zooms, the measure would mislead. If that image does not show the layer of the pass, the mode is read again on a new image every 10 s, up to 7 reads, without moving the camera, before the tool stops: the ground textures of the Sat map can take up to a minute to load.
 
 In an unattended night (above), a `tuiles` step runs a capture and its tiling, the tiling only if the capture succeeded:
 

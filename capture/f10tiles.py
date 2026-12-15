@@ -68,6 +68,8 @@ TAILLE_PART_O = T.TAILLE_PART_DEFAUT
 CODE_ARGUMENTS, CODE_QUESTION, CODE_INCOMPLET = 2, 3, 4
 POINTS_CONTROLE_MODE = {'syria': 'HMed16'}     # cle du theatre -> aerodrome du jeu dont le coin nord-ouest de la zone d'etalonnage sert au mode
 ZOOM_CONTROLE_MODE = 15                        # le mode se lit toujours a l'altitude de ce zoom, quel que soit le zoom de la passe
+CONTROLE_MODE_LECTURES = 7                     # lectures du mode au plus (la premiere comprise) : les textures du sol de la Sat peuvent tarder
+CONTROLE_MODE_ATTENTE_S = 10.0                 # secondes entre deux lectures du mode, sur une image neuve et sans bouger la camera
 DECALAGE_CONTROLE_MODE_M = 2000.0              # la camera quitte le point de controle (de ce decalage vers le nord) avant d'y prendre l'image
 EDITION_RE = re.compile(r'[0-9]{8}(-[b-z])?')
 
@@ -379,7 +381,8 @@ def _etalonner(z, g):
          point de controle ou un refus de mode precedent l'a laissee ; image ni lue ni enregistree, resultat ignore ;
       2. la prise du mode, au point de controle du theatre (point_controle_mode : de la terre, a l'altitude du zoom 15, quel que
          soit le zoom de la passe) ; son image recadree est enregistree sous `mode.png` dans le dossier d'etalonnage neuf, et le
-         mode se lit sur ce fichier ;
+         mode se lit sur ce fichier ; un mode lu qui n'est pas la couche est relu sur une image neuve, sans bouger la camera, toutes les
+         CONTROLE_MODE_ATTENTE_S s, jusqu'a CONTROLE_MODE_LECTURES lectures (l'image fausse reste sous `mode_lecture_<n>.png`) ;
       3. une seconde prise au point de decalage, ignoree comme la premiere : le point de controle est aussi, le plus souvent, le
          premier coin de l'etalonnage, que `calibrate` prendrait sans voir de changement ;
       4. l'etalonnage (`calibrate`), a l'altitude commandee de la passe, sur l'aerodrome le plus proche du centre de la zone.
@@ -405,10 +408,27 @@ def _etalonner(z, g):
                                 f'{delai:.1f} s ; verifier la carte F10 et relancer')
     img_mode = odir / 'mode.png'
     f10capture.save_png(f10capture.crop(img), img_mode)
-    mode, aplat, sat = T.mode_de_image(f10capture.load_png(img_mode))
-    if mode != z.couche:
+    L = CONTROLE_MODE_LECTURES
+    essais = []
+    n = 0
+    while True:
+        n += 1
+        mode, aplat, sat = T.mode_de_image(f10capture.load_png(img_mode))
+        if mode == z.couche:
+            if essais:
+                _log(f'mode : {z.couche} a la lecture {n}/{L}')
+            break
+        if n < L:
+            _log(f'mode : lecture {n}/{L} : {mode} (aplat {aplat:.3f}) au lieu de {z.couche}')
+            nom_l = f'mode_lecture_{n}.png'
+            img_mode.replace(odir / nom_l)
+            essais.append({'mode': mode, 'aplat': aplat, 'saturation': sat, 'image': nom_l})
+            f10capture.time.sleep(CONTROLE_MODE_ATTENTE_S)
+            f10capture.save_png(f10capture.crop(f10capture.grab()), img_mode)
+            continue
         raise f10capture.AskCdP(
-            f'Mode de la carte : {mode} (aplat {aplat:.3f}, saturation {sat:.1f}) au lieu de {z.couche} : '
+            f'Mode de la carte : {mode} (aplat {aplat:.3f}, saturation {sat:.1f}) au lieu de {z.couche}'
+            f' ({L} lectures sur {(L - 1) * CONTROLE_MODE_ATTENTE_S:.0f} s) : '
             f'poser le mode {z.couche.upper()} dans la F10 puis relancer (l\'outil ne change jamais le mode) ; '
             f'image {img_mode}, point {pt["airfield"]}')
     # Le point de controle est le coin nord-ouest de la zone d'etalonnage de son aerodrome : la premiere prise de `calibrate` y serait
@@ -426,7 +446,8 @@ def _etalonner(z, g):
             'mpp': cal['mean'], 'measures': cal['measures'], 'spread_rel': cal['max_spread_rel'],
             'dev_vs_predicted_rel': cal['dev_vs_predicted_rel'], 'align_deg': cal['align_deg_max'],
             'calib_step_px': PAS_ETALONNAGE_PX, 'mode': mode, 'aplat': aplat, 'saturation': sat, 'folder': odir.name,
-            'mode_airfield': pt['airfield'], 'mode_alt_m': pt['alt_m'], 'mode_image': img_mode.name}
+            'mode_airfield': pt['airfield'], 'mode_alt_m': pt['alt_m'], 'mode_image': img_mode.name,
+            'mode_lectures': n, 'mode_essais': essais}
 
 
 def _diagnostic(z, c, alt, delai_premiere, delai_relance):
