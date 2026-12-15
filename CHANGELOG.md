@@ -10,6 +10,12 @@ Each version is a GitHub release, tagged `AC-V<major>.<minor>.<patch>`. A new ve
 - **Minor** version (1.**x**.0): new charts, a new tool or document, or a visible change to every chart.
 - **Patch** version (1.2.**x**): corrections to some charts or files.
 
+## Unreleased
+
+**Approach charts: the threshold elevation of an ILS runway can come from its glide slope antenna.**
+
+- When no taxiway lies within 1,000 m of a runway threshold served by an ILS, the threshold elevation (THR ELEV) is the elevation of the ILS glide slope antenna, which matches the threshold within 20 ft wherever both are known. This lets runway 24 at Amman (Marka) have its ILS approach chart (IAMN 109.50).
+
 ## AC-V1.16.0 — 15 December 2026
 
 **Caucasus: Sochi-Adler is charted, 21 airfields.**

@@ -24,7 +24,8 @@ def _old_parse(path):
             continue
         out[m.group(1)] = dcsdata.Beacon(m.group(1), typ, grab(r"callsign\s*=\s*'([^']*)'") or '',
                                          grab(r'frequency\s*=\s*([-\d.eE+]+)', float) or 0.0, grab(r'channel\s*=\s*(\d+)', int),
-                                         float(pos.group(1)), float(pos.group(3)), grab(r'direction\s*=\s*([-\d.eE+]+)', float) or 0.0)
+                                         float(pos.group(1)), float(pos.group(3)), grab(r'direction\s*=\s*([-\d.eE+]+)', float) or 0.0,
+                                         float(pos.group(2)))
     return out
 
 
