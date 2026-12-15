@@ -69,3 +69,24 @@ def test_caucasus_building_palette():
 def test_a_tree_pixel_is_never_taken_for_a_building_on_caucasus(tree):
     m, n = _buildings(_img(tree), 'Caucasus')
     assert not m.any()
+
+
+def test_the_exit_inventory_reads_the_pavement_with_the_palette_of_its_theatre(monkeypatch):
+    """`capture/sorties.analyse_base` passe le theatre a `vector.pavement_mask` (les reperes H d'un theatre a palette propre)."""
+    import sorties
+
+    class Stop(Exception):
+        pass
+
+    seen = []
+
+    def spy(img, mpp, theatre=None):
+        seen.append(theatre)
+        raise Stop
+
+    monkeypatch.setattr(sorties, 'load_capture', lambda folder: ({}, type('G', (), {'mpp': 0.5})(), np.zeros((4, 4, 3), np.uint8)))
+    monkeypatch.setattr(sorties, 'find_airdrome', lambda theatre, bj: ({'name': 'x', 'runway_geometry': [{'x': 0}]}, object()))
+    monkeypatch.setattr(sorties.vector, 'pavement_mask', spy)
+    with pytest.raises(Stop):
+        sorties.analyse_base('Caucasus', '.', None)
+    assert seen == ['Caucasus']
