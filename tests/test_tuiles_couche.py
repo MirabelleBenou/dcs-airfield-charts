@@ -502,6 +502,9 @@ def _rectangle_autour(theatre, x, z, demi_deg=0.01):
     return f'{float(lat) - demi_deg:.5f},{float(lon) - demi_deg:.5f},{float(lat) + demi_deg:.5f},{float(lon) + demi_deg:.5f}'
 
 
+PAS_IMAGE_S = 1.0       # temps simule ecoule par image grabee : environ le cout reel d'un grab plein ecran du faux DCS (1,2 s)
+
+
 class HorlogeSim:
     """Temps simule pour f10capture : `sleep` avance l'horloge, aucune attente reelle (copie de test_tuiles_capture)."""
 
@@ -520,6 +523,12 @@ def _horloge_simulee(monkeypatch):
     horloge = HorlogeSim()
     monkeypatch.setattr(f10capture, 'time', types.SimpleNamespace(perf_counter=horloge.perf_counter, sleep=horloge.sleep))
     monkeypatch.setattr(ft, '_horloge', horloge.perf_counter)
+    grab_faux = f10capture.grab                                       # a appeler apres `installer` : chaque image avance l'horloge
+
+    def grab_chronometre():
+        horloge.t += PAS_IMAGE_S
+        return grab_faux()
+    monkeypatch.setattr(f10capture, 'grab', grab_chronometre)
     return horloge
 
 
