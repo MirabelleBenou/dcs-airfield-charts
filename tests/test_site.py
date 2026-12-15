@@ -284,7 +284,8 @@ def test_fake_site_pages_content(fake):
     hp = (out / 'syria/heliports/hx01/index.html').read_text(encoding='utf-8')
     assert 'also on this page: <a href="../hx02/">HX02</a>' in hp and '1 pad<' in hp
     home = (out / 'index.html').read_text(encoding='utf-8')
-    assert '3 theatres · 9 airfields and helicopter bases · 4 heliports' in home
+    n_th, n_hp = len(site.THEATRES), 2 * sum(1 for t in site.THEATRES if t.helicopters)      # le faux site : 3 charts par theatre, 2 heliports par theatre a helicopteres
+    assert f'{n_th} theatres · {3 * n_th} airfields and helicopter bases · {n_hp} heliports' in home
     assert '1 helicopter base' in home and '2 airfields' in home
     assert 'A 10-9 chart of Cold War Germany' in home and 'A4 · 1 MB' in home
     idx = (out / 'syria/index.html').read_text(encoding='utf-8')
@@ -310,7 +311,7 @@ def test_theatre_without_helicopters_has_no_helicopter_page_element(fake):
     home = (fake[0] / 'site' / 'index.html').read_text(encoding='utf-8')
     card = home.split('<h3>Caucasus</h3>')[1].split('</div></div>')[0]
     assert 'airfields zip' in card and 'LotAtc zip' in card and 'helicopters zip' not in card and 'heliport' not in card
-    assert 'data-nav="caucasus"' in home
+    assert all(f'data-nav="{t.folder}"' in home for t in site.THEATRES)
 
 
 def test_theatre_with_helicopters_keeps_its_helicopter_page_elements(fake):
