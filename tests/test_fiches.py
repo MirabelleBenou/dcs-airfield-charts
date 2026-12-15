@@ -35,9 +35,14 @@ def test_resolve_theatre():
     assert fiches.resolve_theatre('SYRIA') == ('Syria', 'Syria')
 
 
+def test_resolve_theatre_caucasus_has_its_route_planner_key():
+    assert fiches.ROUTE_PLANNER_THEATRES['Caucasus'] == 'Caucasus'
+    assert fiches.resolve_theatre('caucasus') == ('Caucasus', 'Caucasus')
+
+
 def test_resolve_theatre_unknown_stops():
     with pytest.raises(fiches.FichesError):
-        fiches.resolve_theatre('Caucasus')
+        fiches.resolve_theatre('Nowhere')
 
 
 # ---------- ARP ----------
@@ -333,7 +338,7 @@ def test_chart_without_arp_stops(synthetic):
 def test_unknown_theatre_stops(synthetic):
     af, he, aj = synthetic
     with pytest.raises(fiches.FichesError):
-        fiches.build_package('Caucasus', af, he, aj, 'AC-V1.4.2')
+        fiches.build_package('Nowhere', af, he, aj, 'AC-V1.4.2')
 
 
 # ---------- lot ac-approches-v1 : les pages helicoptere 11-xH ----------

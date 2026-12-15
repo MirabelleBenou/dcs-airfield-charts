@@ -57,12 +57,40 @@ class Theatre:
     navaids: str        # fichier de `downloads/navaids/`
     tile_stem: str      # chart dont la page 10-9 fait la tuile de l'accueil
     tile_page: str
+    helicopters: bool = True    # le theatre a un zip *helicopters* (heliports et bases a helicopteres) ; faux : aucun heliport dans l'editeur
 
 
 THEATRES = (
     Theatre('Syria', 'syria', 'Syria', 'Syria.json', 'LCRA_Akrotiri', '10-9'),
     Theatre('GermanyColdWar', 'germanycoldwar', 'Cold War Germany', 'GermanyCW.json', 'ETAR_Ramstein', '10-9'),
+    Theatre('Caucasus', 'caucasus', 'Caucasus', 'Caucasus.json', 'UGSB_Batumi', '10-9', helicopters=False),
 )
+
+
+def zip_kinds(theatre):
+    """Les zips d'un theatre : `airfields`, `helicopters` (s'il en a un) et `lotatc`."""
+    return ('airfields', 'helicopters', 'lotatc') if theatre.helicopters else ('airfields', 'lotatc')
+
+
+def has_helicopters(name):
+    """Le theatre `name` (nom de pydcs, sans tenir compte de la casse) a-t-il un zip *helicopters* ? Table unique : THEATRES.
+    Les CLI `build_approaches`, `build_lotatc`, `build_fiches` et `build_plans` la lisent. SiteError hors de la table."""
+    wanted = name.replace(' ', '').lower()
+    for t in THEATRES:
+        if t.pydcs.lower() == wanted:
+            return t.helicopters
+    raise SiteError(f'theatre inconnu : {name} (attendu : {", ".join(t.pydcs for t in THEATRES)})')
+
+
+def check_zip_args(name, zips):
+    """Controle des `--zips` d'une CLI : un seul zip (*airfields*) pour un theatre sans zip *helicopters*, deux (*airfields*
+    puis *helicopters*) pour un theatre qui en a un. SiteError sinon, avec le message pour l'utilisateur."""
+    n = len(zips)
+    if has_helicopters(name):
+        if n != 2:
+            raise SiteError(f'{name} a des heliports : --zips attend le zip airfields puis le zip helicopters ({n} zip donne)')
+    elif n != 1:
+        raise SiteError(f'{name} n\'a pas de zip helicopters : --zips attend le seul zip airfields ({n} zips donnes)')
 
 
 def zip_name(theatre, kind):
@@ -251,7 +279,7 @@ def pluralize(n, one, many=None):
 
 def check_zips(zips_dir):
     zips_dir = Path(zips_dir)
-    missing = [zip_name(t, k) for t in THEATRES for k in ('airfields', 'helicopters', 'lotatc')
+    missing = [zip_name(t, k) for t in THEATRES for k in zip_kinds(t)
                if not (zips_dir / zip_name(t, k)).is_file()]
     if missing:
         raise SiteError(f'zips absents de {zips_dir} : {", ".join(missing)}')
@@ -292,13 +320,38 @@ def pdf_name(base, folder_dir):
     raise SiteError(f'{base.stem} : aucun PDF dans {folder_dir} ({base.stem}_charts.pdf, {base.name.replace(" ", "_")}_charts.pdf)')
 
 
+def load_heliports(theatre, z_he, terrains, t_h):
+    """([Heliport], {numero de page: ref du JPEG}) d'un theatre qui a un zip *helicopters*."""
+    placed = fiches.heliport_pages(theatre.pydcs, z_he, t_h)
+    sites, _, _ = fiches.replay_directory(theatre.pydcs)
+    towns = directory.load_towns(theatre.pydcs)
+    pos_of = {t[0]: (t[1], t[2]) for t in terrains}
+    heliports = []
+    for site in sites:
+        if site.name not in placed:
+            raise SiteError(f'{site.name} : absent de la mise en page du repertoire')
+        no, _cadre, ref = placed[site.name]
+        lat, lon = pos_of[site.name]
+        heliports.append(Heliport(site.name, slugify(site.name), len(site.aires),
+                                  f"{geo.dm(lat, 'N', 'S', 2)} {geo.dm(lon, 'E', 'W', 3)}",
+                                  directory.nearest_town(lat, lon, towns), no, ref))
+    if len(heliports) != len(placed):
+        raise SiteError(f'{theatre.pydcs} : {len(placed)} heliports places, {len(heliports)} sites rejoues')
+    check_slugs([h.name for h in heliports], f'{theatre.pydcs}, heliports')
+    for h in heliports:
+        h.mates = [m for m in heliports if m.page_no == h.page_no and m is not h]
+    dir_pages = {h.page_no: h.ref for h in heliports}
+    return heliports, dir_pages
+
+
 def load_theatre(theatre, zips_dir, downloads, log=print):
     zips_dir = Path(zips_dir)
-    z_af, z_he, z_lo = (zips_dir / zip_name(theatre, k) for k in ('airfields', 'helicopters', 'lotatc'))
+    z_af, z_lo = (zips_dir / zip_name(theatre, k) for k in ('airfields', 'lotatc'))
+    z_he = zips_dir / zip_name(theatre, 'helicopters') if theatre.helicopters else None
     terrains = theatre_terrains(theatre.pydcs)
     t_a = [t for t in terrains if t[3] == 'a']
     t_h = [t for t in terrains if t[3] == 'h']
-    charts = fiches.chart_pages([z_af, z_he])
+    charts = fiches.chart_pages([z_af, z_he] if z_he else [z_af])
     attached = fiches.attach_charts(charts, t_a)
     by_pages = {id(pages): stem for stem, pages in charts.items()}
     if len(attached) != len(charts):
@@ -336,27 +389,11 @@ def load_theatre(theatre, zips_dir, downloads, log=print):
     if 'heliports' in {b.slug for b in bases}:
         raise SiteError(f'{theatre.pydcs} : une base a le slug « heliports », reserve aux pages des heliports')
 
-    # heliports : annuaire rejoue, controle, puis position et ville
-    placed = fiches.heliport_pages(theatre.pydcs, z_he, t_h)
-    sites, _, _ = fiches.replay_directory(theatre.pydcs)
-    towns = directory.load_towns(theatre.pydcs)
-    pos_of = {t[0]: (t[1], t[2]) for t in terrains}
-    heliports = []
-    for site in sites:
-        if site.name not in placed:
-            raise SiteError(f'{site.name} : absent de la mise en page du repertoire')
-        no, _cadre, ref = placed[site.name]
-        lat, lon = pos_of[site.name]
-        heliports.append(Heliport(site.name, slugify(site.name), len(site.aires),
-                                  f"{geo.dm(lat, 'N', 'S', 2)} {geo.dm(lon, 'E', 'W', 3)}",
-                                  directory.nearest_town(lat, lon, towns), no, ref))
-    if len(heliports) != len(placed):
-        raise SiteError(f'{theatre.pydcs} : {len(placed)} heliports places, {len(heliports)} sites rejoues')
-    check_slugs([h.name for h in heliports], f'{theatre.pydcs}, heliports')
-    for h in heliports:
-        h.mates = [m for m in heliports if m.page_no == h.page_no and m is not h]
-    dir_pages = {h.page_no: h.ref for h in heliports}
-    sizes = {k: (zips_dir / zip_name(theatre, k)).stat().st_size for k in ('airfields', 'helicopters', 'lotatc')}
+    # heliports : annuaire rejoue, controle, puis position et ville (un theatre sans zip *helicopters* n'en a aucun)
+    heliports, dir_pages = [], {}
+    if z_he is not None:
+        heliports, dir_pages = load_heliports(theatre, z_he, terrains, t_h)
+    sizes = {k: (zips_dir / zip_name(theatre, k)).stat().st_size for k in zip_kinds(theatre)}
     return TheatreData(theatre, bases, heliports, dir_pages, lotatc_bytes, sizes)
 
 
@@ -494,6 +531,12 @@ def home_html(ctx, images):
         t = d.theatre
         n_af, n_he = counts_text(d)
         thumb = f'img/{t.folder}/{image_name(t.tile_stem, t.tile_page)}_t.webp'
+        if not t.helicopters:         # aucun heliport dans l'editeur : ni compte ni zip *helicopters*
+            cards.append(f'''<div class="card theatre"><div class="th"><img src="{thumb}" alt="A {t.tile_page} chart of {esc(t.title)}"></div>
+    <div class="tx"><h3>{esc(t.title)}</h3><div class="ct">{pluralize(n_af, 'airfield')}</div>
+      <div class="ct">Every page as PDF, PNG (kneeboard) and SVG: <a href="{ctx.rel}/{zip_name(t, 'airfields')}">airfields zip</a> · <a href="{ctx.rel}/{zip_name(t, 'lotatc')}">LotAtc zip</a></div>
+      <div class="act"><a class="btn pri" href="{t.folder}/">Browse {esc(t.title)}</a></div></div></div>''')
+            continue
         cards.append(f'''<div class="card theatre"><div class="th"><img src="{thumb}" alt="A {t.tile_page} chart of {esc(t.title)}"></div>
     <div class="tx"><h3>{esc(t.title)}</h3><div class="ct">{pluralize(n_af, 'airfield')} · {pluralize(n_he, 'helicopter base')} · {pluralize(len(d.heliports), 'heliport')}</div>
       <div class="ct">Every page as PDF, PNG (kneeboard) and SVG: <a href="{ctx.rel}/{zip_name(t, 'airfields')}">airfields zip</a> · <a href="{ctx.rel}/{zip_name(t, 'helicopters')}">helicopters zip</a> · <a href="{ctx.rel}/{zip_name(t, 'lotatc')}">LotAtc zip</a></div>
@@ -778,18 +821,27 @@ def index_html(ctx, d):
     <td class="p"><div class="pp"><span>{pluralize(h.pads, 'pad')}</span><span>{esc(h.town)}</span><span>directory p. {h.page_no}</span></div></td><td class="d"><a href="{directory_pdf}">Directory</a></td></tr>''')
     seg = ''.join(f'<button data-f="{k}" aria-pressed="{"true" if k == "all" else "false"}">{lab}</button>'
                   for k, lab in [('all', 'All'), ('af', 'Airfields'), ('heli', 'Helicopter bases'), ('hp', 'Heliports')])
+    if t.helicopters:
+        facts = (f'<span class="chip">{pluralize(n_af, "airfield")}</span><span class="chip">{pluralize(n_he, "helicopter base")}</span>'
+                 f'<span class="chip">{pluralize(len(d.heliports), "heliport")}</span><span class="chip">magnetic 1985</span>')
+        he_buttons = f'''    <a class="btn" href="{ctx.rel}/{zip_name(t, 'helicopters')}">Helicopters zip <small>{mb(d.zip_sizes['helicopters'])}</small></a>
+    <a class="btn" href="{directory_pdf}">Heliport directory <small>PDF</small></a>
+'''
+        tools = f'''<div class="seg" role="group" aria-label="Show">
+    {seg}
+  </div>'''
+    else:                                  # aucun heliport dans l'editeur : ni bouton, ni taille, ni section, ni filtre par genre
+        facts = f'<span class="chip">{pluralize(n_af, "airfield")}</span><span class="chip">magnetic 1985</span>'
+        he_buttons = ''
+        tools = ''
     return f'''<div class="crumb"><a href="../">Home</a> › {esc(t.title)}</div>
   <h1 class="pt">{esc(t.title)}</h1>
-  <div class="facts"><span class="chip">{pluralize(n_af, 'airfield')}</span><span class="chip">{pluralize(n_he, 'helicopter base')}</span><span class="chip">{pluralize(len(d.heliports), 'heliport')}</span><span class="chip">magnetic 1985</span></div>
+  <div class="facts">{facts}</div>
   <div class="actions">
     <a class="btn" href="{ctx.rel}/{zip_name(t, 'airfields')}">Airfields zip <small>PDF · PNG · SVG · {mb(d.zip_sizes['airfields'])}</small></a>
-    <a class="btn" href="{ctx.rel}/{zip_name(t, 'helicopters')}">Helicopters zip <small>{mb(d.zip_sizes['helicopters'])}</small></a>
-    <a class="btn" href="{directory_pdf}">Heliport directory <small>PDF</small></a>
-    <a class="btn" href="{ctx.rel}/{zip_name(t, 'lotatc')}">LotAtc zip <small>all bases</small></a>
+{he_buttons}    <a class="btn" href="{ctx.rel}/{zip_name(t, 'lotatc')}">LotAtc zip <small>all bases</small></a>
   </div>
-  <div class="tools"><div class="seg" role="group" aria-label="Show">
-    {seg}
-  </div><input class="filter" type="search" placeholder="Filter this list" aria-label="Filter this list"></div>
+  <div class="tools">{tools}<input class="filter" type="search" placeholder="Filter this list" aria-label="Filter this list"></div>
   <div id="list"><table class="idx"><thead><tr><th>Name</th><th>ICAO</th><th class="p">Pages</th><th></th></tr></thead><tbody>
 {chr(10).join(rows)}
 </tbody></table></div>'''

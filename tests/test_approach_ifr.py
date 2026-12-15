@@ -394,7 +394,7 @@ def test_tool_stops_when_an_output_exists(inputs, produced, capsys):
 
 
 def test_tool_usage_errors(inputs, tmp_path, capsys):
-    assert B.main(['Caucasus', '--zips', str(inputs.af), str(inputs.he), '--beacons', str(inputs.lua), '--grille', str(inputs.npy),
+    assert B.main(['Nowhere', '--zips', str(inputs.af), str(inputs.he), '--beacons', str(inputs.lua), '--grille', str(inputs.npy),
                    '--out', str(tmp_path)]) == 1
     assert B.main(['Syria', '--zips', str(inputs.he), str(inputs.af), '--beacons', str(inputs.lua), '--grille', str(inputs.npy),
                    '--out', str(tmp_path)]) == 1

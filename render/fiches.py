@@ -34,7 +34,7 @@ ZIP_DATE = (2026, 10, 30, 0, 0, 0)    # date fixe : le zip se refabrique a l'ide
 DARK_MAX, WHITE_MIN = 80, 200  # moyenne des gris : bande sombre < 80 ; page blanche > 200
 
 # Cle du Route Planner de chaque theatre d'Airfield Charts (insensible a la casse, comme les tables de render/geo.py).
-ROUTE_PLANNER_THEATRES = {'GermanyColdWar': 'GermanyCW', 'Syria': 'Syria'}
+ROUTE_PLANNER_THEATRES = {'GermanyColdWar': 'GermanyCW', 'Syria': 'Syria', 'Caucasus': 'Caucasus'}
 
 # Aerodromes du jeu sans piste ni radio de tour qui ne sont pas dans le repertoire publie (jamais captures).
 DIRECTORY_EXCLUSIONS = {'Syria': {'HMed22'}}
@@ -297,8 +297,14 @@ def index_json(index):
     return json.dumps(index, indent=1, ensure_ascii=False)
 
 
+def chart_zips(zip_airfields, zip_helicopters=None):
+    """Les zips de charts d'un theatre : *airfields*, puis *helicopters* s'il en a un (`None` : aucun zip *helicopters*)."""
+    return [zip_airfields] if zip_helicopters is None else [zip_airfields, zip_helicopters]
+
+
 def build_package(theatre, zip_airfields, zip_helicopters, airfields_json, edition, log=print):
-    """Calcule tout en memoire (rien n'est ecrit) ; FichesError au premier cas d'arret."""
+    """Calcule tout en memoire (rien n'est ecrit) ; FichesError au premier cas d'arret. `zip_helicopters` vaut `None` pour un
+    theatre sans zip *helicopters* : aucune page de repertoire, que des charts."""
     canon, rp_key = resolve_theatre(theatre)
     data = json.loads(Path(airfields_json).read_text(encoding='utf-8'))
     airfields = (data.get('theatres') or {}).get(rp_key)
@@ -321,14 +327,14 @@ def build_package(theatre, zip_airfields, zip_helicopters, airfields_json, editi
             pkg.reencoded.append(fname)
         return fname
 
-    charts = attach_charts(chart_pages([zip_airfields, zip_helicopters]), airfields)
+    charts = attach_charts(chart_pages(chart_zips(zip_airfields, zip_helicopters)), airfields)
     for name, pages in charts.items():
         fiches[name] = {'pages': [{'titre': suffix, 'fichier': add_image(ref)}
                                   for suffix, ref in pages]}
         pkg.n_chart_pages += len(pages)
     pkg.n_charts = len(charts)
 
-    helis = heliport_pages(canon, zip_helicopters, airfields)
+    helis = heliport_pages(canon, zip_helicopters, airfields) if zip_helicopters is not None else {}
     page_files = {}                                  # une page du repertoire est ecrite une fois, citee par chaque vignette
     for name, (no, cadre, ref) in helis.items():
         if name in fiches:

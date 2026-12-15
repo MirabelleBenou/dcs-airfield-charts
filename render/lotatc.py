@@ -266,7 +266,7 @@ def build(theatre, zip_airfields, zip_helicopters, airfields_json, parkings_json
     canon, key = fiches.resolve_theatre(theatre)
     pkg = plans.build_package(theatre, zip_airfields, zip_helicopters, airfields_json, parkings_json, edition, log=lambda *a: None)
     airdromes = {a['airdromeId']: a for a in plans.load_parkings(parkings_json, key)}
-    charts = fiches.chart_pages([zip_airfields, zip_helicopters])
+    charts = fiches.chart_pages(fiches.chart_zips(zip_airfields, zip_helicopters))
     proj = geo.Projection.for_theatre(canon)
     res = Result(canon, key, edition)
     for aid, plan in sorted(pkg.plans.items(), key=lambda t: t[1].stem):

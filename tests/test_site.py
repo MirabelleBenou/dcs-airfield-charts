@@ -218,20 +218,24 @@ def fake(tmp_path, monkeypatch):
                     z.writestr(f'x/png/{stem}_{code}.png', png())
             z.writestr('x/png/' + f'{t.tile_stem}_{t.tile_page}.png', png())
             z.writestr('heliports/dir.jpg', png())
-        for kind in ('helicopters', 'lotatc'):
+        for kind in site.zip_kinds(t)[1:]:
             (zips / site.zip_name(t, kind)).write_bytes(b'PK' + b'0' * 10)
         refs = lambda stem, codes: [(c, (zp, f'x/png/{stem}_{c}.png')) for c in codes]
         tile = site.Base(t.tile_stem, 'Tile Base', 'TILE', '', 'af', refs(t.tile_stem, [t.tile_page]))
         tile.slug, tile.pdf, tile.chips = 'tile-base', 'tile.pdf', []
         a = site.Base('ABCD_First', 'First', 'ABCD', 'Old First', 'af', refs('ABCD_First', ['10-8', '10-9', '10-9A']))
         a.slug, a.pdf, a.chips, a.lotatc = 'first', 'ABCD_First_charts.pdf', ['ILS 28 109.70 IAK'], [('drawing', 'ABCD_First.json')]
-        b = site.Base('Second', 'Second', '', '', 'heli', refs('Second', ['10-8', '10-9']))
+        b = site.Base('Second', 'Second', '', '', 'heli' if t.helicopters else 'af', refs('Second', ['10-8', '10-9']))
         b.slug, b.pdf = 'second', 'Second_charts.pdf'
         h1 = site.Heliport('HX01', 'hx01', 1, "N32°56.7' E035°12.3'", '1.2 km SW of Yarka', 4, (zp, 'heliports/dir.jpg'))
         h2 = site.Heliport('HX02', 'hx02', 3, "N32°37.4' E035°22.7'", '7.7 km N of Ein Harod', 4, (zp, 'heliports/dir.jpg'))
         h1.mates, h2.mates = [h2], [h1]
-        datas[t.pydcs] = site.TheatreData(t, [a, b, tile], [h1, h2], {4: h1.ref}, {'ABCD_First.json': b'{"a":1}'},
-                                          {'airfields': 340_400_000, 'helicopters': 106_000_000, 'lotatc': 12})
+        if t.helicopters:
+            datas[t.pydcs] = site.TheatreData(t, [a, b, tile], [h1, h2], {4: h1.ref}, {'ABCD_First.json': b'{"a":1}'},
+                                              {'airfields': 340_400_000, 'helicopters': 106_000_000, 'lotatc': 12})
+        else:                                           # aucun heliport : ni annuaire, ni zip helicopters
+            datas[t.pydcs] = site.TheatreData(t, [a, b, tile], [], {}, {'ABCD_First.json': b'{"a":1}'},
+                                              {'airfields': 340_400_000, 'lotatc': 12})
         folder = downloads / t.folder
         folder.mkdir()
     monkeypatch.setattr(site, 'load_theatre', lambda t, z, d, log=print: datas[t.pydcs])
@@ -280,7 +284,7 @@ def test_fake_site_pages_content(fake):
     hp = (out / 'syria/heliports/hx01/index.html').read_text(encoding='utf-8')
     assert 'also on this page: <a href="../hx02/">HX02</a>' in hp and '1 pad<' in hp
     home = (out / 'index.html').read_text(encoding='utf-8')
-    assert '2 theatres · 6 airfields and helicopter bases · 4 heliports' in home
+    assert '3 theatres · 9 airfields and helicopter bases · 4 heliports' in home
     assert '1 helicopter base' in home and '2 airfields' in home
     assert 'A 10-9 chart of Cold War Germany' in home and 'A4 · 1 MB' in home
     idx = (out / 'syria/index.html').read_text(encoding='utf-8')
@@ -291,6 +295,29 @@ def test_fake_site_pages_content(fake):
     assert any(e['m'] == 'Heliport · 1 pad · 1.2 km SW of Yarka · Syria' for e in entries)
     nf = (out / '404.html').read_text(encoding='utf-8')
     assert '<base href="/dcs-airfield-charts/">' in nf and 'Page not found' in nf
+
+
+def test_theatre_without_helicopters_has_no_helicopter_page_element(fake):
+    build(fake)
+    out = fake[0] / 'site' / 'caucasus'
+    idx = (out / 'index.html').read_text(encoding='utf-8')
+    assert 'Airfields zip <small>PDF · PNG · SVG · 340 MB</small>' in idx and 'LotAtc zip' in idx
+    for gone in ('Helicopters zip', 'helicopters.zip', 'Heliport directory', 'heliport', 'Helicopter bases', 'helicopter base', 'class="seg"'):
+        assert gone not in idx, gone
+    assert idx.count('<tr data-t=') == 3 and not (out / 'heliports').exists()
+    base = (out / 'second' / 'index.html').read_text(encoding='utf-8')
+    assert 'airfields zip' in base and 'helicopters zip' not in base and 'helicopter base' not in base
+    home = (fake[0] / 'site' / 'index.html').read_text(encoding='utf-8')
+    card = home.split('<h3>Caucasus</h3>')[1].split('</div></div>')[0]
+    assert 'airfields zip' in card and 'LotAtc zip' in card and 'helicopters zip' not in card and 'heliport' not in card
+    assert 'data-nav="caucasus"' in home
+
+
+def test_theatre_with_helicopters_keeps_its_helicopter_page_elements(fake):
+    build(fake)
+    idx = (fake[0] / 'site' / 'syria' / 'index.html').read_text(encoding='utf-8')
+    for kept in ('Helicopters zip <small>106 MB</small>', 'Heliport directory', 'Helicopter bases', 'class="seg"'):
+        assert kept in idx, kept
 
 
 def test_fake_site_is_deterministic(fake):
@@ -719,3 +746,41 @@ def test_pins_grid_is_under_the_figure_for_anatomy_and_zoom_only_but_not_for_fic
         assert 'class="anat' not in pages[pid].html.split('</style>')[-1], pid
     css = (site.DATA / 'site.css').read_text(encoding='utf-8')
     assert '.anat.under ol.pins{display:block;columns:2;column-gap:32px}' in css
+
+
+# ---------- theatre sans zip helicopters ----------
+def test_theatre_helicopters_field():
+    by = {t.pydcs: t for t in site.THEATRES}
+    assert by['Syria'].helicopters and by['GermanyColdWar'].helicopters
+    assert not by['Caucasus'].helicopters
+    assert site.Theatre('X', 'x', 'X', 'X.json', 'ABCD_X', '10-9').helicopters is True     # defaut : un theatre a des helicopteres
+
+
+def test_zip_kinds_and_has_helicopters_come_from_the_table():
+    by = {t.pydcs: t for t in site.THEATRES}
+    assert site.zip_kinds(by['Syria']) == ('airfields', 'helicopters', 'lotatc')
+    assert site.zip_kinds(by['Caucasus']) == ('airfields', 'lotatc')
+    assert site.has_helicopters('Syria') and site.has_helicopters('germanycoldwar') and not site.has_helicopters('Caucasus')
+    with pytest.raises(site.SiteError, match='inconnu'):
+        site.has_helicopters('Nowhere')
+
+
+def test_check_zip_args():
+    site.check_zip_args('Caucasus', ['a'])
+    site.check_zip_args('Syria', ['a', 'h'])
+    with pytest.raises(site.SiteError, match='heliports'):
+        site.check_zip_args('Syria', ['a'])
+    with pytest.raises(site.SiteError, match='heliports'):
+        site.check_zip_args('GermanyColdWar', ['a'])
+    with pytest.raises(site.SiteError, match='pas de zip helicopters'):
+        site.check_zip_args('Caucasus', ['a', 'h'])
+
+
+def test_check_zips_does_not_ask_for_a_helicopters_zip_of_a_theatre_without(tmp_path):
+    for t in site.THEATRES:
+        for k in site.zip_kinds(t):
+            (tmp_path / site.zip_name(t, k)).write_bytes(b'PK')
+    site.check_zips(tmp_path)
+    (tmp_path / site.zip_name(site.THEATRES[0], 'helicopters')).unlink()
+    with pytest.raises(site.SiteError, match='Syria_1985_helicopters'):
+        site.check_zips(tmp_path)

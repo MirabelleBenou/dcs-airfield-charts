@@ -12,6 +12,11 @@ Each version is a GitHub release, tagged `AC-V<major>.<minor>.<patch>`. A new ve
 
 ## Unreleased
 
+**Caucasus: the third theatre, 21 airfields.**
+
+- Every page of each airfield (10-8, 10-9, approach and helicopter approach pages) in one zip, `DCS_Airfield_Charts_Caucasus_1985_airfields.zip`, and its LotAtc drawings. Caucasus has no heliport in the DCS mission editor: no *helicopters* zip.
+- Taxiways carry the H1, H2… junction marks read from the game, as in Syria.
+
 **Map tiles: the map mode check waits for the ground to load before it refuses.**
 
 - When the image read at the start of a `capture` does not show the layer of the pass, the tool no longer stops at once: it reads the mode again on a new image every 10 s, up to 7 reads (about a minute), without moving the camera, and goes on as soon as one read matches. The ground textures of the Sat map can take that long to load, and a still blurry forest read as the Alt map. Each read that did not match is kept beside `mode.png`, and the calibration record of `grille.json` gives the number of reads.

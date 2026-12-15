@@ -1,6 +1,6 @@
 """Pages d'approche aux instruments `11-x` (avion) et `11-xH` (helicoptere) d'un theatre, a partir des zips de la release precedente.
 
-Usage : python -I render/build_approaches.py <Theatre> --zips <airfields.zip> <helicopters.zip> --beacons <beacons.lua>
+Usage : python -I render/build_approaches.py <Theatre> --zips <airfields.zip> [<helicopters.zip>] --beacons <beacons.lua>
                                               --grille <relief_<cle>.npy> --out <dossier> [--annee 1985]
 
 Pour chaque terrain charte (une page `<stem>_10-9.svg` du zip *airfields*) qui a au moins une balise utilisable (VOR/DME, VOR,
@@ -8,7 +8,9 @@ NDB, TACAN ou RSBN de `beacons.lua`) a 3 NM au plus de sa position dans le jeu (
 un NDB, une page helicoptere par sens. La geometrie (seuils, pistes, en-tete) est relue sur la page 10-9, calee sur les places
 du jeu (`plans.fit`) ; aucune capture F10. Les pages ILS `11-x` de la base de ces terrains sont remplacees, leur recueil
 `pdf/<stem>_charts.pdf` est refait ; les pages `11-xH` d'un aerodrome avion vont dans le zip *airfields*, avec le reste du terrain
-(et dans son recueil) ; le zip *helicopters* est recopie a l'octet. Toute autre entree est recopiee a l'octet. Les deux zips de sortie portent les noms de ceux de la base, sous `<out>/`.
+(et dans son recueil) ; le zip *helicopters* est recopie a l'octet. Toute autre entree est recopiee a l'octet. Les zips de sortie portent les noms de ceux de la base, sous `<out>/`.
+Un theatre sans zip *helicopters* (Caucasus : aucun heliport dans l'editeur) n'a que le zip *airfields*, donne seul ; un theatre qui
+a des heliports exige les deux (la table est `site.THEATRES`).
 Codes : 0 fait, 1 usage, 2 arret (rien n'est ecrit).
 """
 import argparse
@@ -25,7 +27,7 @@ from pathlib import Path, PurePosixPath
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))      # python -I n'ajoute pas le dossier du script
 
-from render import approach_ifr, build_msa, dcsdata, export, fiches, geo, plans, procedure  # noqa: E402
+from render import approach_ifr, build_msa, dcsdata, export, fiches, geo, plans, procedure, site  # noqa: E402
 from render.procedure import NM, Balise, Entree, GeometrieImpossible                              # noqa: E402
 
 CASE_A_M = 5556.0                 # 3 NM
@@ -727,9 +729,10 @@ def build_recueils(pl, zip_af, rendered, work):
 
 
 def write_zips(pl, zip_af, zip_he, rendered, recueils, out_dir):
-    """Les deux zips, sous des noms temporaires puis renommes ; tout est retire sur une erreur."""
+    """Les deux zips (le seul zip *airfields* si `zip_he` vaut None), sous des noms temporaires puis renommes ; tout est retire
+    sur une erreur."""
     out_dir = Path(out_dir)
-    targets = [out_dir / Path(zip_af).name, out_dir / Path(zip_he).name]
+    targets = [out_dir / Path(zip_af).name] + ([out_dir / Path(zip_he).name] if zip_he is not None else [])
     temps = [p.with_name(p.name + '.tmp') for p in targets]
     removed = {f'{t.folder}{sub}/{n}.{sub}' for t in pl.terrains if t.case_a for n in t.ils_names for sub in ('svg', 'png', 'pdf')}
     try:
@@ -762,10 +765,11 @@ def write_zips(pl, zip_af, zip_he, rendered, recueils, out_dir):
                 zi = _zinfo(info.filename, info)
                 zi.comment = info.comment
                 _write_file(zout, zi, recueils[info.filename][0])
-        with zipfile.ZipFile(zip_he) as zin, zipfile.ZipFile(temps[1], 'x') as zout:
-            infos = zin.infolist()
-            for info in infos:
-                _copy(zin, zout, info)
+        if zip_he is not None:
+            with zipfile.ZipFile(zip_he) as zin, zipfile.ZipFile(temps[1], 'x') as zout:
+                infos = zin.infolist()
+                for info in infos:
+                    _copy(zin, zout, info)
         done = []
         try:
             for tmp, dst in zip(temps, targets):
@@ -794,8 +798,8 @@ class _Parser(argparse.ArgumentParser):
 
 def parse_args(argv):
     ap = _Parser(prog='build_approaches.py', description=__doc__.split('\n')[0])
-    ap.add_argument('theatre', help='Syria ou GermanyColdWar')
-    ap.add_argument('--zips', nargs=2, required=True, metavar=('AIRFIELDS', 'HELICOPTERS'), help='les deux zips de la release')
+    ap.add_argument('theatre', help='Syria, GermanyColdWar ou Caucasus')
+    ap.add_argument('--zips', nargs='+', required=True, metavar='ZIP', help='le zip airfields, puis le zip helicopters si le theatre en a un')
     ap.add_argument('--beacons', required=True, help='beacons.lua du theatre')
     ap.add_argument('--grille', required=True, metavar='RELIEF_NPY', help='relief_<cle>.npy (le .json est lu a cote)')
     ap.add_argument('--out', required=True, help='dossier de sortie (les deux zips, memes noms que ceux de la base)')
@@ -805,13 +809,17 @@ def parse_args(argv):
         fiches.resolve_theatre(a.theatre)
     except fiches.FichesError as e:
         raise _Usage(str(e)) from None
+    try:
+        site.check_zip_args(fiches.resolve_theatre(a.theatre)[0], a.zips)
+    except site.SiteError as e:
+        raise _Usage(str(e)) from None
     for p in list(a.zips) + [a.beacons, a.grille]:
         if not Path(p).is_file():
             raise _Usage(f'entree introuvable : {p}')
     if not Path(a.out).is_dir():
         raise _Usage(f'dossier de sortie introuvable : {a.out}')
-    if 'airfields' not in Path(a.zips[0]).name or 'helicopters' not in Path(a.zips[1]).name:
-        raise _Usage('--zips : le zip airfields puis le zip helicopters')
+    if 'airfields' not in Path(a.zips[0]).name or (len(a.zips) > 1 and 'helicopters' not in Path(a.zips[1]).name):
+        raise _Usage('--zips : le zip airfields' + (' puis le zip helicopters' if len(a.zips) > 1 else ''))
     return a
 
 
@@ -831,7 +839,7 @@ def run(a, log=print):
         recueils = build_recueils(pl, a.zips[0], rendered, work)
         for entry, (_, before, after) in recueils.items():
             log(f'recueil {PurePosixPath(entry).name} : {before} -> {after} pages')
-        targets = write_zips(pl, a.zips[0], a.zips[1], rendered, recueils, a.out)
+        targets = write_zips(pl, a.zips[0], a.zips[1] if len(a.zips) > 1 else None, rendered, recueils, a.out)
     failed = sum(len(v[3]['failed']) for v in rendered.values())
     ov = sum(len(v[3]['overlaps']) for v in rendered.values())
     log(f'pages dessinées : {len(rendered)} ; étiquettes sans place libre : {failed} ; chevauchements de textes : {ov}')

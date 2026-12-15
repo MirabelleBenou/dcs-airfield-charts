@@ -208,7 +208,7 @@ def test_write_package_zip_flat_deterministic_and_no_overwrite(tmp_path):
 
 def test_unknown_theatre_stops():
     with pytest.raises(fiches.FichesError):
-        plans.check_targets('.', 'Caucasus')
+        plans.check_targets('.', 'Nowhere')
 
 
 def test_two_names_one_airdrome_stops():

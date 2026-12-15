@@ -256,7 +256,7 @@ def build_package(theatre, zip_airfields, zip_helicopters, airfields_json, parki
     airdromes = load_parkings(parkings_json, rp_key)
     pkg = Package(rp_key, edition)
     owner = {}
-    charts = fiches.chart_pages([zip_airfields, zip_helicopters])
+    charts = fiches.chart_pages(fiches.chart_zips(zip_airfields, zip_helicopters))
     for stem in sorted(charts, key=dcsdata.natural_key):
         ref = next((r for suffix, r in charts[stem] if suffix == '10-9'), None)
         if ref is None:
