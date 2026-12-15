@@ -74,7 +74,8 @@ def test_real_file_mahlwinkel(samples):
 
 def test_all_samples_are_read(samples):
     files = sorted(samples.joinpath(*TER).glob('*/AirfieldsTaxiways/*.rn5'))
-    assert len(files) == 452
+    par_terrain = {t: sum(1 for f in files if f.parts[-3] == t) for t in ('Caucasus', 'GermanyColdWar', 'Syria')}
+    assert par_terrain == {'Caucasus': 21, 'GermanyColdWar': 227, 'Syria': 225} and len(files) == 473
     for f in files:
         r = rn5.read(f)
         assert r.nodes                      # un heliport n'a aucun troncon
