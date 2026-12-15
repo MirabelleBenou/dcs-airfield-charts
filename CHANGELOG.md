@@ -10,6 +10,12 @@ Each version is a GitHub release, tagged `AC-V<major>.<minor>.<patch>`. A new ve
 - **Minor** version (1.**x**.0): new charts, a new tool or document, or a visible change to every chart.
 - **Patch** version (1.2.**x**): corrections to some charts or files.
 
+## Unreleased
+
+**Map tiles: the map mode check waits for the ground to load before it refuses.**
+
+- When the image read at the start of a `capture` does not show the layer of the pass, the tool no longer stops at once: it reads the mode again on a new image every 10 s, up to 7 reads (about a minute), without moving the camera, and goes on as soon as one read matches. The ground textures of the Sat map can take that long to load, and a still blurry forest read as the Alt map. Each read that did not match is kept beside `mode.png`, and the calibration record of `grille.json` gives the number of reads.
+
 ## AC-V1.14.1 — 12 December 2026
 
 **Packages: every page of an airfield is in the airfields zip.**
