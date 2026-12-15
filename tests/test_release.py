@@ -504,10 +504,20 @@ def _essai_7(tmp_path, **opts):
 
 def test_controle_7_paragraphe_juste_sur_le_vrai_changelog(tmp_path):
     reel = (ROOT / 'CHANGELOG.md').read_text(encoding='utf-8')
-    titre = TITRE.split(' ')[0]
-    bloc = reel.split('### Version numbers', 1)[1].split('## Unreleased', 1)[0].strip()
-    changelog = reel.replace('## Unreleased', f'## {titre} — 16 November 2026', 1)      # a la release, la section est renommee
-    for texte in (reel + f'\n## {titre} — 16 November 2026\n', changelog):
+    titre = f'## {TITRE.split(" ")[0]} — 16 November 2026'
+    bloc = release._bloc_numeros(reel)
+    assert bloc
+    lignes_reel = reel.splitlines()
+    i = next(n for n, l in enumerate(lignes_reel) if l.startswith('## '))           # premiere section (version ou Unreleased)
+    # (a) une section `## Unreleased` au-dessus de la premiere section de version, (b) sans elle : la premiere section porte le titre
+    # de la version. Quel que soit l'etat du vrai CHANGELOG.
+    if lignes_reel[i].strip() == '## Unreleased':
+        avec = lignes_reel[:]
+        sans = lignes_reel[:i] + [titre] + lignes_reel[i + 1:]
+    else:
+        avec = lignes_reel[:i] + ['## Unreleased', '', '- x', ''] + lignes_reel[i:] + ['', titre, '', '- x']
+        sans = lignes_reel[:i] + [titre] + lignes_reel[i + 1:]
+    for texte in ('\n'.join(avec) + '\n', '\n'.join(sans) + '\n'):
         notes = f'Release text\n\n## Version numbers\n\n{bloc}\n'
         code, lignes, _, _ = _essai_7(tmp_path / str(len(texte)), changelog=texte, notes=notes)
         assert code == 0 and len(lignes) == 7
