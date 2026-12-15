@@ -149,14 +149,17 @@ def test_journal_and_approach_page_with_the_nearest_point_at_400_m(adana_world):
     assert len(approach.build_approach_pages(data, log=lambda *a: None)) == 1
 
 
-def test_nothing_changes_when_the_nearest_point_is_at_1200_m(adana_world):
+def test_glide_altitude_is_taken_when_the_nearest_point_is_at_1200_m(adana_world):
     msgs = []
     data = analysis.analyze(adana_world[1200.0], 'Syria', 'Adana', 1985, log=msgs.append)
-    assert [e.thr_elev_ft for e in data.ends] == [None, None]
-    assert not any(m.startswith('altitude du seuil') for m in msgs)
+    glide_ft = int(round(17.000017 * FT))                           # antenne de glide IADA (beacons.lua), 56 ft
+    assert [e.thr_elev_ft for e in data.ends] == [glide_ft, None]   # 05 (ILS) prend le glide ; 23 n'a pas d'ILS
+    lines = [m for m in msgs if m.startswith('altitude du seuil')]
+    assert len(lines) == 1 and lines[0].startswith("altitude du seuil 05 prise à l'antenne de glide IADA (")
+    assert lines[0].endswith(' m du seuil ; aucun point de roulage à 1000 m)')
     log = []
-    assert approach.eligible_ends(data, log=log.append) == []
-    assert log == ['approche 05 : écartée, altitude du seuil inconnue']
+    ok = approach.eligible_ends(data, log=log.append)
+    assert [x[0].name for x in ok] == ['05'] and not any('altitude du seuil inconnue' in m for m in log)
 
 
 def test_no_line_when_a_point_is_within_250_m(charts, analyse):
