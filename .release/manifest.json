@@ -1,0 +1,47 @@
+{
+  "tag": "AC-V1.16.0",
+  "title": "AC-V1.16.0 — 15 December 2026",
+  "commit": "27490aca67c9cf9e0a8cc6da7ae0fa969f31ba08",
+  "assets": [
+    {
+      "name": "DCS_Airfield_Charts_Caucasus_1985_airfields.zip",
+      "size": 101471388,
+      "sha256": "836754d5c1647c69842adcc3a9f6e5d9b697cef4a98619db880a27223cb32ef2"
+    },
+    {
+      "name": "DCS_Airfield_Charts_Caucasus_1985_lotatc.zip",
+      "size": 105216,
+      "sha256": "41f84564a6ca822369d9a44b03fa38386c9e88c9f117812fab284cec996ead21"
+    },
+    {
+      "name": "DCS_Airfield_Charts_GermanyColdWar_1985_airfields.zip",
+      "size": 757496727,
+      "sha256": "04a5bc7edcf60fb4b4034dff50d882bb88a5bcd18e757d9491c3c7d8d1a2efc3"
+    },
+    {
+      "name": "DCS_Airfield_Charts_GermanyColdWar_1985_helicopters.zip",
+      "size": 34273961,
+      "sha256": "6196631519dce5553d257e2bf444d5abb3aa99997c7934cf62a60513fb42a51d"
+    },
+    {
+      "name": "DCS_Airfield_Charts_GermanyColdWar_1985_lotatc.zip",
+      "size": 1022574,
+      "sha256": "b9ee7236c6496d3a3909083c89141913756aa0dc2ff713e36d4ee57c15f91779"
+    },
+    {
+      "name": "DCS_Airfield_Charts_Syria_1985_airfields.zip",
+      "size": 369425078,
+      "sha256": "53a640cf3a2470a83f35bce1239608bc6af6a9a7a24d9c754315b9f326e153ee"
+    },
+    {
+      "name": "DCS_Airfield_Charts_Syria_1985_helicopters.zip",
+      "size": 73780573,
+      "sha256": "7362f6eab428ff30530f50d279dff0e949def5b827b5ac3386ce91a5b12a6ab8"
+    },
+    {
+      "name": "DCS_Airfield_Charts_Syria_1985_lotatc.zip",
+      "size": 588843,
+      "sha256": "4a451d6a84b2cbe0b5b84fe2e2bdc1a0f5cc6021ef3b7c507446dcedc47b02ca"
+    }
+  ]
+}
