@@ -163,11 +163,11 @@ def _mosaic_mask(work, base):
     return vector.pavement_mask(np.asarray(Image.open(folder / 'mosaic.png').convert('RGB')), georef.georef_from_base(georef.load_base_json(folder)).mpp)
 
 
-def test_base_without_runway_keeps_its_whole_pavement(work):
+def test_base_without_runway_keeps_its_whole_pavement(work, analyse):
     """Mode helicoptere (At Tanf, Kharab Ishk) : aucune piste detectee, la regle ne s'applique pas."""
     for base in ('At_Tanf', 'Kharab_Ishk'):
         log = []
-        data = analysis.analyze(work, 'Syria', base, 1985, log=log.append)
+        data = analyse('Syria', base, 1985, log=log.append)
         assert not data.runways and 'revetement : aucune piste detectee, masque non filtre' in log, base
         assert np.array_equal(data.masks['pav'], _mosaic_mask(work, base)), base
 

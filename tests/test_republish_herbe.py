@@ -17,8 +17,8 @@ def _page(data, grass):
 
 
 @pytest.fixture(scope='module')
-def konya(work):
-    return analysis.analyze(work, 'Syria', 'Konya', 1985, log=lambda *a: None)
+def konya(analyse):
+    return analyse('Syria', 'Konya', 1985)
 
 
 def test_retouch_labels_accepts_a_grass_page(konya):

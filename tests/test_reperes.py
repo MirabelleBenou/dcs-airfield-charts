@@ -657,9 +657,9 @@ def test_a_page_with_an_identifier_that_stays_without_label_is_still_built(no_na
     assert not re.search(r'>H99</text>', pages[0].svg) and len(re.findall(r'>H\d+</text>', pages[0].svg)) == 21
 
 
-def test_with_a_game_file_there_are_no_marks_and_the_log_says_so(work):
+def test_with_a_game_file_there_are_no_marks_and_the_log_says_so(analyse):
     lines = []
-    data = analysis.analyze(work, 'Syria', 'Konya', 1985, log=lines.append)
+    data = analyse('Syria', 'Konya', 1985, log=lines.append)
     assert data.taxiway_source == 'jeu' and data.reperes == []
     assert [ln for ln in lines if ln.startswith('reperes :')] == ['reperes : aucun (relevé du jeu)']
     assert not re.search(r'>H\d+</text>', compose.build_pages(data, log=lambda *a: None)[0].svg)

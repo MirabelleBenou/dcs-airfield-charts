@@ -159,8 +159,8 @@ def test_nothing_changes_when_the_nearest_point_is_at_1200_m(adana_world):
     assert log == ['approche 05 : écartée, altitude du seuil inconnue']
 
 
-def test_no_line_when_a_point_is_within_250_m(charts, work):
+def test_no_line_when_a_point_is_within_250_m(charts, analyse):
     msgs = []
-    data = analysis.analyze(work, 'Syria', 'Adana', 1985, log=msgs.append)
+    data = analyse('Syria', 'Adana', 1985, log=msgs.append)
     assert not any(m.startswith('altitude du seuil') for m in msgs)
     assert [e.thr_elev_ft for e in data.ends] == [56, 56]

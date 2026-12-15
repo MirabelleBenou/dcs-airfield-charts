@@ -465,10 +465,9 @@ def test_leader_is_drawn_before_the_label_with_a_dot():
 
 # ---------- P5 : Konya (echantillons) ----------
 @pytest.fixture(scope='module')
-def konya_logs(work):
+def konya_logs(analyse):
     logs = []
-    data = analysis.analyze(work, 'Syria', 'Konya', 1985, log=lambda *a: None)
-    pages = compose.build_pages(data, log=logs.append)
+    pages = analyse.rendu('Syria', 'Konya', 1985, log=logs.append)[1]
     return logs, pages
 
 

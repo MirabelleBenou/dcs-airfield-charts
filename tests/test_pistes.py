@@ -86,11 +86,10 @@ def test_pairing_free_beyond_13_degrees_refused():
 
 # ---------- echantillons ----------
 @pytest.fixture(scope='session')
-def pistes(work):
+def pistes(analyse):
     out = {}
     for base in ('Abu_al-Duhur', 'Paphos', 'Gulechoba'):
-        data = analysis.analyze(work, 'Syria', base, 1985, log=lambda *a: None)
-        out[base] = (data, compose.build_pages(data, log=lambda *a: None))
+        out[base] = analyse.rendu('Syria', base, 1985)
     return out
 
 

@@ -60,11 +60,11 @@ def test_the_detector_finds_french():
 
 # ---------- les pages rendues (echantillons) ----------
 @pytest.fixture(scope='module')
-def rendered(work):
+def rendered(analyse):
     out = {}
     for base in ('Konya', 'Paphos', 'At_Tanf', 'Der_Salman', 'Adana'):
-        data = analysis.analyze(work, 'Syria', base, 1985, log=quiet)
-        out[base] = (data, {p.id: p for p in compose.build_pages(data, log=quiet)})
+        data, pages = analyse.rendu('Syria', base, 1985, log=quiet)
+        out[base] = (data, {p.id: p for p in pages})
     return out
 
 

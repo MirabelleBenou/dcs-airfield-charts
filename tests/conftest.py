@@ -1,6 +1,7 @@
 """Fixtures communes. Les tests qui ont besoin des echantillons du lot (mosaiques, fichiers de DCS) s'executent quand la
 variable d'environnement DCS_CHARTS_SAMPLES designe le dossier `echantillons/` ; sinon ils sont ignores (aucun echantillon
 n'est dans ce depot)."""
+import copy
 import json
 import os
 import shutil
@@ -79,12 +80,64 @@ def fresh_work(samples, tmp_path):
     return cfg
 
 
+class AnalysePartagee:
+    """Analyse (et pages) d'une base, calculees une seule fois par session pour le `work` de session. Chaque demande rend une
+    `copy.deepcopy` du resultat gardé et rejoue dans le `log` de l'appelant les lignes du journal de la premiere demande, dans l'ordre :
+    un test qui modifie sa copie ne touche ni le cache ni les autres tests."""
+
+    def __init__(self, cfg):
+        self.cfg = cfg
+        self._analyses = {}
+        self._pages = {}
+
+    @staticmethod
+    def _cle(theatre, base, annee):
+        return (theatre, base, float(annee))
+
+    @staticmethod
+    def _rejoue(lignes, log):
+        if log is not None:
+            for ligne in lignes:
+                log(ligne)
+
+    def __call__(self, theatre, base, annee=1985, log=None):
+        """Equivaut a `analysis.analyze(work, theatre, base, annee, log=log)`."""
+        from render import analysis
+        cle = self._cle(theatre, base, annee)
+        if cle not in self._analyses:
+            lignes = []
+            data = analysis.analyze(self.cfg, theatre, base, annee, log=lignes.append)
+            self._analyses[cle] = (data, lignes)
+        data, lignes = self._analyses[cle]
+        self._rejoue(lignes, log)
+        return copy.deepcopy(data)
+
+    def rendu(self, theatre, base, annee=1985, log=None):
+        """Equivaut a `data = analysis.analyze(work, ...)` puis `pages = compose.build_pages(data, log=log)` : rend `(data, pages)`.
+        `build_pages` modifie `data` (zones des parkings) : `data` est donc celle d'apres le rendu, comme dans le test qui rendait lui-meme
+        les pages. Les deux sont des copies profondes independantes."""
+        from render import compose
+        cle = self._cle(theatre, base, annee)
+        if cle not in self._pages:
+            lignes = []
+            data = self(theatre, base, annee)
+            self._pages[cle] = (data, compose.build_pages(data, log=lignes.append), lignes)
+        data, pages, lignes = self._pages[cle]
+        self._rejoue(lignes, log)
+        return copy.deepcopy((data, pages))
+
+
 @pytest.fixture(scope='session')
-def charts(work):
+def analyse(work):
+    """Analyse partagee de la session : `analyse('Syria', 'Konya', 1985, log=...)` rend une copie profonde de `analysis.analyze` du `work`
+    de session ; `analyse.rendu('Syria', 'Konya', 1985, log=...)` rend `(data, pages)` apres `compose.build_pages`."""
+    return AnalysePartagee(work)
+
+
+@pytest.fixture(scope='session')
+def charts(analyse):
     """Analyse et pages (SVG) des trois bases, 1985 : {base: (ChartData, [PageOut])}."""
-    from render import analysis, compose
     out = {}
     for base in ('Konya', 'Adana', 'Ramat_David'):
-        data = analysis.analyze(work, 'Syria', base, 1985, log=lambda *a: None)
-        out[base] = (data, compose.build_pages(data, log=lambda *a: None))
+        out[base] = analyse.rendu('Syria', base, 1985)
     return out

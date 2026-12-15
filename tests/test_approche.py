@@ -29,14 +29,14 @@ def texts(svg, y=None):
 
 
 @pytest.fixture(scope='module')
-def six(charts, work):
+def six(charts, analyse):
     """Les six bases de Syria (echantillons) : {base: (ChartData, [pages 11-x])} ; log des arrets dans `LOGS`."""
     out = {}
     for base in ('Konya', 'Adana', 'Ramat_David'):
         data = charts[base][0]
         out[base] = (data, approach.build_approach_pages(data, log=lambda *a: None))
     for base in ('Paphos', 'Abu_al-Duhur', 'Gulechoba'):
-        data = analysis.analyze(work, 'Syria', base, 1985, log=lambda *a: None)
+        data = analyse('Syria', base, 1985)
         out[base] = (data, approach.build_approach_pages(data, log=lambda *a: None))
     return out
 

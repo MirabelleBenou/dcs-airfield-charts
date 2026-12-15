@@ -95,7 +95,7 @@ def test_v1_and_v2_base_json_give_the_same_georef(samples, f10):
     assert g1.z_left == pytest.approx(raw['z_min'] - 45 * bj['m_per_px'], abs=1e-6)
 
 
-def test_runways_same_for_v1_and_v2(samples, f10, work):
+def test_runways_same_for_v1_and_v2(samples, f10, work, analyse):
     """C10 : le rendu donne le meme resultat (+- 1 m sur les pistes) pour un base.json v1 et son equivalent v2."""
     import shutil
     from render import analysis
@@ -114,7 +114,7 @@ def test_runways_same_for_v1_and_v2(samples, f10, work):
     bj['georef_version'] = 2
     (v2 / 'out' / 'syria' / 'Adana' / 'base.json').write_text(json.dumps(bj), encoding='utf-8')
     cfg2 = work._replace(work_dir=v2)
-    d1 = analysis.analyze(work, 'Syria', 'Adana', 1985, log=lambda *a: None)
+    d1 = analyse('Syria', 'Adana', 1985)
     d2 = analysis.analyze(cfg2, 'Syria', 'Adana', 1985, log=lambda *a: None)
     assert len(d1.runways) == len(d2.runways) == 1
     for a, b in zip(d1.runways, d2.runways):

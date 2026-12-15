@@ -170,14 +170,13 @@ def test_add_xlink_href():
         republish.add_xlink_href(doc_svg('<image x="1"/>'), 'X_10-9')
 
 
-def _tanf_page(work):
-    data = analysis.analyze(work, 'Syria', 'At_Tanf', 1985, log=lambda *a: None)
-    (p,) = compose.build_pages(data, log=lambda *a: None)
+def _tanf_page(analyse):
+    (p,) = analyse.rendu('Syria', 'At_Tanf', 1985)[1]
     return p.svg
 
 
-def test_engine_writes_both_href_and_xlink_href_on_the_f10_image(work):
-    svg = _tanf_page(work)
+def test_engine_writes_both_href_and_xlink_href_on_the_f10_image(analyse):
+    svg = _tanf_page(analyse)
     (el,) = re.findall(r'<image\b[^>]*>', svg)
     a = re.search(r' href="([^"]*)"', el).group(1)
     b = re.search(r' xlink:href="([^"]*)"', el).group(1)

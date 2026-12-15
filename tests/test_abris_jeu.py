@@ -211,13 +211,13 @@ def _ids(pages):
 
 
 @pytest.fixture(scope='module')
-def sample(work, tmp_path_factory):
+def sample(work, analyse, tmp_path_factory):
     """Konya (10-9, 10-9A, 10-9B) et Abu al-Duhur (encarts sur la 10-9) rendues avec la liste d'abris du jeu, puis sans fichier (l'image)."""
     from render import compose
     out = {}
     for base in ('Konya', 'Abu_al-Duhur'):
         logs = []
-        data = analysis.analyze(work, 'Syria', base, 1985, log=logs.append)
+        data = analyse('Syria', base, 1985, log=logs.append)
         out[base] = (data, _ids(compose.build_pages(data, log=_quiet)), logs)
     mp = pytest.MonkeyPatch()
     mp.setattr(analysis, 'ABRIS_DIR', tmp_path_factory.mktemp('sans_abris'))

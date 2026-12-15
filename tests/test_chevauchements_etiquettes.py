@@ -198,17 +198,16 @@ def test_compose_taxiway_labels_avoids_the_navaid_geometries_it_is_given():
 
 
 # ---------- P4, P5 : Konya et Paphos (echantillons) ----------
-def build(work, base):
-    data = analysis.analyze(work, 'Syria', base, 1985, log=lambda *a: None)
-    return compose.build_pages(data, log=lambda *a: None)
+def build(analyse, base):
+    return analyse.rendu('Syria', base, 1985)[1]
 
 
 def layer_lines(svg, label):
     return [ln for _, _, ln in republish._layer_lines(svg, label)]
 
 
-def test_konya_vor_dme_label_touches_no_tick(work):
-    svg = build(work, 'Konya')[0].svg
+def test_konya_vor_dme_label_touches_no_tick(analyse):
+    svg = build(analyse, 'Konya')[0].svg
     frame = republish._clip_frame(svg, 'K')
     ticks = republish._read_ticks(republish._layer_lines(svg, 'Frame & grid'), frame)
     assert len(ticks) >= 9
@@ -218,8 +217,8 @@ def test_konya_vor_dme_label_touches_no_tick(work):
     assert republish.retouch_labels(svg, 'K_10-9')[1:] == ([], [])       # republier ne bouge plus rien
 
 
-def test_paphos_h_label_touches_no_navaid(work):
-    pages = build(work, 'Paphos')
+def test_paphos_h_label_touches_no_navaid(analyse):
+    pages = build(analyse, 'Paphos')
     svg = pages[0].svg
     nav = [elem_geom(ln) for ln in layer_lines(svg, 'Navaids')]
     assert nav

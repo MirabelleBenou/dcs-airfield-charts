@@ -19,9 +19,8 @@ def _images(pdf):
     return out
 
 
-def _page(work, base):
-    data = analysis.analyze(work, 'Syria', base, 1985, log=lambda *a: None)
-    pages = compose.build_pages(data, log=lambda *a: None)
+def _page(analyse, base):
+    pages = analyse.rendu('Syria', base, 1985)[1]
     assert len(pages) == 1
     return pages[0].svg
 
@@ -43,8 +42,8 @@ def test_jpeg_images_in_pdf_replaces_lossless_image(tmp_path):
     assert after[1]['/Filter'] == '/DCTDecode' and after[1]['/ColorSpace'] == '/DeviceRGB'
 
 
-def test_at_tanf_pdf_image_is_jpeg(work, tmp_path):
-    svg = _page(work, 'At_Tanf')
+def test_at_tanf_pdf_image_is_jpeg(analyse, tmp_path):
+    svg = _page(analyse, 'At_Tanf')
     assert '<image' in svg
     _, pdf, _ = export.export_page(svg, tmp_path / 'At_Tanf_10-9')
     images = _images(pdf)
@@ -60,8 +59,8 @@ def test_at_tanf_pdf_image_is_jpeg(work, tmp_path):
     assert out.stat().st_size <= 1_000_000
 
 
-def test_der_salman_pdf_without_image_gets_no_jpeg_step(work, tmp_path, monkeypatch):
-    svg = _page(work, 'Der_Salman')
+def test_der_salman_pdf_without_image_gets_no_jpeg_step(analyse, tmp_path, monkeypatch):
+    svg = _page(analyse, 'Der_Salman')
     assert '<image' not in svg
     calls = []
     monkeypatch.setattr(export, 'jpeg_images_in_pdf', lambda *a, **k: calls.append(a))

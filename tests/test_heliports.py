@@ -14,11 +14,10 @@ def texts(svg):
 
 
 @pytest.fixture(scope='session')
-def heli(work):
+def heli(analyse):
     out = {}
     for base in ('Der_Salman', 'Kharab_Ishk', 'At_Tanf'):
-        data = analysis.analyze(work, 'Syria', base, 1985, log=lambda *a: None)
-        out[base] = (data, compose.build_pages(data, log=lambda *a: None))
+        out[base] = analyse.rendu('Syria', base, 1985)
     return out
 
 
@@ -46,7 +45,7 @@ def test_helicopter_mode_der_salman(heli):
     assert data.runways[0].length == pytest.approx(202, abs=10)
 
 
-def test_second_pass_is_what_finds_the_helicopter_runway(work, monkeypatch):
+def test_second_pass_is_what_finds_the_helicopter_runway(work, analyse, monkeypatch):
     monkeypatch.setattr(runways, 'HELI_SPARE_SEGMENT_MIN_M', None)
     # Depuis la recherche des pistes d'apres le cap du jeu (lot ac-germany-2932), l'absence de seconde passe ne leve plus d'erreur : la piste
     # declaree par le jeu (170 m, aucune piste detectee sur la F10) prend le relais. La seconde passe reste ce qui trouve la piste vue : 202 m.
@@ -56,7 +55,7 @@ def test_second_pass_is_what_finds_the_helicopter_runway(work, monkeypatch):
     assert len(data.runways) == 1 and data.runways[0].length == pytest.approx(170, abs=10)
     monkeypatch.undo()
     lines = []
-    data = analysis.analyze(work, 'Syria', 'Der_Salman', 1985, log=lines.append)
+    data = analyse('Syria', 'Der_Salman', 1985, log=lines.append)
     assert not any(ln.startswith('AVERTISSEMENT piste declaree par le jeu') for ln in lines)
     assert len(data.runways) == 1 and data.runways[0].length == pytest.approx(202, abs=10)
 

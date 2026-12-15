@@ -100,9 +100,9 @@ def _game_doc(cfg, data):
 
 
 @pytest.fixture(scope='module')
-def konya_reference(work):
+def konya_reference(analyse):
     lines = []
-    data = analysis.analyze(work, 'Syria', 'Konya', 1985, log=lines.append)
+    data = analyse('Syria', 'Konya', 1985, log=lines.append)
     return data, lines
 
 
