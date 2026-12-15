@@ -10,7 +10,15 @@ Each version is a GitHub release, tagged `AC-V<major>.<minor>.<patch>`. A new ve
 - **Minor** version (1.**x**.0): new charts, a new tool or document, or a visible change to every chart.
 - **Patch** version (1.2.**x**): corrections to some charts or files.
 
-## Unreleased
+## AC-V1.17.0 — 15 December 2026
+
+**Syria: Amman (Marka) is drawn from a wider capture, and runway 24 has its ILS approach chart.**
+
+- Amman's pages (10-8, 10-9, 10-9A) are drawn again from an F10 capture that covers the whole runway (3,632 m of pavement; the game declares 3,177 m). New page 11-1: ILS 24, IAMN 109.50, threshold 2,465 ft. Its LotAtc drawings, Route Planner page and Mission Plan plan follow.
+
+**Runway heading labels: five moved beside their runway.**
+
+- On the 10-9 of Ben Gurion and Deir ez-Zor (Syria), Krasnodar Center (Caucasus), Büchel and Templin (Cold War Germany), a runway heading label whose place was no longer free now runs along its runway beside its threshold, as on the other charts. No other page changes.
 
 **Approach charts: the threshold elevation of an ILS runway can come from its glide slope antenna.**
 

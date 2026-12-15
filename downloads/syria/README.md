@@ -11,7 +11,7 @@ One PDF per airfield and helicopter base (all its pages: the vicinity page 10-8,
 | Adiyaman | LTCP | [LTCP_Adiyaman_charts.pdf](LTCP_Adiyaman_charts.pdf?raw=true) | 10-8, 10-9 |
 | Akrotiri | LCRA | [LCRA_Akrotiri_charts.pdf](LCRA_Akrotiri_charts.pdf?raw=true) | 10-8, 10-9, 10-9A, 11-1, 11-2, 11-1H, 11-2H |
 | Al Qusayr | OS70 | [OS70_Al_Qusayr_charts.pdf](OS70_Al_Qusayr_charts.pdf?raw=true) | 10-8, 10-9 |
-| Amman | OJAM | [OJAM_Amman_charts.pdf](OJAM_Amman_charts.pdf?raw=true) | 10-8, 10-9, 10-9A |
+| Amman | OJAM | [OJAM_Amman_charts.pdf](OJAM_Amman_charts.pdf?raw=true) | 10-8, 10-9, 10-9A, 11-1 |
 | An Nasiriyah | — | [An_Nasiriyah_charts.pdf](An_Nasiriyah_charts.pdf?raw=true) | 10-8, 10-9 |
 | As Suwayda | — | [As_Suwayda_charts.pdf](As_Suwayda_charts.pdf?raw=true) | 10-8, 10-9 |
 | At Tanf (helicopters) | — | [At_Tanf_charts.pdf](At_Tanf_charts.pdf?raw=true) | 10-8, 10-9 |
