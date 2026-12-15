@@ -10,12 +10,13 @@ Each version is a GitHub release, tagged `AC-V<major>.<minor>.<patch>`. A new ve
 - **Minor** version (1.**x**.0): new charts, a new tool or document, or a visible change to every chart.
 - **Patch** version (1.2.**x**): corrections to some charts or files.
 
-## Unreleased
+## AC-V1.15.0 — 15 December 2026
 
-**Caucasus: the third theatre, 21 airfields.**
+**Caucasus: the third theatre, 20 airfields.**
 
 - Every page of each airfield (10-8, 10-9, approach and helicopter approach pages) in one zip, `DCS_Airfield_Charts_Caucasus_1985_airfields.zip`, and its LotAtc drawings. Caucasus has no heliport in the DCS mission editor: no *helicopters* zip.
 - Taxiways carry the H1, H2… junction marks read from the game, as in Syria.
+- Sochi-Adler is not in this release: its runway is not drawn right yet.
 
 **Map tiles: the map mode check waits for the ground to load before it refuses.**
 
