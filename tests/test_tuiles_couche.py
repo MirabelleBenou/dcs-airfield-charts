@@ -3,6 +3,7 @@
 de DCS."""
 import json
 import math
+import types
 
 import pytest
 import shapely
@@ -501,10 +502,32 @@ def _rectangle_autour(theatre, x, z, demi_deg=0.01):
     return f'{float(lat) - demi_deg:.5f},{float(lon) - demi_deg:.5f},{float(lat) + demi_deg:.5f},{float(lon) + demi_deg:.5f}'
 
 
+class HorlogeSim:
+    """Temps simule pour f10capture : `sleep` avance l'horloge, aucune attente reelle (copie de test_tuiles_capture)."""
+
+    def __init__(self):
+        self.t = 0.0
+
+    def perf_counter(self):
+        return self.t
+
+    def sleep(self, s):
+        self.t += s
+
+
+def _horloge_simulee(monkeypatch):
+    """Pose une horloge simulee sur f10capture et f10tiles : les delais de `calibrate` ne dependent plus de la vitesse de la machine."""
+    horloge = HorlogeSim()
+    monkeypatch.setattr(f10capture, 'time', types.SimpleNamespace(perf_counter=horloge.perf_counter, sleep=horloge.sleep))
+    monkeypatch.setattr(ft, '_horloge', horloge.perf_counter)
+    return horloge
+
+
 def _etalonner_vrai(cfg, monkeypatch, theatre, nom_aerodrome):
     """`_etalonner` d'une passe z15 sur un petit rectangle autour de l'aerodrome `nom_aerodrome`, faux DCS et vrai `calibrate`."""
     cfg(ecran=ECRAN_REEL)
     dcs = FauxDcs(Monde('bruit', graine=3), ECRAN_REEL).installer(monkeypatch)
+    _horloge_simulee(monkeypatch)
     monkeypatch.setattr(T, 'mode_de_image', lambda img: ('alt', 0.5, 100.0))
     ax, az = ft._terrain_aerodrome_nomme(theatre, nom_aerodrome)
     z, g = _passe_planifiee('alt', theatre, _rectangle_autour(theatre, ax, az))
@@ -555,6 +578,7 @@ def test_etalonner_sans_le_second_decalage_l_etalonnage_echoue(cfg, monkeypatch)
         return reel(x, z, alt, *a, **k)
     cfg(ecran=ECRAN_REEL)
     FauxDcs(Monde('bruit', graine=3), ECRAN_REEL).installer(monkeypatch)
+    _horloge_simulee(monkeypatch)
     monkeypatch.setattr(T, 'mode_de_image', lambda img: ('alt', 0.5, 100.0))
     monkeypatch.setattr(f10capture, 'move_and_stabilize', sans_second_decalage)
     ax, az = ft._terrain_aerodrome_nomme('Syria', 'HMed16')
