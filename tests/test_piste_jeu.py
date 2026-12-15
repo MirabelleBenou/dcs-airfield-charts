@@ -104,3 +104,16 @@ def test_order_and_empty():
     a, b = det(1534, 139, ref=0), det(2000, 45, ref=1)
     out = runways.game_overrides([b, a], [game(2952, 60)], [('06', '24'), ('10', '28')])
     assert [r.ref for r in out] == [1, 0]
+
+
+def test_sochi_with_the_game_data_file():
+    """Avec la vraie entree de Sochi-Adler (render/data/game/Caucasus.json) : la bande detectee de 1 534 x 139 m est remplacee
+    par la piste que declare le jeu (une seule entree, nommee 6 pour 06/24)."""
+    from render import dcsdata
+    entry = dcsdata.declared_runways('Caucasus', 'Sochi_Adler', 'Sochi-Adler')
+    assert [gr['Name'] for gr in entry if runways.matching_refs(gr['Name'], REFS) == [0]] == ['6']
+    gr = [g for g in entry if g['Name'] == '6'][0]
+    out = runways.game_overrides([det(1534, 139)], entry, REFS)
+    assert out[0].ends_mode == 'jeu'
+    assert abs(out[0].length - gr['length']) < 0.01 and out[0].width == gr['width']
+    assert math.dist(out[0].center, (gr['x'], gr['z'])) < 0.01
