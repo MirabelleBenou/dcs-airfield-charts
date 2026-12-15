@@ -10,7 +10,11 @@ Each version is a GitHub release, tagged `AC-V<major>.<minor>.<patch>`. A new ve
 - **Minor** version (1.**x**.0): new charts, a new tool or document, or a visible change to every chart.
 - **Patch** version (1.2.**x**): corrections to some charts or files.
 
-## Unreleased
+## AC-V1.16.0 — 15 December 2026
+
+**Caucasus: Sochi-Adler is charted, 21 airfields.**
+
+- Sochi-Adler's pages (10-8, 10-9, approach and helicopter approach pages) join `DCS_Airfield_Charts_Caucasus_1985_airfields.zip` and its LotAtc drawings. No other page changes.
 
 **Runways: where the runway found on the map contradicts the game, the chart takes the game's runway.**
 

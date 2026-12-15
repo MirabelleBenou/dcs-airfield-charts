@@ -20,9 +20,10 @@ One PDF per airfield (all its pages: the vicinity page 10-8, the 10-9, the parki
 | Nalchik | URMN | [URMN_Nalchik_charts.pdf](URMN_Nalchik_charts.pdf?raw=true) | 10-8, 10-9, 11-1, 11-1H, 11-2H |
 | Novorossiysk | — | [Novorossiysk_charts.pdf](Novorossiysk_charts.pdf?raw=true) | 10-8, 10-9 |
 | Senaki Kolkhi | — | [Senaki_Kolkhi_charts.pdf](Senaki_Kolkhi_charts.pdf?raw=true) | 10-8, 10-9, 10-9A, 11-1, 11-2, 11-1H, 11-2H |
+| Sochi Adler | URSS | [URSS_Sochi_Adler_charts.pdf](URSS_Sochi_Adler_charts.pdf?raw=true) | 10-8, 10-9, 10-9A, 11-1, 11-1H, 11-2H |
 | Soganlug | — | [Soganlug_charts.pdf](Soganlug_charts.pdf?raw=true) | 10-8, 10-9, 11-1, 11-2, 11-1H, 11-2H |
 | Sukhumi Babushara | UGSS | [UGSS_Sukhumi_Babushara_charts.pdf](UGSS_Sukhumi_Babushara_charts.pdf?raw=true) | 10-8, 10-9, 11-1, 11-2, 11-1H, 11-2H |
 | Tbilisi Lochini | UGTB | [UGTB_Tbilisi_Lochini_charts.pdf](UGTB_Tbilisi_Lochini_charts.pdf?raw=true) | 10-8, 10-9, 10-9A, 11-1, 11-2, 11-1H, 11-2H |
 | Vaziani | — | [Vaziani_charts.pdf](Vaziani_charts.pdf?raw=true) | 10-8, 10-9, 10-9A, 11-1, 11-2, 11-1H, 11-2H |
 
-Airfields without an ICAO code (—) carry their DCS name instead. The 11 ICAO codes are today's codes from the DCS game table of the theatre (`downloads/navaids/Caucasus.json`, from OurAirports, public domain); no page carries taxiway names.
+Airfields without an ICAO code (—) carry their DCS name instead. The 12 ICAO codes are today's codes from the DCS game table of the theatre (`downloads/navaids/Caucasus.json`, from OurAirports, public domain); no page carries taxiway names.

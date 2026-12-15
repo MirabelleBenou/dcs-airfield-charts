@@ -4,7 +4,7 @@
 
 Airfield charts for DCS World, built from the game's own data.
 
-**Status: work in progress.** The DCS F10 map (Alt mode) draws all the pavement of an airfield as flat fills, along with buildings, guidance lines and parking numbers. This repository contains the tool that captures that map, base by base, in the DCS terrain frame (`x` North, `z` East, in metres). The whole Syria theatre (80 airbases, 144 heliports) and the whole Cold War Germany theatre (119 airbases, 108 heliports) are captured, and so are 20 airbases of Caucasus (it has no heliport in the DCS mission editor). The renderer, which turns a capture into an A5 chart (page 10-9, plus parking pages 10-9A, 10-9B… when needed, and instrument approach pages for each runway direction with a beacon: 11-1, 11-2… for aircraft, 11-1H, 11-2H… for helicopters; see "Approach charts"), is in `render/` (see "Rendering charts").
+**Status: work in progress.** The DCS F10 map (Alt mode) draws all the pavement of an airfield as flat fills, along with buildings, guidance lines and parking numbers. This repository contains the tool that captures that map, base by base, in the DCS terrain frame (`x` North, `z` East, in metres). The whole Syria theatre (80 airbases, 144 heliports) and the whole Cold War Germany theatre (119 airbases, 108 heliports) are captured, and so are the 21 airbases of Caucasus (it has no heliport in the DCS mission editor). The renderer, which turns a capture into an A5 chart (page 10-9, plus parking pages 10-9A, 10-9B… when needed, and instrument approach pages for each runway direction with a beacon: 11-1, 11-2… for aircraft, 11-1H, 11-2H… for helicopters; see "Approach charts"), is in `render/` (see "Rendering charts").
 
 The goal is to share a complete set of charts for every airfield, as PDF and PNG, ready for print and for the DCS kneeboard.
 
@@ -30,11 +30,11 @@ The goal is to share a complete set of charts for every airfield, as PDF and PNG
 - **Helicopters**: Landstuhl, charted as a helicopter base, and the heliport directory (PDF, and its pages as JPEG for the kneeboard) — [DCS_Airfield_Charts_GermanyColdWar_1985_helicopters.zip](https://github.com/MirabelleBenou/dcs-airfield-charts/releases/latest/download/DCS_Airfield_Charts_GermanyColdWar_1985_helicopters.zip).
 - ICAO codes on 76 airfields. Taxiway names come from the game's signs where they have been read. The 24 grass strips, whose runway the F10 map does not draw, are charted from the runway DCS declares.
 
-**Caucasus — 20 airfields** (magnetic declination for 1985). The DCS mission editor has no heliport in Caucasus: there is no helicopters zip and no heliport directory. Sochi-Adler is not charted yet (its runway is not drawn right).
+**Caucasus — 21 airfields** (magnetic declination for 1985). The DCS mission editor has no heliport in Caucasus: there is no helicopters zip and no heliport directory.
 
 - One PDF per airfield (all its pages): see the list in [`downloads/caucasus/`](downloads/caucasus/README.md).
 - One zip, attached to the latest release, with every chart page of the airfields (the helicopter approach pages `11-xH` included) as PDF, PNG and SVG: [DCS_Airfield_Charts_Caucasus_1985_airfields.zip](https://github.com/MirabelleBenou/dcs-airfield-charts/releases/latest/download/DCS_Airfield_Charts_Caucasus_1985_airfields.zip).
-- ICAO codes on 11 airfields. Taxiways carry the H1, H2… junction marks, not names.
+- ICAO codes on 12 airfields. Taxiways carry the H1, H2… junction marks, not names.
 
 - What changed from one version to the next: [CHANGELOG.md](CHANGELOG.md) (each version is also a GitHub release).
 
@@ -175,7 +175,7 @@ Map imagery © Eagle Dynamics SA — captured from the DCS World F10 map. Non-co
 
 Dependencies: Python 3.12+ and `pip install -r requirements.txt`. The game facts (airfield, runway headings, parking slots, tower frequencies) are read in the DCS mission editor and kept in `render/data/game/`; the navaids are read from `<dcs_install>/Mods/terrains/<Theatre>/beacons.lua`. [CairoSVG](https://cairosvg.org/) needs the Cairo library: on Linux and macOS it comes with the system packages; on Windows install the GTK runtime, or run the renderer under WSL.
 
-Theatres rendered so far: **Syria**, **GermanyColdWar** and **Caucasus** (Syria and GermanyColdWar captured in full, Caucasus with 20 airbases; the theatre name stays `GermanyColdWar` everywhere, and the chart header reads GERMANY COLD WAR).
+Theatres rendered so far: **Syria**, **GermanyColdWar** and **Caucasus** (Syria and GermanyColdWar captured in full, Caucasus with 21 airbases; the theatre name stays `GermanyColdWar` everywhere, and the chart header reads GERMANY COLD WAR).
 
 ```
 python -I render/build_chart.py <Theatre> <Base> [--annee 1985] [--icao LTAN] [--osm <file>] [--out <folder>] [--config <path>]
