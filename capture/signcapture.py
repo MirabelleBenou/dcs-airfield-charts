@@ -58,7 +58,14 @@ MIN_RN5_BYTES = 5000
 
 PASS_PREFIXES = ('taxiway_l', 'taxiway_l_mirror', 'auto__', 'taxi_point_holding_position')
 HOLD_TYPE = 'taxi_point_holding_position'
-INTERSECTION_TYPES = ('taxiway_t', 'taxiway_cross', 'taxiway_x')
+# Intersections : taxiway_* (Syria, GermanyColdWar) et marking_* (Caucasus) ; pas de marking_y, comme il n'y a pas de taxiway_y.
+INTERSECTION_TYPES = ('taxiway_t', 'taxiway_cross', 'taxiway_x', 'marking_t', 'marking_cross', 'marking_x')
+# Noeuds de bretelle piste-voie : en plus des runway_taxiway* (prefixe), les types exacts ci-dessous.
+# Syria/GermanyColdWar : rwy_point_takeoff_landing ; Caucasus : stand_vpp_through, marking_l_left, marking_l_right.
+# Ecartes : rwy_point_takeoff, rwy_point_landing, rwy_point_no_outlet, *_heli ; stand_vpp_no_landing, stand_vpp_no_takeoff, stand_vpp_no_outlet.
+BRETELLE_TYPES = ('rwy_point_takeoff_landing', 'stand_vpp_through', 'marking_l_left', 'marking_l_right')
+# Bretelle laterale : runway_taxiway* (prefixe) ou ces types exacts (Caucasus).
+BRETELLE_LATERALE_TYPES = ('marking_l_left', 'marking_l_right')
 SENS_ENTRY_TO = 'vers la piste (entrée non typée)'
 SENS_ENTRY_FROM = 'depuis la piste (entrée non typée)'
 SENS_INTERSECTION = 'vers l\'intersection (40 m)'
@@ -335,7 +342,7 @@ def bretelles(g):
     """Les bretelles de piste : liste de listes d'identifiants de noeuds (tries), dans l'ordre de leur plus petit id."""
     cand = []
     for n in g.r.nodes:
-        if not (n.type.startswith('runway_taxiway') or n.type == 'rwy_point_takeoff_landing'):
+        if not (n.type.startswith('runway_taxiway') or n.type in BRETELLE_TYPES):
             continue
         if any(g.runway[p] for p in n.ports) and any(not g.runway[p] for p in n.ports):
             cand.append(n.id)
@@ -551,7 +558,7 @@ def summarize(g, views, brs, inter, entries=(), inv=None, retired=0):
         if inv is not None:
             own = {ex['id'] for ex in inv.sorties if any(ln['bretelle'] == nodes[0] for ln in ex.get('rn5_liees', []))}
             n += sum(1 for v in views if v['sens'] in (SENS_EXIT_TO, SENS_EXIT_FROM) and v['sortie'] in own)
-        lateral = any(g.r.nodes[i].type.startswith('runway_taxiway') for i in nodes)
+        lateral = any(g.r.nodes[i].type.startswith('runway_taxiway') or g.r.nodes[i].type in BRETELLE_LATERALE_TYPES for i in nodes)
         brets.append({'id': nodes[0], 'noeuds': nodes, 'laterale': lateral, 'vues_piste': n})
     short = [b['id'] for b in brets if b['laterale'] and b['vues_piste'] < 2]
     nothing = [b['id'] for b in brets if not b['laterale'] and b['vues_piste'] == 0]

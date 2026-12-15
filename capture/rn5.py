@@ -40,7 +40,8 @@ class Segment(NamedTuple):
 
     @property
     def is_runway(self):
-        return self.width.startswith('runway')
+        # 'vpp' : la piste du graphe de Caucasus (largeur exactement 'vpp', pas 'vpp_x')
+        return self.width.startswith('runway') or self.width == 'vpp'
 
     @property
     def length(self):
