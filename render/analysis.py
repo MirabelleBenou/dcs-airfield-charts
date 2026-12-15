@@ -370,6 +370,7 @@ def analyze(cfg, theatre, base, year=1985.0, icao=None, osm_path=None, osm_dir=N
         rws = runways.detect_runways(img, pav, g, clear, refs=refs, heading_fn=mag_heading, log=log,
                                      second_pass_min=runways.HELI_SPARE_SEGMENT_MIN_M if heli_mode else None)
         entry = []
+        detected = bool(rws)
         if not rws:                                       # lot germany-2932 : le numero ne suit pas la piste vue -> le cap du jeu
             entry = dcsdata.declared_runways(theatre, base, facts.name)     # les pistes que declare le jeu (runway_geometry)
             if entry:
@@ -377,6 +378,7 @@ def analyze(cfg, theatre, base, year=1985.0, icao=None, osm_path=None, osm_dir=N
                 rws = runways.detect_runways(img, pav, g, clear, refs=refs_game, heading_fn=mag_heading, log=log,
                                              second_pass_min=runways.HELI_SPARE_SEGMENT_MIN_M if heli_mode else None)
                 if rws:
+                    detected = True
                     log('pistes appariees au cap du jeu (runway_geometry) : ' + ', '.join(refs_game[r.ref][0] for r in rws))
         if not rws:                                       # lot terrains-herbe : la piste en herbe que declare le jeu
             dropped = []
@@ -388,6 +390,10 @@ def analyze(cfg, theatre, base, year=1985.0, icao=None, osm_path=None, osm_dir=N
             only_short = bool(entry) and len(dropped) == len(entry) and all(gr['length'] < runways.DECLARED_MIN_LENGTH_M for gr, _ in dropped)
             if not rws and not (only_short and heli_mode):
                 raise ChartError('aucune piste detectee')
+        if detected:                                      # lot sochi-adler-piste : la bande detectee contredit la piste du jeu -> la piste du jeu
+            if not entry:
+                entry = dcsdata.declared_runways(theatre, base, facts.name)
+            rws = runways.game_overrides(rws, entry, [(m.name, o.name) for m, o in facts.rw_refs], log)
     else:
         rws = []                                          # lot heliports (4.2) : aucune piste dans le jeu, la detection ne tourne pas
         log('aucune piste dans le jeu : detection des pistes non lancee')

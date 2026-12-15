@@ -143,6 +143,44 @@ def runways_from_declared(declared, refs=None, rejected=None):
     return out
 
 
+GAME_CONTRA_LENGTH_SHARE = 0.80     # piste detectee a moins de 80 % de la longueur declaree par le jeu...
+GAME_CONTRA_WIDTH_RATIO = 1.50      # ... et a plus de 150 % de sa largeur : elle contredit le jeu
+
+
+def game_overrides(rws, declared, ref_names, log=None):
+    """Pistes de `detect_runways` (`rws`) dont la bande detectee contredit la piste du jeu : remplacees par la piste du jeu.
+    `declared` : `dcsdata.declared_runways` de la base ; `ref_names` : liste de (nom d'extremite, nom oppose), dans l'ordre
+    des `refs` (comme `runways_from_declared`). Pour chaque piste portant un `ref`, les entrees declarees dont
+    `matching_refs` vaut exactement [ref] : une seule, et la piste detectee a moins de GAME_CONTRA_LENGTH_SHARE de sa
+    longueur et plus de GAME_CONTRA_WIDTH_RATIO de sa largeur -> piste du jeu (centre, cap, longueur, largeur declares ;
+    construction de `runways_from_declared`), surface 'dur', marquee, ends_mode 'jeu' ; `ref` et `n_blocks` gardes. Sinon la
+    piste reste telle quelle (le meme objet). L'ordre est garde. Pure : ni image, ni fichier."""
+    log = log or (lambda *a: None)
+    out = []
+    for r in rws:
+        if r.ref is None:
+            out.append(r)
+            continue
+        found = [gr for gr in declared or [] if matching_refs(gr['Name'], ref_names) == [r.ref]]
+        if len(found) != 1:
+            out.append(r)
+            continue
+        gr = found[0]
+        if not (r.length < GAME_CONTRA_LENGTH_SHARE * gr['length'] and r.width > GAME_CONTRA_WIDTH_RATIO * gr['width']):
+            out.append(r)
+            continue
+        c = gr['course']
+        d = (math.cos(c), -math.sin(c))
+        h = gr['length'] / 2
+        cx, cz = gr['x'], gr['z']
+        name = '/'.join(str(n) for n in ref_names[r.ref])
+        log(f'piste pydcs {name} : contredit le jeu (detectee {r.length:.0f} x {r.width:.0f} m, jeu {gr["length"]:.0f} x '
+            f'{gr["width"]:.0f} m) -> piste du jeu')
+        out.append(Runway((cx - d[0] * h, cz - d[1] * h), (cx + d[0] * h, cz + d[1] * h), float(gr['width']), r.n_blocks, d,
+                          r.ref, True, 'jeu', None, float(gr['length']), 'dur'))
+    return out
+
+
 # ---------- echantillonnage ----------
 class Sampler:
     """Acces aux masques par coordonnees (x, z)."""
