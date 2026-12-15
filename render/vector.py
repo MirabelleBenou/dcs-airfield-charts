@@ -8,6 +8,11 @@ import numpy as np
 
 PAVEMENT_RGB, PAVEMENT_TOL = (153, 149, 131), 12
 BUILDING_RGB, BUILDING_TOL = (78, 74, 58), 14
+# Palette de la F10 par theatre (lot ac-caucasus) : {theatre DCS: {'pavement': (rgb, tol), 'building': (rgb, tol)}}, nom insensible a la
+# casse et aux espaces. Hors table : PAVEMENT_RGB/TOL et BUILDING_RGB/TOL ci-dessus (Syria, GermanyColdWar), inchanges.
+PALETTES = {
+    'Caucasus': {'pavement': ((214, 210, 182), 12), 'building': ((22, 24, 22), 10)},
+}
 PAVEMENT_CLOSE_M, PAVEMENT_OPEN_M = 2.0, 2.5
 PAVEMENT_HOLE_M2, PAVEMENT_MIN_M2 = 400.0, 1500.0
 PAVEMENT_SIMPLIFY_M = 0.8
@@ -18,6 +23,16 @@ BUILDING_SIMPLIFY_M, BUILDING_MIN_M2 = 0.5, 40.0
 # RUNWAY_NEAR_M de chaque cote de l'axe, prolongee de RUNWAY_NEAR_M au-dela de chaque extremite ; addendum 1), ou qui sont a
 # PARKING_NEAR_M au plus d'un point de parking du jeu (bretelles d'autoroute, echangeurs : revetement gris de la F10 hors aerodrome).
 RUNWAY_NEAR_M, PARKING_NEAR_M = 30.0, 60.0
+
+
+def palette(theatre=None):
+    """{'pavement': (rgb, tol), 'building': (rgb, tol)} de la F10 du theatre `theatre` (nom DCS) ; hors de PALETTES (ou sans nom) :
+    les constantes du module."""
+    key = (theatre or '').replace(' ', '').lower()
+    for name, pal in PALETTES.items():
+        if name.replace(' ', '').lower() == key:
+            return pal
+    return {'pavement': (PAVEMENT_RGB, PAVEMENT_TOL), 'building': (BUILDING_RGB, BUILDING_TOL)}
 
 
 def near_color(img, rgb, tol):
@@ -71,9 +86,10 @@ def keep_components(mask, min_area_m2, mpp, connectivity=8):
     return keep[lab]
 
 
-def pavement_mask(img, mpp):
-    """Revetement : couleur +-12, fermeture 2 m, trous < 400 m2 combles, ouverture 2,5 m, composantes >= 1 500 m2."""
-    m = near_color(img, PAVEMENT_RGB, PAVEMENT_TOL)
+def pavement_mask(img, mpp, theatre=None):
+    """Revetement : couleur +-12 (celle de la palette du theatre), fermeture 2 m, trous < 400 m2 combles, ouverture 2,5 m,
+    composantes >= 1 500 m2."""
+    m = near_color(img, *palette(theatre)['pavement'])
     m = close_mask(m, PAVEMENT_CLOSE_M, mpp)
     m = fill_small_holes(m, PAVEMENT_HOLE_M2, mpp)
     m = open_mask(m, PAVEMENT_OPEN_M, mpp)
@@ -136,12 +152,12 @@ def distance_to_mask_m(mask, mpp):
     return cv2.distanceTransform((~mask).view(np.uint8), cv2.DIST_L2, 3) * mpp
 
 
-def building_mask(img, pav, mpp):
-    """Batiments : couleur +-14, ouverture 1 m, composantes (>= 40 m2) a moins de 60 m du revetement ; puis les trous
+def building_mask(img, pav, mpp, theatre=None):
+    """Batiments : couleur +-14 (celle de la palette du theatre), ouverture 1 m, composantes (>= 40 m2) a moins de 60 m du revetement ; puis les trous
     (composantes 4-connexes du complement, <= 40 m2, hors bord de la mosaique) sont combles : ce sont les numeros de
     parking imprimes par la carte F10 dans les abris. Le nombre de batiments renvoye est celui d'avant le comblement."""
     max_hole_m2 = 40.0
-    m = near_color(img, BUILDING_RGB, BUILDING_TOL)
+    m = near_color(img, *palette(theatre)['building'])
     m = open_mask(m, BUILDING_OPEN_M, mpp)
     n, lab, stats, _ = cv2.connectedComponentsWithStats(m.view(np.uint8), connectivity=8)
     if n <= 1:
