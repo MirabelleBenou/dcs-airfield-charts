@@ -811,7 +811,7 @@ def analyse_base(theatre, folder, r, with_detection=True, log=None):
     if raw is None or not raw.get('runway_geometry'):
         res['skip'] = 'aucune piste du jeu'
         return res, None
-    pav = vector.pavement_mask(img, g.mpp)
+    pav = vector.pavement_mask(img, g.mpp, theatre)
     rws = [RW(rg, i) for i, rg in enumerate(raw['runway_geometry']) if float(rg['length']) >= PISTE_MIN_M]
     if not rws:
         res['skip'] = 'pistes du jeu toutes < 300 m'
