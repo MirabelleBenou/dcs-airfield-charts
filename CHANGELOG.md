@@ -58,6 +58,8 @@ Each version is a GitHub release, tagged `AC-V<major>.<minor>.<patch>`. A new ve
 - The website had not been published since AC-V1.13.0 (the guide looked for taxiway B of Konya). The guide's targets now follow the pages of AC-V1.14.0, and its texts speak of the H1, H2… junction marks and of the shelters read from the game (hangars are not shelters); the credits name OpenStreetMap only for the ICAO codes.
 - The PDF reading guide in `downloads/` is rebuilt from the zips of AC-V1.14.0: it still carried the texts of AC-V1.12.0.
 
+**LotAtc files**: those of AC-V1.14.0, unchanged.
+
 ## AC-V1.14.0 — 12 December 2026
 
 **Helicopter approaches (11-1H, 11-2H…): the base turn is flown at 150 m QFE and the FAF is 30 s from the threshold.**
@@ -83,6 +85,8 @@ Each version is a GitHub release, tagged `AC-V<major>.<minor>.<patch>`. A new ve
 **Airfield diagrams: fewer false runway junctions.**
 
 - A turn-around pad at a runway, an exit known only from the game files with no taxiway near it, and the second mouth of a short taxiway that only links two runways no longer get a mark of their own. A short hand-made list joins two exits that are the same way in; it has one entry so far. The marks are numbered without gaps.
+
+**LotAtc files**: rebuilt from the zips of this version (those of AC-V1.13.0 were still those of AC-V1.12.0). Cold War Germany: 139 bases, 20 of them new airfields with their plan and parking stand files; the 118 other plans change (DCS 2.9.32 and the H1, H2… junction marks), and so do the parking stands of 73 bases. Syria: T3 is new; 77 of the 78 plans change (the new captures and the junction marks; Amman's does not), and no parking stand file changes.
 
 **Map tiles: a capture square that will not settle gets a second, longer try, and leaves two pictures behind.**
 
