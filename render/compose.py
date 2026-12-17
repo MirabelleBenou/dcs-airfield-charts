@@ -35,6 +35,7 @@ SORTIE_DIR_M = 60.0                  # la direction d'une entree : de la jonctio
 SORTIE_RAPIDE_DEG = 50.0             # une entree est « sortie rapide » si sa direction fait 50 degres au plus avec l'axe de la piste
 RUNWAY_FREE_M = 20.0
 PARKING_FREE_MM = 2.5
+NAVAID_FREE_MM = 1.0                  # marge autour d'un symbole de balise que les encarts d'une page neuve evitent
 NUM_SIZE = pt(6.0)
 
 
@@ -222,15 +223,27 @@ def navaid_geoms(shown, groups, label_elems):
     return syms + [elems_geom(e) for e in label_elems]
 
 
-def navaids(doc, view, frame, data, runways=(), caps=(), halo=False, ticks=()):
+def navaid_cells(symbols_mm, origin, shape, free_mm=NAVAID_FREE_MM):
+    """Masque d'occupation des symboles de balise : `symbols_mm`, liste des boites englobantes (xmin, ymin, xmax, ymax, en mm) des
+    symboles ; chaque boite, agrandie de `free_mm` de chaque cote, marque les cellules qu'elle touche (grille de FRAME_CELL, `origin`
+    = coin haut gauche du cadre, `shape` = forme de la grille). Les libelles ne comptent pas."""
+    mask = np.zeros(shape, bool)
+    for x0, y0, x1, y1 in symbols_mm:
+        x0, y0, x1, y1 = x0 - free_mm, y0 - free_mm, x1 + free_mm, y1 + free_mm
+        mask |= poly_cells([(x0, y0), (x1, y0), (x1, y1), (x0, y1)], origin, shape)
+    return mask
+
+
+def navaids(doc, view, frame, data, runways=(), caps=(), halo=False, ticks=(), covers=()):
     """Symboles et libelles des balises du plan ; les libelles passent par `page.place_navaid_labels` (cadrage 2.2) : a droite
     du symbole, ou a gauche, dessous, dessus s'ils touchent une piste (`runways`), un cap (`caps`) ou un trait de graduation (`ticks`,
-    lot ac-chevauchements-etiquettes : geometries shapely).
+    lot ac-chevauchements-etiquettes : geometries shapely) ou un encart (`covers` : rectangles blancs des encarts, sauf pour une
+    balise dont le symbole est sous un encart : voir `page.place_navaid_labels`).
     Retourne (geometries des symboles et des libelles, [(groupe, position, libre)]). `halo` (lot ac-variante-contexte, 2.5) : chaque
     ligne de libelle est precedee de son halo blanc (plan sur le fond F10)."""
     L = 'Navaids'
     shown, groups = navaid_plan(view, frame, data)
-    placed = place_navaid_labels([(g['lines'], g['xs'], g['ys']) for g in groups], frame, runways, caps, ticks)
+    placed = place_navaid_labels([(g['lines'], g['xs'], g['ys']) for g in groups], frame, runways, caps, ticks, covers)
     first = {g['members'][0]: k for k, g in enumerate(groups)}
     for i, (b, X, Y) in enumerate(shown):
         for e in navaid_symbol_elems(b.kind, X, Y):
@@ -620,6 +633,7 @@ def build_pages(data, log=print):
     log(f'plan : echelle {s:.5f} mm/m (1:{1000 / s:,.0f}), cadre {fw:.1f} x {fh:.1f} mm')
 
     # ---- occupation
+    shown, ngroups = navaid_plan(view, frame, data)
     x_hi, z_lo = view.ground(fx, fy)
     x_lo, z_hi = view.ground(fx + fw, fy + fh)
     fg = (x_hi, x_lo, z_lo, z_hi)
@@ -661,6 +675,7 @@ def build_pages(data, log=print):
         mode = 1
         log(f'{len(zones)} zones ' + ', '.join(f'{z.label}:{z.count}' for z in zones) + ' -> regle 1 (fond F10, forcee)')
     else:
+        occ |= navaid_cells([elems_geom(navaid_symbol_elems(b.kind, X, Y)).bounds for b, X, Y in shown], origin, occ.shape)
         decision = layout.decide_mode(zones, s, occ, origin, frame, zone_center_mm)
         mode = decision['mode']
         log(f'{len(zones)} zones ' + ', '.join(f'{z.label}:{z.count}' for z in zones) + f' -> regle {mode}'
@@ -690,7 +705,6 @@ def build_pages(data, log=print):
     # ---- caps de piste (cadrage 2.1), puis libelles de balises (2.2) : les deux voient les pistes, les encarts et les balises
     runway_geoms = [elem_geom(e) for e in lay['Runways']]
     inset_covers = [elem_geom(inset_cover_elem(b)) for b in decision['boxes']] if mode == 2 else []
-    shown, ngroups = navaid_plan(view, frame, data)
     nav_right = [navaid_label_elems(g['lines'], 'right', g['xs'], g['ys']) for g in ngroups]
     cap_ends = []
     for e in data.ends:
@@ -707,7 +721,7 @@ def build_pages(data, log=print):
         bear_boxes.append((e.name, rot_box(cx, cy, text_width(ce.label, 'bold', BEARING_SIZE), BEARING_SIZE * CAP_HEIGHT, rot)))
     cap_polys = [c[3] for c in caps]
     tick_geoms = [elem_geom(ln) for ln, _ in grad_specs]                   # les traits de graduation : les libelles de balises les evitent
-    nav_geoms, nav_info = navaids(doc, view, frame, data, runway_geoms, cap_polys, halo=data.on_f10, ticks=tick_geoms)
+    nav_geoms, nav_info = navaids(doc, view, frame, data, runway_geoms, cap_polys, halo=data.on_f10, ticks=tick_geoms, covers=inset_covers)
 
     # ---- encarts sur le plan
     inset_rects = []

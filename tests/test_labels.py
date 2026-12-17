@@ -5,7 +5,7 @@ import math
 import re
 
 import pytest
-from shapely.geometry import box
+from shapely.geometry import Point, box
 
 from render import compose, page, republish, svgdoc
 from render.fonts import CAP_HEIGHT, text_width
@@ -147,6 +147,54 @@ def test_graduation_within_1_mm_of_an_obstacle_is_removed_beyond_it_stays():
         ob = {'encart': [box(x0 - gap - 5.0, 100.0, x0 - gap, 170.0)]}
         (x, y, reason), = page.place_graduations([lab(56.0, 150.0, '035-29')], FRAME, ob)
         assert (x is None) == removed and (reason == 'encart') == removed
+
+
+def test_navaid_label_avoids_an_inset_cover_on_its_right_position():
+    right = page.elems_geom(page.navaid_label_elems(GROUP[0], 'right', GROUP[1], GROUP[2]))
+    cover = box(right.bounds[0] + 1.0, right.bounds[1] - 1.0, right.bounds[2] + 20.0, right.bounds[3] + 1.0)
+    assert not cover.covers(Point(60.0, 100.0))                       # le symbole n'est pas sous l'encart
+    pos, elems, free = page.place_navaid_labels([GROUP], FRAME, [], [], (), [cover])[0]
+    assert pos == 'left' and free and not page.elems_geom(elems).intersects(cover)
+
+
+def test_navaid_label_does_not_move_when_its_symbol_is_under_an_inset_cover():
+    cover = box(55.0, 95.0, 90.0, 105.0)                              # couvre le symbole (60, 100) et la place de droite
+    assert cover.covers(Point(60.0, 100.0))
+    edge = box(60.0, 90.0, 90.0, 110.0)                               # bord compris : le centre est sur le bord
+    other = ((('NDB X', '300'), [10.0], [10.0]))
+    for c in (cover, edge):
+        assert page.place_navaid_labels([GROUP, other], FRAME, [], [], (), [c]) == page.place_navaid_labels([GROUP, other], FRAME, [], [])
+    assert page.place_navaid_labels([GROUP], FRAME, [], [], (), [cover])[0][0] == 'right'
+
+
+def inset_page(sym_x, cover):
+    """Page 10-9 minimale : une balise (symbole en sym_x, 100), son libelle a droite, un encart (rectangle blanc du calque
+    `layer-inset-p1`) en `cover` (x0, y0, x1, y1), pas de cap ni de graduation."""
+    doc = svgdoc.Doc()
+    doc.add_clip('clip-plan', *FRAME)
+    for el in compose.navaid_symbol_elems('VOR', sym_x, 100.0):
+        doc.add('Navaids', el)
+    for el in page.navaid_label_elems(GROUP[0], 'right', [sym_x], [100.0]):
+        doc.add('Navaids', el)
+    doc.add('Frame & grid', svgdoc.rect(*FRAME, 'none', svgdoc.INK, 0.35))
+    x0, y0, x1, y1 = cover
+    doc.add('Insets', '<g inkscape:groupmode="layer" id="layer-inset-p1" inkscape:label="P1">\n'
+            + svgdoc.rect(x0, y0, x1 - x0, y1 - y0, '#FFFFFF') + '\n</g>')
+    return doc.render()
+
+
+def test_retouch_labels_moves_a_navaid_label_off_an_inset_and_is_idempotent():
+    svg = inset_page(30.0, (34.0, 90.0, 60.0, 110.0))                 # l'encart couvre la place de droite, pas le symbole
+    new, moves, unplaced = republish.retouch_labels(svg, 'T_10-9')
+    assert [(m[0], m[2].split(' ')[0], m[3].split(' ')[0]) for m in moves] == [('Navaids', 'right', 'left')] and unplaced == []
+    assert page.navaid_label_elems(GROUP[0], 'left', [30.0], [100.0])[0] in new
+    again, moves2, _ = republish.retouch_labels(new, 'T_10-9')
+    assert again == new and moves2 == []
+
+
+def test_retouch_labels_leaves_a_navaid_label_under_an_inset_alone():
+    svg = inset_page(30.0, (25.0, 90.0, 60.0, 110.0))                 # l'encart couvre le symbole et la place de droite
+    assert republish.retouch_labels(svg, 'T_10-9') == (svg, [], [])
 
 
 def test_graduation_slides_before_the_obstacle_test():

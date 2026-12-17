@@ -757,21 +757,24 @@ def navaid_label_elems(lines, pos, xs, ys):
     return [text(x, ay - 0.2, lines[0], s1, w1, c1, anchor), text(x, ay + 2.2, lines[1], s2, w2, c2, anchor)]
 
 
-def place_navaid_labels(groups, frame, runways, caps, ticks=()):
+def place_navaid_labels(groups, frame, runways, caps, ticks=(), covers=()):
     """Cadrage 2.2 : le bloc d'un libelle reste a droite du symbole s'il est dans le cadre et ne touche ni une piste, ni un cap, ni
-    un trait de graduation (`ticks` : geometries shapely des traits du cadre, lot ac-chevauchements-etiquettes) ; sinon a gauche,
-    puis dessous, puis dessus : la premiere position libre ; aucune : a droite.
+    un trait de graduation (`ticks` : geometries shapely des traits du cadre, lot ac-chevauchements-etiquettes) ni un encart
+    (`covers` : geometries shapely des rectangles blancs des encarts) ; sinon a gauche, puis dessous, puis dessus : la premiere
+    position libre ; aucune : a droite. Exception : pour un groupe dont un symbole a son centre dans une des `covers` (bord compris),
+    les `covers` sont ignorees (une balise sous un encart garde son etiquette).
     groups : liste de (lignes (l1, l2), xs, ys). Retourne [(position, [element ligne 1, element ligne 2], libre)]."""
     fx, fy, fw, fh = frame
     inside = box(fx, fy, fx + fw, fy + fh)
     out = []
     for lines, xs, ys in groups:
         chosen = None
+        group_covers = [] if any(c.covers(Point(x, y)) for x, y in zip(xs, ys) for c in covers) else covers
         for pos in NAVAID_POSITIONS:
             elems = navaid_label_elems(lines, pos, xs, ys)
             g = elems_geom(elems)
             if inside.contains(g) and not any(g.intersects(r) for r in runways) and not any(g.intersects(c) for c in caps) \
-                    and not any(g.intersects(t) for t in ticks):
+                    and not any(g.intersects(t) for t in ticks) and not any(g.intersects(c) for c in group_covers):
                 chosen = (pos, elems, True)
                 break
         out.append(chosen or ('right', navaid_label_elems(lines, 'right', xs, ys), False))

@@ -12,7 +12,8 @@ Entree : un zip de la release (airfields ou helicopters). Chaque `…/svg/<page>
   2. la fin de la barre d'echelle : la page `10-9` a exactement une barre (ligne horizontale de 0,35 mm) ; si aucune etiquette
      de metres ne finit par ` M`, la graduation de fin recoit `page.scale_end_label` (750 M, 1250 M, 1750 M). Une page de
      parkings (`10-9A`, `10-9B`…) n'a pas de barre ; en trouver une est une erreur ;
-  3. les etiquettes de la page `10-9` (lot caps-balises-graduations) : caps de piste, libelles de balises, graduations lat/lon,
+  3. les etiquettes de la page `10-9` (lot caps-balises-graduations) : caps de piste, libelles de balises (qui evitent les encarts, sauf
+     une balise sous un encart), graduations lat/lon,
      placees par les memes fonctions que le moteur (`page.place_caps`, `place_navaid_labels`, `place_graduations`) d'apres la
      geometrie relue dans le SVG ; pour chaque cap, la place d'origine recalculee depuis le seuil, l'axe et l'echelle du plan
      doit etre la place publiee a 0,01 mm pres (sinon arret) ;
@@ -598,7 +599,7 @@ def retouch_labels(svg_text, name, old_labels=None):
             cap_polys.append(page.cap_box(c['label'], c['X'], c['Y'], c['rot']))
 
     # --- balises
-    res = page.place_navaid_labels([(g['lines'], g['xs'], g['ys']) for g in groups], frame, runway_geoms, cap_polys, _read_ticks(fg, frame))
+    res = page.place_navaid_labels([(g['lines'], g['xs'], g['ys']) for g in groups], frame, runway_geoms, cap_polys, _read_ticks(fg, frame), covers)
     nav_geoms = list(sym_geoms)
     unplaced = []
     for g, (pos, elems, free) in zip(groups, res):

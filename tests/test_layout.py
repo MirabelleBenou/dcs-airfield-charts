@@ -298,3 +298,42 @@ def test_row_normal_vertical_row_goes_right():
     pts = [(10.0, 10.0 + 3.0 * k) for k in range(4)]
     n = layout.row_normal(pts)
     assert n[0] > 0 and abs(n[1]) < 1e-9
+
+
+# ---------- les encarts evitent les symboles de balise (cadrage ac-balise-sous-encart) ----------
+def test_navaid_cells_marks_the_symbol_box_grown_by_one_millimetre():
+    from render import compose
+    shape = occ(False).shape
+    c = layout.CELL_MM
+    origin = (FRAME[0], FRAME[1])
+    sym = [(40.0, 60.0, 43.0, 63.0), (90.0, 100.0, 93.0, 103.0)]
+    m = compose.navaid_cells(sym, origin, shape)
+    assert m.dtype == bool and m.shape == shape and compose.NAVAID_FREE_MM == 1.0
+    ys, xs = np.nonzero(m)
+    for x0, y0, x1, y1 in sym:                                   # chaque boite agrandie de 1 mm est marquee, rien au-dela de 1 cellule
+        cx0, cx1 = int((x0 - 1.0 - origin[0]) / c) + 1, int((x1 + 1.0 - origin[0]) / c) - 1
+        cy0, cy1 = int((y0 - 1.0 - origin[1]) / c) + 1, int((y1 + 1.0 - origin[1]) / c) - 1
+        assert m[cy0:cy1 + 1, cx0:cx1 + 1].all()
+    assert xs.min() >= int((40.0 - 1.0 - origin[0]) / c) - 1 and xs.max() <= int((93.0 + 1.0 - origin[0]) / c) + 1
+    assert ys.min() >= int((60.0 - 1.0 - origin[1]) / c) - 1 and ys.max() <= int((103.0 + 1.0 - origin[1]) / c) + 1
+    assert not compose.navaid_cells([], origin, shape).any()
+    assert not m[int((50.0 - origin[1]) / c), int((70.0 - origin[0]) / c)]          # entre les deux symboles : libre
+
+
+def test_insets_keep_clear_of_a_marked_navaid_symbol():
+    from render import compose
+    zones = [Z(0, 100, 100, 0.2)]
+    origin = (FRAME[0], FRAME[1])
+    free = occ(False)
+    full = occ(True)
+    b = layout.make_inset(zones[0], 0.2)
+    nw, nh = int(math.ceil(b.w / layout.CELL_MM)) + 2, int(math.ceil(b.total_h / layout.CELL_MM)) + 2
+    full[:nh, :nw] = False                                       # le seul vide : en haut a gauche
+    full[nh // 2:nh // 2 + 1, nw // 2:nw // 2 + 1] = True       # ... et un symbole marque en plein milieu
+    full[:nh, nw + 3:2 * nw + 3] = False                         # un second vide, plus loin
+    centre = lambda z: (origin[0] + nw / 2 * layout.CELL_MM, origin[1] + nh / 2 * layout.CELL_MM)
+    boxes = layout.place_in_voids(zones, 0.2, full, origin, FRAME, centre)
+    assert boxes and boxes[0].x > origin[0] + (nw + 2) * layout.CELL_MM          # va dans le second vide
+    full[:nh, nw + 3:2 * nw + 3] = True
+    assert layout.place_in_voids(zones, 0.2, full, origin, FRAME, centre) is None
+    assert layout.place_in_voids(zones, 0.2, free, origin, FRAME, centre)[0].x == pytest.approx(origin[0] + layout.CELL_MM)

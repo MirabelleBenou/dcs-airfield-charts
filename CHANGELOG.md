@@ -10,6 +10,13 @@ Each version is a GitHub release, tagged `AC-V<major>.<minor>.<patch>`. A new ve
 - **Minor** version (1.**x**.0): new charts, a new tool or document, or a visible change to every chart.
 - **Patch** version (1.2.**x**): corrections to some charts or files.
 
+## Unreleased
+
+**Airfield diagrams: a beacon label no longer hides under a parking inset.**
+
+- On the 10-9, the label of a beacon now keeps clear of the parking insets, as the runway headings already did: it moves to the left of its symbol, below or above it. Four pages of the last release change: Batumi (Caucasus), Lahr and Phalsbourg (Cold War Germany), and Nejrab (Syria); `render/republish.py` moves these labels on the published pages.
+- Where the beacon itself lies under an inset (Mezzeh and Deir ez-Zor, Syria), its label does not move. The insets of a newly drawn 10-9 now keep clear of the beacon symbols: these two pages will be right when Syria is drawn again.
+
 ## AC-V1.17.0 — 15 December 2026
 
 **Syria: Amman (Marka) is drawn from a wider capture, and runway 24 has its ILS approach chart.**
