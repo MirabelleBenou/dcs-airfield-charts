@@ -762,21 +762,29 @@ def place_navaid_labels(groups, frame, runways, caps, ticks=(), covers=()):
     un trait de graduation (`ticks` : geometries shapely des traits du cadre, lot ac-chevauchements-etiquettes) ni un encart
     (`covers` : geometries shapely des rectangles blancs des encarts) ; sinon a gauche, puis dessous, puis dessus : la premiere
     position libre ; aucune : a droite. Exception : pour un groupe dont un symbole a son centre dans une des `covers` (bord compris),
-    les `covers` sont ignorees (une balise sous un encart garde son etiquette).
+    les `covers` sont ignorees (une balise sous un encart garde son etiquette). Si aucune position n'est libre, parmi celles qui
+    ne manquent que les `covers` (dans le cadre, ni piste, ni cap, ni trait), la moins couverte (plus petite aire d'intersection avec
+    la reunion des `covers` ; a egalite, l'ordre de `NAVAID_POSITIONS`) : le resultat porte alors libre = False.
     groups : liste de (lignes (l1, l2), xs, ys). Retourne [(position, [element ligne 1, element ligne 2], libre)]."""
     fx, fy, fw, fh = frame
     inside = box(fx, fy, fx + fw, fy + fh)
     out = []
     for lines, xs, ys in groups:
         chosen = None
+        fallback = []                                  # (aire couverte, position, elements) : seules les covers manquent
         group_covers = [] if any(c.covers(Point(x, y)) for x, y in zip(xs, ys) for c in covers) else covers
         for pos in NAVAID_POSITIONS:
             elems = navaid_label_elems(lines, pos, xs, ys)
             g = elems_geom(elems)
             if inside.contains(g) and not any(g.intersects(r) for r in runways) and not any(g.intersects(c) for c in caps) \
-                    and not any(g.intersects(t) for t in ticks) and not any(g.intersects(c) for c in group_covers):
-                chosen = (pos, elems, True)
-                break
+                    and not any(g.intersects(t) for t in ticks):
+                if not any(g.intersects(c) for c in group_covers):
+                    chosen = (pos, elems, True)
+                    break
+                fallback.append((g.intersection(unary_union(group_covers)).area, pos, elems))
+        if not chosen and fallback:
+            _, pos, elems = min(fallback, key=lambda t: t[0])             # min : la premiere de l'ordre a egalite
+            chosen = (pos, elems, False)
         out.append(chosen or ('right', navaid_label_elems(lines, 'right', xs, ys), False))
     return out
 

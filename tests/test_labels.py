@@ -167,6 +167,19 @@ def test_navaid_label_does_not_move_when_its_symbol_is_under_an_inset_cover():
     assert page.place_navaid_labels([GROUP], FRAME, [], [], (), [cover])[0][0] == 'right'
 
 
+def test_navaid_label_with_every_place_covered_takes_the_least_covered_one():
+    boxes = {p: page.elems_geom(page.navaid_label_elems(GROUP[0], p, GROUP[1], GROUP[2])) for p in page.NAVAID_POSITIONS}
+    covers = [box(*boxes['right'].bounds), box(boxes['left'].bounds[0], boxes['left'].bounds[1], boxes['left'].bounds[2] - 3.0, boxes['left'].bounds[3]),
+              box(boxes['below'].bounds[0], boxes['below'].bounds[1], boxes['below'].bounds[2], boxes['below'].bounds[1] + 0.3),
+              box(*boxes['above'].bounds)]
+    assert not any(c.covers(Point(60.0, 100.0)) for c in covers)
+    pos, elems, free = page.place_navaid_labels([GROUP], FRAME, [], [], (), covers)[0]
+    assert pos == 'below' and free is False
+    # hors du cadre ou sur une piste : jamais choisie, meme moins couverte
+    pos, _, free = page.place_navaid_labels([GROUP], FRAME, [boxes['below']], [], (), covers)[0]
+    assert pos == 'left' and free is False
+
+
 def inset_page(sym_x, cover):
     """Page 10-9 minimale : une balise (symbole en sym_x, 100), son libelle a droite, un encart (rectangle blanc du calque
     `layer-inset-p1`) en `cover` (x0, y0, x1, y1), pas de cap ni de graduation."""

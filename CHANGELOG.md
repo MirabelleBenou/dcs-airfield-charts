@@ -14,7 +14,7 @@ Each version is a GitHub release, tagged `AC-V<major>.<minor>.<patch>`. A new ve
 
 **Airfield diagrams: a beacon label no longer hides under a parking inset.**
 
-- On the 10-9, the label of a beacon now keeps clear of the parking insets, as the runway headings already did: it moves to the left of its symbol, below or above it. Four pages of the last release change: Batumi (Caucasus), Lahr and Phalsbourg (Cold War Germany), and Nejrab (Syria); `render/republish.py` moves these labels on the published pages.
+- On the 10-9, the label of a beacon now keeps clear of the parking insets, as the runway headings already did: it moves to the left of its symbol, below or above it, and where every place around the symbol touches an inset, it takes the one an inset covers least. Four pages of the last release change: Batumi (Caucasus), Lahr and Phalsbourg (Cold War Germany), and Nejrab (Syria); `render/republish.py` moves these labels on the published pages.
 - Where the beacon itself lies under an inset (Mezzeh and Deir ez-Zor, Syria), its label does not move. The insets of a newly drawn 10-9 now keep clear of the beacon symbols: these two pages will be right when Syria is drawn again.
 
 ## AC-V1.17.0 — 15 December 2026
