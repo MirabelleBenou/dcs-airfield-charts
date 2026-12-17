@@ -83,6 +83,7 @@ What a chart shows: pavement, runways and their markings, buildings and hardened
 | `capture/signattr.py` | taxiway signs, third part (work in progress): places the letters read by `signread.py` on the ground, gives them to the runway exits of the `.rn5` graph, and writes `attribution.json` and the airfield's taxiway names from the game, `<work_dir>/taxiways_dcs/<theatre>/<Base>.json` (`attribuer`) |
 | `capture/f10tiles.py`, `render/tiles.py` | map tiles from the F10 map (work in progress): grid capture at the scale of a target zoom, reprojection to XYZ tiles, zoom levels, tar parts; `render/tiles.py` is the pure part (geometry, reprojection, pyramid, archives), testable without DCS |
 | `render/` | the renderer: vectorises a captured base (pavement, buildings, runways), reads the game facts from the DCS mission editor, lays out the A5 pages and exports SVG, PDF and PNG; `build_chart.py` renders a base, `fetch_osm.py` downloads the ICAO codes from OpenStreetMap; fonts in `render/fonts/` |
+| `layers/` | DCS map layers for map backgrounds (work in progress; see "DCS map layers") |
 | `tests/` | `python -m pytest`; the tests that need captured samples or DCS files run when `DCS_CHARTS_SAMPLES` points to a folder holding them, and are skipped otherwise |
 | `downloads/` | the published charts: one PDF per airfield in `downloads/<theatre>/` (with its index), and a zip per theatre holding every page as PDF, PNG and SVG |
 | `downloads/DCS_Airfield_Charts_Reading_Guide.pdf` | the reading guide (A4, English): how to read every page of an airfield, how to fly with the charts, and which approach pages each aircraft can fly; rebuilt from the zips of a release by `render/build_guide.py` |
@@ -282,6 +283,18 @@ Relief: DCS World, Eagle Dynamics SA — terrain elevation read in the game. Non
 - Regenerate, on the grid written by `render/build_relief.py --grille-seule`: `python -I render/build_msa.py <Theatre> --grille relief_<key>.npy --parkings downloads/parkings/<key>.json --edition <text> --out downloads/msa [--annee 1985]`
 
 Terrain: DCS World, Eagle Dynamics SA — terrain elevation read in the game. Non-commercial use only. Not for real-world navigation.
+
+## DCS map layers (work in progress)
+
+`layers/` turns the F10 map files of a DCS theatre into neutral map layers for redrawing map backgrounds: roads, railways, rivers, towns and their names read from the theatre's `.sup5`, `.gn4` and `towns.lua`; forests and water vectorised from the F10 map tiles by their colour; runways and airfields from the game facts (`render/data/game/<Theatre>.json`). Syria only for now.
+
+```
+python -I layers/fonds_syria.py --sup5 <Syria.sup5> --gn4 <Syria.gn4> --towns <towns.lua> --tuiles <folder holding alt-syria/13/...> --sortie <edition folder>
+```
+
+An edition is a folder of gzipped GeoJSON files (one feature per line), `noms.csv`, `aerodromes.csv` and `MANIFESTE.json` (the game files read, with their size and SHA-256, the tiles release, and the commit of `layers/` that made it). The formats of the two game files are described in `layers/FORMAT_SUP5.md` and `layers/FORMAT_GN4.md` (in French). Editions are published as a zip attached to a release.
+
+Layers: DCS World, Eagle Dynamics SA — read from the game files and the F10 map. Non-commercial use only.
 
 ## Publishing a release (maintainers)
 

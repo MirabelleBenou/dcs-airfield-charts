@@ -10,6 +10,12 @@ Each version is a GitHub release, tagged `AC-V<major>.<minor>.<patch>`. A new ve
 - **Minor** version (1.**x**.0): new charts, a new tool or document, or a visible change to every chart.
 - **Patch** version (1.2.**x**): corrections to some charts or files.
 
+## Unreleased
+
+**DCS map layers: the tool that turns the F10 map files of a theatre into map layers is published (`layers/`).**
+
+- Syria first: roads, railways, rivers, towns and their names from the game's map files, forests and water from the F10 map tiles, runways and airfields from the game facts. The layers are attached to the release as a zip. No chart changes.
+
 ## AC-V1.17.1 — 17 December 2026
 
 **Airfield diagrams: a beacon label no longer hides under a parking inset.**
