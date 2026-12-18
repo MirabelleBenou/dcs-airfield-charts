@@ -10,7 +10,7 @@ Each version is a GitHub release, tagged `AC-V<major>.<minor>.<patch>`. A new ve
 - **Minor** version (1.**x**.0): new charts, a new tool or document, or a visible change to every chart.
 - **Patch** version (1.2.**x**): corrections to some charts or files.
 
-## Unreleased
+## AC-V1.18.0 — 18 December 2026
 
 **DCS map layers: the tool that turns the F10 map files of a theatre into map layers is published (`layers/`).**
 
