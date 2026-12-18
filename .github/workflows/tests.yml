@@ -67,8 +67,8 @@ jobs:
       - name: Install Python packages
         working-directory: code
         run: |
-          pip install -r requirements.txt
-          pip install pytest==9.1.1 pytest-xdist==3.8.0
+          pip install numpy==2.5.3 pillow==13.0.0 mss==10.2.0 opencv-python-headless==5.0.0.93 scikit-image==0.26.0 scipy==1.18.1 shapely==2.2.0 pyproj==3.8.0 ppigrf==2.2.0 fonttools==4.67.0 CairoSVG==2.9.1 pypdf==6.17.0 rasterio==1.5.2 pydcs==1.0.0 matplotlib==3.11.2 pytest==9.1.1 pytest-xdist==3.8.0 lupa==2.9 PyYAML==6.0.3 playwright==1.63.0
+          python -m playwright install --with-deps chromium
 
       - name: Run the full suite
         working-directory: code
