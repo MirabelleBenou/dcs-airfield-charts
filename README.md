@@ -252,6 +252,8 @@ Credits and licences: [pydcs](https://github.com/pydcs/dcs) (LGPL) for the proje
 
 Every airfield of Syria, Cold War Germany and Caucasus whose own beacon (VOR/DME, VOR, NDB, TACAN or RSBN) is within 3 NM has an instrument approach page per runway direction:
 
+An airfield without such a beacon keeps an ILS approach page (`11-1`…, *airfields* zip) where DCS gives its runway an ILS, with the final on the localizer and glide path: Amman, for instance.
+
 - `11-1`, `11-2`… (*airfields* zip): aircraft, standard patterns on the DCS beacons — holding, outbound leg, base turn or racetrack, final on the runway axis (the ILS final where the runway has one), missed approach, minimum sector altitudes;
 - `11-1H`, `11-2H`… (*airfields* zip, and in the airfield PDF): helicopters, NDB only, 80 kt · 150 km/h, heights in metres above the airfield: hold at the zone altitude, outbound descending to a level at 150 m QFE (higher where the ground under the base turn and the final requires it), base turn at the IF one minute before the threshold, FAF 30 s before the threshold; a final or an outbound steeper than 7.5° moves the FAF, then the IF, back by 15 s steps (the build log says so). Where the outbound crosses a runway below the airfield elevation + 1 000 ft, it keeps the zone altitude until past the last runway it crosses, then descends (the page and the build log say after which runway).
 

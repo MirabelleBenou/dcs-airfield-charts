@@ -1261,7 +1261,7 @@ class Result:
     f10: list = field(default_factory=list)           # noms des pages avec <image>
     lines: dict = field(default_factory=dict)         # {page: [champs]}
     moves: list = field(default_factory=list)         # [(page, calque, texte, avant, apres)] : etiquettes deplacees ou retirees
-    unplaced: list = field(default_factory=list)      # [(page, libelle de balise)] : aucune position libre, reste a droite
+    unplaced: list = field(default_factory=list)      # [(page, libelle de balise)] : aucune position libre (place la moins couverte, sinon a droite)
     north: dict = field(default_factory=dict)         # {page: details de retouch_north_and_caps} : pages 10-9
     directory: DirectoryResult = field(default_factory=lambda: DirectoryResult())   # repertoire des heliports (zip *helicopters*)
     approach: list = field(default_factory=list)     # noms des pages 11-x du zip (acceptees ; recopiees ou, au pied retouche, reexportees)
@@ -1517,7 +1517,7 @@ def main(argv):
     print(f"caps deplaces : {len(caps)} sur {len({m[0] for m in caps})} pages")
     navs = kinds['Navaids']
     print(f"libelles de balises deplaces : {len(navs)} sur {len({m[0] for m in navs})} pages"
-          + (f" ; sans position libre (restent a droite) : {len(res.unplaced)}" if res.unplaced else ''))
+          + (f" ; sans position libre (a la place la moins couverte, sinon a droite) : {len(res.unplaced)}" if res.unplaced else ''))
     for n, u in res.unplaced:
         print(f'  {n} : {u}')
     grads = kinds['Frame & grid']
