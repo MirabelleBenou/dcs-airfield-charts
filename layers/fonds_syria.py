@@ -24,6 +24,8 @@ import tempfile
 import time
 from pathlib import Path
 
+import numpy as np
+
 HERE = Path(__file__).resolve().parent
 RACINE = HERE.parent                 # racine du depot : layers/ y est
 DECODEUR = HERE
@@ -89,20 +91,69 @@ def couches_du_sup5(sup5, gn4, towns, geo, sortie, log):
     return couleurs
 
 
-def vegetation_et_eau(tuiles, bloc, sortie, log):
+# Bord exterieur de l'image de la carte F10 de Syria, mesure sur l'edition syria-20261217 (les sommets du lisere d'eau
+# fictif qui en fait le tour), en metres DCS (x vers le nord, z vers l'est). Les limites de pydcs ne conviennent pas.
+CADRE_F10_X = (-500_491.0, 478_729.0)
+CADRE_F10_Z = (-701_456.0, 730_783.0)
+# Un polygone d'eau dont tous les sommets de l'anneau exterieur sont a cette distance (m) au plus d'un cote du cadre
+# est le bord de l'image, pas de l'eau : il n'est pas ecrit.
+BANDE_BORD_M = 6_000.0
+# Un polygone d'eau est `mer` si son aire (m2 en coordonnees DCS, trous deduits) atteint ce seuil (km2), `lac` sinon.
+AIRE_MER_KM2 = 10_000
+
+
+def distance_au_cadre(xz, cadre_x=CADRE_F10_X, cadre_z=CADRE_F10_Z):
+    """Distance (m) de chaque point (N, 2) de coordonnees DCS (x, z) au cote le plus proche du cadre."""
+    x, z = xz[:, 0], xz[:, 1]
+    return np.minimum(np.minimum(x - cadre_x[0], cadre_x[1] - x), np.minimum(z - cadre_z[0], cadre_z[1] - z))
+
+
+def aire_m2(ext, holes):
+    """Aire (m2) d'un polygone en coordonnees DCS : anneau exterieur moins les trous (formule du lacet)."""
+    def anneau(r):
+        x, y = r[:, 0], r[:, 1]
+        return abs(float(np.sum(x * np.roll(y, -1) - np.roll(x, -1) * y))) / 2.0
+    return anneau(ext) - sum(anneau(h) for h in holes)
+
+
+def trier_eau(polys, vers_xz):
+    """polys : polygones de l'eau en pixels ({'ext', 'holes'}) ; vers_xz(anneau en pixels) -> tableau (N, 2) en metres DCS.
+    Renvoie (gardes, types, retires) : les polygones gardes, `{id(polygone): 'mer' | 'lac'}` et le nombre de polygones du
+    bord de la carte retires (tous les sommets de l'anneau exterieur a BANDE_BORD_M au plus du cadre F10)."""
+    gardes, types, retires = [], {}, 0
+    for p in polys:
+        ext = vers_xz(p['ext'])
+        if float(distance_au_cadre(ext).max()) <= BANDE_BORD_M:
+            retires += 1
+            continue
+        km2 = aire_m2(ext, [vers_xz(h) for h in p['holes']]) / 1e6
+        types[id(p)] = 'mer' if km2 >= AIRE_MER_KM2 else 'lac'
+        gardes.append(p)
+    return gardes, types, retires
+
+
+def vegetation_et_eau(tuiles, bloc, sortie, log, geo):
+    """`geo` : racine du depot dcs-airfield-charts (la projection DCS de Syria vient de render/geo.py)."""
     grille, finis, pixels = raster.traiter(tuiles, 13, bloc, log=log, verbose_every=0)
+    proj = J.importer_geo(geo).Projection.for_theatre('Syria')
 
     def couleur(p, i):
         return {'id': i, 'couleur': '#%02x%02x%02x' % p['rgb']}
 
     n_f, _ = ecrire.ecrire_polygones(sortie / 'forets.geojson.gz', grille, finis['vegetation'], couleur)
-    # l'eau : `mer` si le polygone touche le bord ouest de l'emprise, `lac` sinon
+
+    def vers_xz(r):
+        lon, lat = grille.lonlat(r[:, 0], r[:, 1])
+        return np.array([proj.to_xz(la, lo) for la, lo in zip(lat, lon)], dtype=float).reshape(-1, 2)
+
+    gardes, types, retires = trier_eau(finis['eau'], vers_xz)
 
     def typ(p, i):
-        return {'id': i, 'type': 'mer' if int(p['ext'][:, 0].min()) == 0 else 'lac'}
+        return {'id': i, 'type': types[id(p)]}
 
-    n_e, _ = ecrire.ecrire_polygones(sortie / 'eau.geojson.gz', grille, finis['eau'], typ)
-    log(f'forets : {n_f} polygones ; eau : {n_e} polygones')
+    n_e, _ = ecrire.ecrire_polygones(sortie / 'eau.geojson.gz', grille, gardes, typ)
+    n_mer = sum(1 for t in types.values() if t == 'mer')
+    log(f'forets : {n_f} polygones ; eau : {n_e} polygones ; bord de la carte retire : {retires} ; mer : {n_mer}')
     return grille, pixels, {'forets': n_f, 'eau': n_e}
 
 
@@ -206,7 +257,7 @@ def main(argv=None):
     sortie.mkdir(parents=True, exist_ok=True)
     bilan_tuiles = json.loads(Path(a.bilan).read_text(encoding='utf-8'))
     couleurs = couches_du_sup5(a.sup5, a.gn4, a.towns, a.geo, sortie, log)
-    grille, pixels, comptes = vegetation_et_eau(a.tuiles, a.bloc, sortie, log)
+    grille, pixels, comptes = vegetation_et_eau(a.tuiles, a.bloc, sortie, log, a.geo)
     jeu, np_, na, bilan_oaci, hors = pistes_et_aerodromes(a.jeu, a.navaids, a.geo, sortie, log)
     if commit_du_depot(RACINE, a.jeu) != commit:
         raise SystemExit('le depot a change pendant le traitement : le manifeste n\'est pas ecrit')

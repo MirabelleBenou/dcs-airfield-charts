@@ -15,6 +15,7 @@ Each version is a GitHub release, tagged `AC-V<major>.<minor>.<patch>`. A new ve
 **DCS map layers: the tool that turns the F10 map files of a theatre into map layers is published (`layers/`).**
 
 - Syria first: roads, railways, rivers, towns and their names from the game's map files, forests and water from the F10 map tiles, runways and airfields from the game facts. The layers are attached to the release as a zip. No chart changes.
+- Water: the sea is now typed `mer` (by its area), and the thin band of false water along the edge of the F10 map is no longer drawn.
 
 ## AC-V1.17.1 — 17 December 2026
 

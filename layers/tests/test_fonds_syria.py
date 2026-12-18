@@ -280,5 +280,75 @@ class TestClasses(unittest.TestCase):
         self.assertEqual(sup5.CLASSES, {'routes': {}, 'cours_eau': {}})
 
 
+class TestEau(unittest.TestCase):
+    """Le bord de la carte et la mer : polygones synthetiques en metres DCS (le `vers_xz` est l'identite)."""
+
+    X0, X1 = F.CADRE_F10_X
+    Z0, Z1 = F.CADRE_F10_Z
+
+    @staticmethod
+    def rect(x0, x1, z0, z1):
+        return {'ext': np.array([[x0, z0], [x1, z0], [x1, z1], [x0, z1]], float), 'holes': []}
+
+    def trier(self, polys):
+        return F.trier_eau(polys, lambda r: np.asarray(r, float))
+
+    def test_mince_dans_la_bande_est_retire(self):
+        p = self.rect(self.X0 + 500, self.X0 + 5000, self.Z0 + 100, self.Z1 - 100)
+        gardes, types, retires = self.trier([p])
+        self.assertEqual((gardes, types, retires), ([], {}, 1))
+
+    def test_qui_sort_de_la_bande_est_garde(self):
+        # il touche le bord, mais un sommet est a plus de BANDE_BORD_M du cadre
+        p = self.rect(self.X0, self.X0 + F.BANDE_BORD_M + 1000, self.Z0 + 100, self.Z0 + 30000)
+        gardes, types, retires = self.trier([p])
+        self.assertEqual((len(gardes), retires), (1, 0))
+        self.assertEqual(types[id(p)], 'lac')
+
+    def test_le_cote_le_plus_proche_compte(self):
+        # sommets a 5 000 m du cote nord, ou du cote est : tous dans la bande
+        p = {'ext': np.array([[self.X1 - 5000, 0.0], [self.X1 - 100, 0.0], [self.X1 - 100, 20000.0]], float), 'holes': []}
+        self.assertEqual(self.trier([p])[2], 1)
+
+    def test_grande_aire_mer_petite_aire_lac(self):
+        mer = self.rect(0, 100_000, 0, 100_000)    # 10 000 km2
+        lac = self.rect(0, 99_000, 200_000, 300_000)    # 9 900 km2
+        gardes, types, retires = self.trier([mer, lac])
+        self.assertEqual(retires, 0)
+        self.assertEqual((types[id(mer)], types[id(lac)]), ('mer', 'lac'))
+
+    def test_les_trous_sont_deduits(self):
+        p = self.rect(0, 120_000, 0, 100_000)    # 12 000 km2
+        p['holes'] = [self.rect(10_000, 40_000, 10_000, 40_000)['ext']]    # 900 km2 : encore 11 100
+        self.assertEqual(self.trier([p])[1][id(p)], 'mer')
+        p['holes'] = [self.rect(0, 30_000, 0, 100_000)['ext'], self.rect(40_000, 80_000, 0, 100_000)['ext']]    # 7 000 km2 retires
+        self.assertEqual(self.trier([p])[1][id(p)], 'lac')
+
+    def test_aire_independante_du_sens_de_l_anneau(self):
+        r = self.rect(0, 1000, 0, 2000)['ext']
+        self.assertAlmostEqual(F.aire_m2(r, []), 2e6)
+        self.assertAlmostEqual(F.aire_m2(r[::-1], []), 2e6)
+
+    def test_les_id_restent_consecutifs_sur_les_gardes(self):
+        import gzip
+        import ecrire
+        bord = self.rect(self.X0 + 100, self.X0 + 4000, self.Z0 + 100, self.Z1 - 100)
+        a = self.rect(1000, 2000, 1000, 2000)
+        b = self.rect(5000, 6000, 1000, 2000)
+        gardes, types, _ = self.trier([a, bord, b])
+
+        class Grille:
+            def lonlat(self, x, y):
+                return x / 1e5, y / 1e5
+
+        with tempfile.TemporaryDirectory() as d:
+            chemin = Path(d) / 'eau.geojson.gz'
+            n, _ = ecrire.ecrire_polygones(chemin, Grille(), gardes, lambda p, i: {'id': i, 'type': types[id(p)]})
+            feats = json.loads(gzip.open(chemin).read().decode('utf-8'))['features']
+        self.assertEqual(n, 2)
+        self.assertEqual([f['properties']['id'] for f in feats], [1, 2])
+        self.assertEqual([f['id'] for f in feats], [1, 2])
+
+
 if __name__ == '__main__':
     unittest.main()
