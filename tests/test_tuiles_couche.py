@@ -205,6 +205,86 @@ def test_couche_refuse_un_niveau_sans_tuile(quatre_passes, capsys, premiere):
     _refus(quatre_passes, capsys, ['large', 'syria'], modifier, 'large' if premiere else 'syria', 'niveau 12' if premiere else 'niveau 14')
 
 
+# ------------------------------------------------------------------ `couche` : des passes reunies par `+`
+
+@pytest.fixture
+def avec_bati2(quatre_passes):
+    """En plus : bati2, z16 a deux zones, hors de la boite de bati."""
+    _ecrire_passe_fausse(quatre_passes, 'bati2', 16, _tpz([16]), [34.6, 36.75, 34.75, 36.90004],
+                         zones=[[34.74, 36.88, 34.75, 36.90004], [34.6, 36.75, 34.61, 36.76]])
+    return quatre_passes
+
+
+ZONES_BATI = [[[34.7, 36.7], [34.72, 36.72]], [[34.78, 36.78], [34.8001, 36.8]]]
+ZONES_BATI2 = [[[34.74, 36.88], [34.75, 36.9001]], [[34.6, 36.75], [34.61, 36.76]]]
+
+
+def _passages(out):
+    return json.loads((out / 'alt-syria.tuiles.json').read_text(encoding='utf-8'))['passages']
+
+
+def test_couche_reunit_deux_passes_en_un_passage(avec_bati2, capsys):
+    assert _couche('large', 'syria', 'bati+bati2', 'aerodromes') == 0
+    doc = json.loads((avec_bati2 / 'alt-syria.tuiles.json').read_text(encoding='utf-8'))
+    assert list(doc) == ['format', 'couche', 'theatre', 'edition', 'ext', 'passages']
+    assert [p['nom'] for p in doc['passages']] == ['large', 'syria', 'bati', 'aerodromes']
+    p = doc['passages'][2]
+    assert list(p) == ['nom', 'minNativeZoom', 'maxNativeZoom', 'bounds', 'zones']
+    assert (p['minNativeZoom'], p['maxNativeZoom']) == (16, 16)
+    assert p['bounds'] == [[34.6, 36.7], [34.8001, 36.9001]]
+    assert p['zones'] == ZONES_BATI + ZONES_BATI2
+    lignes = capsys.readouterr().out.splitlines()
+    assert 'bati : niveaux 16 a 16, bounds [[34.6, 36.7], [34.8001, 36.9001]], 4 zone(s)' in lignes[2]
+
+
+def test_couche_passes_reunies_dans_l_ordre_donne(avec_bati2):
+    assert _couche('syria', 'bati2+bati') == 0
+    p = _passages(avec_bati2)[1]
+    assert p['nom'] == 'bati2' and p['zones'] == ZONES_BATI2 + ZONES_BATI
+    assert p['bounds'] == [[34.6, 36.7], [34.8001, 36.9001]]
+
+
+def test_couche_reunit_trois_passes(avec_bati2):
+    _ecrire_passe_fausse(avec_bati2, 'bati3', 16, _tpz([16]), [34.9, 36.6, 34.91, 36.61], zones=[[34.9, 36.6, 34.91, 36.61]])
+    assert _couche('syria', 'bati+bati2+bati3') == 0
+    passages = _passages(avec_bati2)
+    assert [p['nom'] for p in passages] == ['syria', 'bati']
+    assert passages[1]['zones'] == ZONES_BATI + ZONES_BATI2 + [[[34.9, 36.6], [34.91, 36.61]]]
+    assert passages[1]['bounds'] == [[34.6, 36.6], [34.91, 36.9001]]
+
+
+def test_couche_refuse_de_reunir_des_zooms_differents(avec_bati2, capsys):
+    _refus(avec_bati2, capsys, ['large', 'syria+bati'],
+           raison='passe bati : zooms cibles [16] differents de ceux de syria ([15]) : deux passes reunies ont les memes')
+
+
+def test_couche_refuse_de_reunir_une_passe_sans_zones(quatre_passes, capsys):
+    _ecrire_passe_fausse(quatre_passes, 'large2', 13, _tpz(range(8, 14)), [32.0, 35.0, 37.0, 42.0])
+    _refus(quatre_passes, capsys, ['large+large2'], raison='passe large : sans zones, elle ne peut pas etre reunie')
+
+
+@pytest.mark.parametrize('element', ['bati+', '+bati', 'bati++bati2'])
+def test_couche_refuse_un_nom_vide(avec_bati2, capsys, element):
+    _refus(avec_bati2, capsys, ['syria', element], raison=f"--passes '{element}' : [A-Za-z0-9_-]+ attendu")
+
+
+@pytest.mark.parametrize('passes', [['bati+bati'], ['bati', 'bati+bati2']])
+def test_couche_refuse_un_doublon_dans_des_passes_reunies(avec_bati2, capsys, passes):
+    _refus(avec_bati2, capsys, passes, raison='zone donnee deux fois : bati')
+
+
+def test_couche_refuse_le_meme_niveau_sans_plus(avec_bati2, capsys):
+    _refus(avec_bati2, capsys, ['bati', 'bati2'], None, 'bati2', 'meme niveau')
+
+
+def test_couche_refuse_un_niveau_absent_d_une_des_passes_reunies(avec_bati2, capsys):
+    def modifier(o):
+        p, m = _manifeste_de(o, 'bati2')
+        m['tiles_per_zoom'] = {}
+        p.write_text(json.dumps(m), encoding='utf-8')
+    _refus(avec_bati2, capsys, ['syria', 'bati+bati2'], modifier, 'bati', 'niveau 16')
+
+
 # ------------------------------------------------------------------ les fonctions pures de render/tiles.py
 
 def test_arrondi_exterieur():

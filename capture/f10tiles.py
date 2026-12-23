@@ -12,9 +12,9 @@ Usage (python -I capture/f10tiles.py ...) :
   zones-aerodromes <Theatre> [<Base> ...] [--sortie <geojson>]
                 -> les zones des aerodromes (couverture des mosaiques de charts) en GeoJSON, a donner comme --emprise d'une passe
                    (defaut : <work_dir>/out/tuiles/zones-aerodromes-<theatre>.geojson ; ne touche pas DCS)
-  couche    <Theatre> --couche alt|sat --edition <YYYYMMDD> --passes <zone> [<zone> ...]
+  couche    <Theatre> --couche alt|sat --edition <YYYYMMDD> --passes <zone>[+<zone> ...] [<zone> ...]
                 -> <work_dir>/out/tuiles/<couche>-<theatre>.tuiles.json : la couche faite de plusieurs passes, de la plus large a la
-                   plus fine (ne touche pas DCS)
+                   plus fine ; <zone>+<zone> reunit des passes de memes zooms en un passage (ne touche pas DCS)
   retoucher <Theatre> --couche alt|sat --base <zone> --retouche <zone> [--zoom-min <z>]
                 -> <work_dir>/out/tuiles/<couche>-<theatre>-<base>-<retouche> : les tuiles de la retouche qui la couvrent entierement, et les
                    niveaux du dessous refaits ; a decompresser par-dessus la base (ne touche pas DCS)
@@ -122,7 +122,7 @@ def _parser():
     sp.add_argument('theatre')
     sp.add_argument('--couche', required=True, choices=('alt', 'sat'))
     sp.add_argument('--edition', required=True)
-    sp.add_argument('--passes', required=True, nargs='+', help='noms de zone des passes')
+    sp.add_argument('--passes', required=True, nargs='+', help='noms de zone des passes ; <zone>+<zone> : un seul passage')
     sp = sub.add_parser('retoucher')
     sp.add_argument('theatre')
     sp.add_argument('--couche', required=True, choices=('alt', 'sat'))
@@ -843,12 +843,30 @@ def _boite_valide(v):
                                                        and math.isfinite(x) for x in v)
 
 
+def _reunir(passes):
+    """Un element de `--passes` : la passe seule telle quelle, ou les passes reunies par `+` en une seule, au nom de la premiere."""
+    if len(passes) == 1:
+        return passes[0]
+    tete = passes[0]
+    for p in passes[1:]:
+        if sorted(p['cibles']) != sorted(tete['cibles']):
+            _refus(f'passe {p["nom"]} : zooms cibles {sorted(p["cibles"])} differents de ceux de {tete["nom"]} '
+                   f'({sorted(tete["cibles"])}) : deux passes reunies ont les memes')
+    for p in passes:
+        if not p['zones']:
+            _refus(f'passe {p["nom"]} : sans zones, elle ne peut pas etre reunie')
+    niveaux = set().union(*(p['tpz'] for p in passes))
+    sud, ouest, nord, est = zip(*(p['bounds'] for p in passes))
+    return {'nom': tete['nom'], 'cibles': tete['cibles'], 'tpz': {z: min(p['tpz'].get(z, 0) for p in passes) for z in niveaux},
+            'bounds': [min(sud), min(ouest), max(nord), max(est)], 'zones': [v for p in passes for v in p['zones']]}
+
+
 def passages_de_couche(couche, cle, out, noms):
     """Les passages de la couche, du plus large au plus fin, lus aux manifestes et descriptions de `noms` sous `out` (regle des
     niveaux natifs : chaque zoom vient d'une seule passe). Refus (code 2) nommant la zone et la raison ; rien n'est ecrit."""
     out = Path(out)
-    passes = []
-    for nom in noms:
+
+    def lire(nom):
         base = f'{couche}-{cle}-{nom}'
         man = _lire_json_passe(out / f'{base}.json', nom, 'le manifeste')
         cfg = _lire_json_passe(out / f'{base}.config.json', nom, 'la description')
@@ -870,7 +888,9 @@ def passages_de_couche(couche, cle, out, noms):
         zones = man.get('zones', [])
         if not isinstance(zones, list) or not all(_boite_valide(v) for v in zones):
             _refus(f'passe {nom} : zones du manifeste illisibles')
-        passes.append({'nom': nom, 'cibles': zooms, 'tpz': tpz, 'bounds': bounds, 'zones': zones})
+        return {'nom': nom, 'cibles': zooms, 'tpz': tpz, 'bounds': bounds, 'zones': zones}
+
+    passes = [_reunir([lire(nom) for nom in element.split('+')]) for element in noms]
     passes.sort(key=lambda p: min(p['cibles']))
     passages, prec = [], None
     for p in passes:
@@ -902,10 +922,11 @@ def cmd_couche(a):
     cle = _theatre_cle(a.theatre)
     if not EDITION_RE.fullmatch(a.edition):
         _refus(f'--edition {a.edition!r} : AAAAMMJJ ou AAAAMMJJ-<lettre b a z> attendu')
-    for nom in a.passes:
-        if not re.fullmatch(r'[A-Za-z0-9_-]+', nom):
-            _refus(f'--passes {nom!r} : [A-Za-z0-9_-]+ attendu')
-    doublons = sorted({n for n in a.passes if a.passes.count(n) > 1})
+    for element in a.passes:
+        if not all(re.fullmatch(r'[A-Za-z0-9_-]+', nom) for nom in element.split('+')):
+            _refus(f'--passes {element!r} : [A-Za-z0-9_-]+ attendu')
+    noms = [nom for element in a.passes for nom in element.split('+')]
+    doublons = sorted({n for n in noms if noms.count(n) > 1})
     if doublons:
         _refus(f'zone donnee deux fois : {", ".join(doublons)}')
     out = f10capture.CFG.work_dir / 'out' / 'tuiles'
