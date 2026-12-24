@@ -87,7 +87,7 @@ def dhafra(samples, tmp_path_factory):
     w = tmp_path_factory.mktemp('dhafra')
     _link(samples / 'persiangulf', w / 'out' / 'persiangulf')
     path = w / 'config.json'
-    path.write_text(json.dumps({'work_dir': str(w), 'dcs_install': str(samples / 'dcs_install')}), encoding='utf-8')
+    path.write_text(json.dumps({'work_dir': str(w), 'dcs_install': str(samples / 'persiangulf' / 'dcs_install')}), encoding='utf-8')
     conf, _ = config.load_config(['x', '--config', str(path)])
     lines, err = [], io.StringIO()
     with contextlib.redirect_stderr(err):
