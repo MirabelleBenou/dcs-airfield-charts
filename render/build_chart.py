@@ -14,7 +14,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))      # python -I
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / 'capture'))
 
 import config as capture_config                                       # noqa: E402
-from render import analysis, approach, compose, export, vicinity                 # noqa: E402
+from render import analysis, approach, compose, dcsdata, export, gamedata, vicinity  # noqa: E402
 
 
 def parse_args(argv):
@@ -32,6 +32,11 @@ def parse_args(argv):
 def main(argv):
     cfg, rest = capture_config.load_config(argv)
     args = parse_args(rest[1:])
+    try:                                                  # an unknown theatre is refused before any capture is read
+        gamedata.game_theatre(args.theatre)
+    except dcsdata.DataError as e:
+        print(e, file=sys.stderr)
+        return 2
     year = args.annee if args.annee is not None else cfg.annee
     osm_dir = cfg.osm_dir
     out_root = Path(args.out) if args.out else Path(cfg.work_dir) / 'charts'

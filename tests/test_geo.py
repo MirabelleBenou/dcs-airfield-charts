@@ -39,7 +39,7 @@ def test_projection_proj_string_and_other_theatres():
     p = geo.Projection.for_theatre('germanycoldwar').params
     assert p.proj4() == ('+proj=tmerc +lat_0=0 +lon_0=21 +k_0=0.9996 +x_0=35427.619999985734 +y_0=-6061633.128000011 '
                          '+towgs84=0,0,0,0,0,0,0 +units=m +vunits=m +ellps=WGS84 +no_defs +axis=neu')
-    for name in ('Nevada', 'PersianGulf'):
+    for name in ('Iraq', 'Atlantis'):
         with pytest.raises(ImportError, match=name):
             geo.Projection.for_theatre(name)
 

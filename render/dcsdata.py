@@ -1,5 +1,5 @@
 """Faits du jeu : les fichiers releves dans l'editeur de mission de DCS (`render/gamedata.py` : aerodromes, pistes,
-parkings, radios) et beacons.lua (balises).
+parkings, radios ; pour neuf autres theatres, des faits de pydcs au meme format) et beacons.lua (balises).
 """
 import math
 import re

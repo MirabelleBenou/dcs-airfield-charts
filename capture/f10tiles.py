@@ -209,8 +209,8 @@ class Zone:
 def _projection(theatre):
     try:
         return geo.Projection.for_theatre(theatre)
-    except ImportError:
-        _refus(f'theatre inconnu du jeu : {theatre}')
+    except ImportError as e:
+        _refus(str(e))
 
 
 def grille_voulue(z):

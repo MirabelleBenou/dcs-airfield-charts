@@ -1,5 +1,6 @@
 """Chargeur des faits du jeu : `render/data/game/<Theatre>.json` (format `dcs-airfields-v1`, releve dans l'editeur de mission
-de DCS et importe par `tools/import_gamedata.py`).
+de DCS et importe par `tools/import_gamedata.py`). Nine more theatres have the same format in `render/data/pydcs/`,
+generated from pydcs by `tools/import_pydcs.py` (not surveyed in the game); pydcs itself is never imported here.
 
 `load_terrain(theatre)` rend un objet qui offre ce que le code lisait de pydcs, avec les memes noms d'attributs :
 `airports` (nom -> aerodrome, par id croissant), `bounds` (`top`, `left`, `bottom`, `right`), et pour chaque aerodrome
@@ -14,16 +15,31 @@ from pathlib import Path
 from . import geo
 
 GAME_DIR = Path(__file__).resolve().parent / 'data' / 'game'
+PYDCS_DIR = Path(__file__).resolve().parent / 'data' / 'pydcs'
 FORMAT = 'dcs-airfields-v1'
 
 # nom de theatre reconnu par geo.theatre_module -> nom du dossier du theatre dans le jeu (et du fichier)
 GAME_THEATRES = {'germany': 'GermanyColdWar', 'syria': 'Syria', 'caucasus': 'Caucasus'}
+# same, for the theatres whose facts come from pydcs (render/data/pydcs/); the name is the one of a .miz
+PYDCS_THEATRES = {'afghanistan': 'Afghanistan', 'falklands': 'Falklands', 'kola': 'Kola', 'marianaislands': 'MarianaIslands',
+                  'nevada': 'Nevada', 'normandy': 'Normandy', 'persiangulf': 'PersianGulf', 'sinai': 'SinaiMap',
+                  'thechannel': 'TheChannel'}
 
 # Bornes des theatres (x, z du jeu), de pydcs 84f6335 (LGPL-3.0) : les valeurs seules, aucun code recopie.
 BOUNDS = {
     'GermanyColdWar': (200000, -600000, -1100000, -300000),
     'Syria': (-320000, -579986, 300000, 579998),
     'Caucasus': (380000, -560000, -600000, 1130000),
+    # pydcs 1.0.0 (LGPL-3.0): values only, no code copied.
+    'Afghanistan': (532000, -534000, -1180000, 757000),
+    'Falklands': (74967, -114995, -129982, 129991),
+    'Kola': (900000, -900000, -315000, 855500),
+    'MarianaIslands': (10000000, -1000000, -300000, 500000),
+    'Nevada': (-166934.953125, -329334.875, -497177.65625, 209836.890625),
+    'Normandy': (-132707.84375, -389942.90625, 185756.15625, 165065.078125),
+    'PersianGulf': (-218768.75, -392081.9375, 197357.90625, 333129.125),
+    'SinaiMap': (-450000, -280000, 500000, 560000),
+    'TheChannel': (74967, -114995, -129982, 129991),
 }
 
 _HEAD_DIGITS = re.compile(r'^(\d+)')
@@ -99,7 +115,7 @@ class Airport:
 
 class Terrain:
     def __init__(self, name, dcs_version, airports, bounds):
-        self.name = name                    # nom du theatre dans le jeu (GermanyColdWar, Syria, Caucasus)
+        self.name = name                    # nom du theatre dans le jeu (GermanyColdWar, Syria, PersianGulf...)
         self.dcs_version = dcs_version
         self.airports = airports
         self.bounds = bounds
@@ -110,18 +126,25 @@ def _error(msg):
     return DataError(msg)
 
 
+def unknown_theatre_message(theatre):
+    """Refusal of an unknown theatre name: what was typed, then every known theatre, taken from the tables."""
+    known = sorted([*GAME_THEATRES.values(), *PYDCS_THEATRES.values()])
+    return f"unknown theatre '{theatre}'. Known theatres: {', '.join(known)}"
+
+
 def game_theatre(theatre):
-    """Nom du theatre dans le jeu (GermanyColdWar, Syria, Caucasus) d'un nom qu'accepte `geo.theatre_module` ; DataError
-    sinon."""
-    name = GAME_THEATRES.get(geo.theatre_module(str(theatre)))
+    """Nom du theatre dans le jeu (GermanyColdWar, Syria, PersianGulf...) d'un nom qu'accepte `geo.theatre_module` ;
+    DataError sinon."""
+    key = geo.theatre_module(str(theatre))
+    name = GAME_THEATRES.get(key) or PYDCS_THEATRES.get(key)
     if name is None:
-        raise _error(f'le jeu : aucun fichier de faits pour le theatre {theatre} (GermanyColdWar, Syria ou Caucasus)')
+        raise _error(unknown_theatre_message(theatre))
     return name
 
 
 @lru_cache(maxsize=None)
 def _document(name):
-    path = GAME_DIR / f'{name}.json'
+    path = (PYDCS_DIR if name in PYDCS_THEATRES.values() else GAME_DIR) / f'{name}.json'
     if not path.is_file():
         raise _error(f'le jeu : {path} absent (theatre {name})')
     doc = json.loads(path.read_text(encoding='utf-8'))
@@ -199,7 +222,7 @@ def _airport(a):
 
 
 def load_terrain(theatre):
-    """Terrain du theatre (objets neufs a chaque appel) ; DataError pour un theatre hors des trois ou un fichier absent."""
+    """Terrain du theatre (objets neufs a chaque appel) ; DataError pour un theatre inconnu ou un fichier absent."""
     name = game_theatre(theatre)
     doc = _document(name)
     airports = {}

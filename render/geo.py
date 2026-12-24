@@ -13,7 +13,8 @@ GRID_PROBE_M = 500.0
 # Lot « ac-germany » : theatres dont la cle courte n'a pas le nom du theatre DCS (GermanyColdWar, dossier du jeu
 # Mods/terrains/GermanyColdWar, a la cle `germany`, le nom de son module dans pydcs). Le nom du theatre reste
 # GermanyColdWar partout ailleurs (arguments, dossiers de capture et de sortie).
-THEATRE_MODULES = {'GermanyColdWar': 'germany'}
+# `SinaiMap` (the name in a .miz) and `Sinai` share the key `sinai`, the name of the pydcs module.
+THEATRE_MODULES = {'GermanyColdWar': 'germany', 'SinaiMap': 'sinai'}
 
 # Lot « ac-germany » : nom affiche d'un theatre (en-tete de la chart, titre du repertoire des heliports) ;
 # hors table : le nom du theatre en majuscules.
@@ -57,6 +58,16 @@ PROJECTIONS = {
     'germany': (21, 35427.619999985734, -6061633.128000011),
     'syria': (39, 282801.00000003993, -3879865.9999999935),
     'caucasus': (33, -99516.9999999732, -4998114.999999984),
+    # pydcs 1.0.0 (LGPL-3.0): dcs/terrain/<module>/projection.py, values only, no code copied.
+    'afghanistan': (63, -300150.0, -3759657.0),
+    'falklands': (-57, 147639.99999997593, 5815417.000000032),
+    'kola': (21, -62702.00000000087, -7543624.999999979),
+    'marianaislands': (147, 238417.99999989968, -1491840.000000048),
+    'nevada': (-117, -193996.80999964548, -4410028.063999966),
+    'normandy': (-3, -195526.00000000204, -5484812.999999951),
+    'persiangulf': (57, 75755.99999999645, -2894933.0000000377),
+    'sinai': (33, 169221.9999999585, -3325312.9999999693),
+    'thechannel': (3, 99376.00000000288, -5636889.00000001),
 }
 SCALE_FACTOR = 0.9996
 
@@ -93,7 +104,8 @@ class Projection:
     def for_theatre(cls, theatre):
         key = theatre_module(theatre)
         if key not in PROJECTIONS:
-            raise ModuleNotFoundError(f'aucune projection pour le theatre {theatre} (GermanyColdWar, Syria ou Caucasus)')
+            from . import gamedata
+            raise ModuleNotFoundError(gamedata.unknown_theatre_message(theatre))
         return cls(TransverseMercator(*PROJECTIONS[key]))
 
     def to_latlon(self, x, z):

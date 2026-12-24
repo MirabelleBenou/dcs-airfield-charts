@@ -450,7 +450,7 @@ def test_loader_atc_radio():
 
 
 def test_loader_refuses_other_theatre_or_missing_file(tmp_path, monkeypatch):
-    for name in ('Nevada', 'PersianGulf', 'GermanyCW'):
+    for name in ('Iraq', 'Atlantis', 'GermanyCW'):
         with pytest.raises(dcsdata.DataError, match=name):
             dcsdata.load_terrain(name)
     monkeypatch.setattr(gamedata, 'GAME_DIR', tmp_path)

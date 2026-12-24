@@ -12,6 +12,11 @@ Each version is a GitHub release, tagged `AC-V<major>.<minor>.<patch>`. A new ve
 
 ## Unreleased
 
+**Nine more theatres for the tools: Afghanistan, Falklands, Kola, Mariana Islands, Nevada, Normandy, Persian Gulf, Sinai and The Channel.**
+
+- `capture/f10tiles.py` and `render/build_chart.py` now accept them. Their airfields, runways, tower radios and parking stands, and their map projection, come from pydcs, not from a survey in the game: on these theatres the charts have no H1, H2… junction marks. No chart is published for them yet.
+- An unknown theatre name is now refused with the list of the known ones.
+
 **Map tiles: areas captured later can join a pass of the same zoom.**
 
 - In `couche`, passes joined by `+` (`--passes large syria towns+towns2 airfields`) are described as a single pass: it takes the name of the first one, the areas of all of them, and the bounds that hold them all. They must have the same target zoom, and each must be made of areas. The tiles of a joined pass go in the same folder as those of the first. Two passes on the same zoom without `+` are still refused.

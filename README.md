@@ -95,9 +95,11 @@ What a chart shows: pavement, runways and their markings, buildings and hardened
 1. Copy `ChartsCaptureHook.lua` to `Saved Games\DCS...\Scripts\ChartsCapture\`.
 2. Append to the end of `Saved Games\DCS...\Scripts\Export.lua`:
    `dofile(lfs.writedir()..[[Scripts\ChartsCapture\ChartsCaptureHook.lua]])`
-3. Python 3.12+ with `numpy`, `mss`, `pillow`.
+3. Python 3.12+, then `python -m pip install -r requirements.txt`. To capture and make map tiles only, `python -m pip install numpy pillow mss opencv-python-headless shapely pyproj` is enough.
 4. Set up the configuration (see below).
 5. Start a mission on the theatre you want, open the F10 map in Alt mode, hide labels and units, keep DCS in the foreground; then run `python -I capture/f10capture.py capture <Theatre> <Base>`.
+
+**Theatres.** The tools know Syria, GermanyColdWar and Caucasus from surveys made in the game, and Afghanistan, Falklands, Kola, MarianaIslands, Nevada, Normandy, PersianGulf, SinaiMap and TheChannel from pydcs. The second group has not been tried in the game by us yet: colours of the F10 map may differ from one theatre to another, so check your first capture.
 
 ### Configuration
 
@@ -142,6 +144,8 @@ python -I capture/f10tiles.py zones-aerodromes <Theatre> [<Base> ...] [--sortie 
 python -I capture/f10tiles.py couche <Theatre> --couche alt|sat --edition <YYYYMMDD> --passes <zone>[+<zone> ...] [<zone> ...]
 python -I capture/f10tiles.py retoucher <Theatre> --couche alt|sat --base <zone> --retouche <zone> [--zoom-min <z>]
 ```
+
+**Which zoom.** Start with `--zoom 13` for a whole theatre: `tuiler` builds zooms 12 down to 8 from it. A target zoom below 13 needs a camera altitude that has never been tried. Use 15 for detail, 16 or 17 for small areas only: each zoom level takes about four times as many images as the one before.
 
 - `plan` computes the grid (the scale of the tiles of the target zoom at the highest latitude of the extent, the camera altitude it needs, the number of images and tiles, the disk space) and writes `grille.json` under `<work_dir>/tuiles_brut/<layer>-<theatre>-z<zoom>-<zone>/`. It does not touch DCS. The extent is a GeoJSON polygon (`--emprise`, used as it is) or a latitude/longitude rectangle (`--rectangle`).
 - `capture` plays the grid, one image per cell, in a serpentine order; it calibrates the camera scale at the start of each run, checks the map mode, and resumes where it stopped (a cell whose image exists is skipped). `--duree-max-s` makes it stop by itself, cleanly, before that time. A cell where the screen does not change at all (sea, flat desert) is taken after 3 s of stillness.
@@ -334,4 +338,5 @@ None of their drawings or data is copied here: these charts are generated from t
 
 The principle — driving the F10 camera from `Export.lua` and capturing the screen — comes from the map generator of [DCS Olympus](https://github.com/Pax1601/DCSOlympus). No code is taken from it.
 
+Map projections, and the airfield data of the theatres not surveyed in the game: [pydcs](https://github.com/pydcs/dcs) (LGPL-3.0); values only, no code is taken from it.
 DCS World is a trademark of Eagle Dynamics SA. This project is neither made nor endorsed by Eagle Dynamics.
