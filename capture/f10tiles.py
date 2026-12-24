@@ -57,6 +57,7 @@ from render import tiles as T
 
 RECOUVREMENT_PX = 32            # recouvrement de chaque cote d'une case (pas l'OVERLAP de f10capture)
 PAS_ETALONNAGE_PX = 300         # pas de l'etalonnage, en pixels a l'echelle prevue (f10capture.CALIB_STEP_M vaut 200 m, fixe)
+ESSAIS_ETALONNAGE = 5           # aerodromes essayes quand l'image de l'etalonnage est illisible
 WEBP_CAPTURE = {'lossless': True, 'quality': 0, 'method': 0}   # image Sat sans perte, la plus rapide (<= 0,5 s pour 3 350 x 1 404 px)
 ESTIM_IMAGE_O = {'alt': 3 * 10 ** 6, 'sat': 6 * 10 ** 6}   # taille d'une image avant la premiere
 RESERVE_DISQUE_O = 10 * 10 ** 9
@@ -317,18 +318,27 @@ def _ecrire_image(img, chemin, couche):
     os.replace(tmp, chemin)
 
 
+def _aerodromes_par_distance(theatre, x, zc):
+    """[(nom, x, z)] des aerodromes du theatre (le jeu), du plus proche de (x, zc) au plus lointain ; AskCdP s'il n'y en a aucun."""
+    from render import dcsdata
+    airports = sorted(dcsdata.load_terrain(theatre).airports.values(),
+                      key=lambda ap: math.hypot(ap.position.x - x, ap.position.y - zc))
+    if not airports:
+        raise f10capture.AskCdP(f'ARRET : aucun aerodrome du jeu pour {theatre}')
+    return [(ap.name, float(ap.position.x), float(ap.position.y)) for ap in airports]
+
+
 def _terrain_aerodrome_proche(theatre, x, zc):
     """(nom, x, z) de l'aerodrome du theatre (le jeu) le plus proche de (x, zc)."""
-    from render import dcsdata
-    terrain = dcsdata.load_terrain(theatre)
-    best = None
-    for ap in terrain.airports.values():
-        d = math.hypot(ap.position.x - x, ap.position.y - zc)
-        if best is None or d < best[0]:
-            best = (d, ap.name, float(ap.position.x), float(ap.position.y))
-    if best is None:
-        raise f10capture.AskCdP(f'ARRET : aucun aerodrome du jeu pour {theatre}')
-    return best[1], best[2], best[3]
+    return _aerodromes_par_distance(theatre, x, zc)[0]
+
+
+def _illisible(e):
+    """L'etalonnage a echoue parce que l'image est illisible (desert uni, mer) : aucun deplacement mesure, ou quatre mesures qui ne
+    s'accordent pas. `calibrate` ne distingue « aucun deplacement » d'une image non stable que par son message."""
+    if e.result is None:
+        return str(e).startswith('aucun deplacement mesure')
+    return e.result.get('max_spread_rel', 0.0) > f10capture.CALIB_SPREAD_MAX
 
 
 def _verifier_disque(z, restantes):
@@ -385,7 +395,9 @@ def _etalonner(z, g):
          CONTROLE_MODE_ATTENTE_S s, jusqu'a CONTROLE_MODE_LECTURES lectures (l'image fausse reste sous `mode_lecture_<n>.png`) ;
       3. une seconde prise au point de decalage, ignoree comme la premiere : le point de controle est aussi, le plus souvent, le
          premier coin de l'etalonnage, que `calibrate` prendrait sans voir de changement ;
-      4. l'etalonnage (`calibrate`), a l'altitude commandee de la passe, sur l'aerodrome le plus proche du centre de la zone.
+      4. l'etalonnage (`calibrate`), a l'altitude commandee de la passe, sur l'aerodrome le plus proche du centre de la zone ; si
+         l'image y est illisible (`_illisible`), sur le suivant, ESSAIS_ETALONNAGE aerodromes au plus (dossiers `essai_<n>`), puis
+         a l'echelle prevue (`calibrated` faux, `reason`). Tout autre echec arrete la passe.
     Retourne l'enregistrement de l'etalonnage (note au grille.json).
     Le pas de `calibrate` (200 m, fixe) est porte pendant l'etalonnage a PAS_ETALONNAGE_PX pixels a l'echelle prevue, puis remis."""
     alt = g['commanded_alt_m']
@@ -394,9 +406,8 @@ def _etalonner(z, g):
     zs = [c['z'] for c in g['cases']]
     cx, cz = (min(xs) + max(xs)) / 2, (min(zs) + max(zs)) / 2
     pt = point_controle_mode(z.theatre, cx, cz)
-    nom, ax, az = _terrain_aerodrome_proche(z.theatre, cx, cz)
+    aerodromes = _aerodromes_par_distance(z.theatre, cx, cz)[:ESSAIS_ETALONNAGE]
     m = f10capture.MARGIN_ZONE_M
-    zone = {'x_min': ax - m, 'x_max': ax + m, 'z_min': az - m, 'z_max': az + m}
     odir = _dossier_etalonnage(z.dossier)
     # La camera peut deja etre au point de controle (refus de mode d'une passe precedente) : une prise au point de decalage, dont
     # l'image n'est ni lue ni enregistree et le resultat ignore, la fait quitter ; la prise du mode voit alors un changement.
@@ -436,15 +447,32 @@ def _etalonner(z, g):
     decaler()
     pas_avant = f10capture.CALIB_STEP_M
     f10capture.CALIB_STEP_M = PAS_ETALONNAGE_PX * pred
+    cal, raison = None, None
     try:
-        cal = f10capture.calibrate(zone, alt, pred, odir, f'{nom} (tuiles)')
-    except f10capture.CalibrationFailed as e:
-        raise f10capture.AskCdP(str(e))
+        for essai, (nom, ax, az) in enumerate(aerodromes, 1):
+            zone = {'x_min': ax - m, 'x_max': ax + m, 'z_min': az - m, 'z_max': az + m}
+            dossier = odir if essai == 1 else odir / f'essai_{essai}'      # un essai n'ecrase pas les images du precedent
+            dossier.mkdir(exist_ok=True)
+            try:
+                cal = f10capture.calibrate(zone, alt, pred, dossier, f'{nom} (tuiles)')
+                break
+            except f10capture.CalibrationFailed as e:
+                if not _illisible(e):
+                    raise f10capture.AskCdP(str(e))
+                raison = str(e)
+                _log(f'calibration unreadable at {nom} (attempt {essai}/{len(aerodromes)}): {raison}')
     finally:
         f10capture.CALIB_STEP_M = pas_avant
-    return {'time': datetime.now().isoformat(timespec='seconds'), 'airfield': nom, 'alt_m': alt, 'mpp_predicted': pred,
-            'mpp': cal['mean'], 'measures': cal['measures'], 'spread_rel': cal['max_spread_rel'],
-            'dev_vs_predicted_rel': cal['dev_vs_predicted_rel'], 'align_deg': cal['align_deg_max'],
+    if cal is None:
+        nom = aerodromes[0][0]
+        _log(f'WARNING calibration unreadable on {len(aerodromes)} airfields: the pass goes on with the predicted scale '
+             f'{pred:.5f} m/px')
+        mesure = {'mpp': pred, 'measures': [], 'spread_rel': None, 'dev_vs_predicted_rel': None, 'align_deg': None,
+                  'calibrated': False, 'reason': raison}
+    else:
+        mesure = {'mpp': cal['mean'], 'measures': cal['measures'], 'spread_rel': cal['max_spread_rel'],
+                  'dev_vs_predicted_rel': cal['dev_vs_predicted_rel'], 'align_deg': cal['align_deg_max'], 'calibrated': True}
+    return {'time': datetime.now().isoformat(timespec='seconds'), 'airfield': nom, 'alt_m': alt, 'mpp_predicted': pred, **mesure,
             'calib_step_px': PAS_ETALONNAGE_PX, 'mode': mode, 'aplat': aplat, 'saturation': sat, 'folder': odir.name,
             'mode_airfield': pt['airfield'], 'mode_alt_m': pt['alt_m'], 'mode_image': img_mode.name,
             'mode_lectures': n, 'mode_essais': essais}

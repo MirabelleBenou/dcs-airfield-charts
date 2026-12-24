@@ -47,6 +47,7 @@ jobs:
             echantillons/relief_maquette/
             echantillons/tuiles/
             echantillons/germanycoldwar/
+            echantillons/persiangulf/
             lots/ac-panneaux-lecture/
 
       - name: Guard, samples present

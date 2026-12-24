@@ -763,12 +763,13 @@ def in_zone(r, zones, grid_by_rw):
 
 
 # ---------- piste detectee par render/runways (recoupement) ----------
-def detected_runways(theatre, img, pav, g, ap, log=None):
+def detected_runways(theatre, img, pav, g, ap, log=None, colours=None):
     facts = dcsdata.airport_facts(ap)
     proj = geo.Projection.for_theatre(theatre)
     lat, lon = proj.to_latlon(facts.x, facts.z)
     decl = geo.declination(lat, lon, 1985.0)
-    clear = vector.clear_marking_mask(img)
+    colours = colours or vector.recognise_colours(img, g.mpp, theatre) or 'reference'
+    clear = vector.clear_marking_mask(img, colours)
 
     def mag_heading(ln):
         az = math.degrees(math.atan2(ln['d'][1], ln['d'][0]))
@@ -811,7 +812,9 @@ def analyse_base(theatre, folder, r, with_detection=True, log=None):
     if raw is None or not raw.get('runway_geometry'):
         res['skip'] = 'aucune piste du jeu'
         return res, None
-    pav = vector.pavement_mask(img, g.mpp, theatre)
+    colours = vector.recognise_colours(img, g.mpp, theatre) or 'reference'
+    raw_colours = {'colours': colours} if colours == 'raw' else {}
+    pav = vector.pavement_mask(img, g.mpp, theatre, **raw_colours)
     rws = [RW(rg, i) for i, rg in enumerate(raw['runway_geometry']) if float(rg['length']) >= PISTE_MIN_M]
     if not rws:
         res['skip'] = 'pistes du jeu toutes < 300 m'
@@ -831,7 +834,7 @@ def analyse_base(theatre, folder, r, with_detection=True, log=None):
     det = []
     if with_detection:
         try:
-            det = detected_runways(theatre, img, pav, g, ap)
+            det = detected_runways(theatre, img, pav, g, ap, colours=colours)
         except Exception as ex:  # noqa: BLE001
             res['detection_erreur'] = repr(ex)
     res['runways'] = []

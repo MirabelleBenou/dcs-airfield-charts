@@ -12,6 +12,14 @@ Each version is a GitHub release, tagged `AC-V<major>.<minor>.<patch>`. A new ve
 
 ## Unreleased
 
+**The tools now read captures made with the game's own colours.**
+
+- `render/build_chart.py` recognises whether a capture has the colours of DCS or those of the ReShade preset used for the published charts, and reads runways, markings and buildings accordingly. With any other colours it stops and says so, instead of drawing a wrong chart. The published charts do not change.
+- On the theatres whose airfields come from pydcs, a runway with markings is preferred to a longer taxiway, and a runway without any marking gives a warning.
+- A `beacons.lua` that repeats the ILS beacons as ICLS beacons no longer hides the ILS.
+- `capture/f10tiles.py` tries up to five airfields when the ground is too plain to measure the camera scale (flat desert on the Alt map), then goes on with the predicted scale and a warning.
+- Building detection needs much less memory on large airfields.
+
 **Nine more theatres for the tools: Afghanistan, Falklands, Kola, Mariana Islands, Nevada, Normandy, Persian Gulf, Sinai and The Channel.**
 
 - `capture/f10tiles.py` and `render/build_chart.py` now accept them. Their airfields, runways, tower radios and parking stands, and their map projection, come from pydcs, not from a survey in the game: on these theatres the charts have no H1, H2… junction marks. No chart is published for them yet.

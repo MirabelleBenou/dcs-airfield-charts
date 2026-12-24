@@ -99,7 +99,9 @@ What a chart shows: pavement, runways and their markings, buildings and hardened
 4. Set up the configuration (see below).
 5. Start a mission on the theatre you want, open the F10 map in Alt mode, hide labels and units, keep DCS in the foreground; then run `python -I capture/f10capture.py capture <Theatre> <Base>`.
 
-**Theatres.** The tools know Syria, GermanyColdWar and Caucasus from surveys made in the game, and Afghanistan, Falklands, Kola, MarianaIslands, Nevada, Normandy, PersianGulf, SinaiMap and TheChannel from pydcs. The second group has not been tried in the game by us yet: colours of the F10 map may differ from one theatre to another, so check your first capture.
+**Theatres.** The tools know Syria, GermanyColdWar and Caucasus from surveys made in the game, and Afghanistan, Falklands, Kola, MarianaIslands, Nevada, Normandy, PersianGulf, SinaiMap and TheChannel from pydcs. The second group has not been surveyed in the game: check your first chart against the F10 map.
+
+**Colours.** Capture with the game's own colours: turn off ReShade, colour filters and HDR, and leave the DCS gamma at its default. `build_chart.py` stops when it does not recognise the colours of a capture. The published charts were captured with a ReShade preset, which it also recognises.
 
 ### Configuration
 

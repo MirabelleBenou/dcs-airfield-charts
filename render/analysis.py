@@ -334,6 +334,14 @@ def threshold_elev_ft(pts, pos):
     return thr, (None if dmin <= THRESHOLD_ELEV_MAX_M else dmin)
 
 
+def colour_refusal(img, theatre):
+    """Texte du refus d'une mosaique dont les couleurs ne sont d'aucun jeu connu."""
+    common = '; '.join(f'{r},{g},{b}' for r, g, b in vector.common_colours(img))
+    return (f'the colours of this capture are not those of the F10 map in Alt mode for {gamedata.game_theatre(theatre)} '
+            f'(most common: {common}). Turn off ReShade, colour filters and HDR, put the DCS gamma back to its default, '
+            'then capture again in Alt mode.')
+
+
 def analyze(cfg, theatre, base, year=1985.0, icao=None, osm_path=None, osm_dir=None, log=print):
     out_root = Path(cfg.work_dir) / 'out' / theatre.lower()
     folder = out_root / base
@@ -369,9 +377,17 @@ def analyze(cfg, theatre, base, year=1985.0, icao=None, osm_path=None, osm_dir=N
         log(f'balise world {b.type} {b.callsign} a {d:.0f} m')
 
     log(f'{base} -> {facts.name} (id {facts.id}), mosaique {g.width}x{g.height}, {g.mpp:.4f} m/px')
-    pav = vector.pavement_mask(img, g.mpp, theatre)
+    refs = [(f'{m.name}/{o.name}', m.heading) for m, o in facts.rw_refs]
+    colours = vector.recognise_colours(img, g.mpp, theatre)
+    if colours is None and refs:                           # refus avant toute detection, pistes en herbe comprises
+        raise ChartError(colour_refusal(img, theatre))
+    if colours == 'raw':
+        log('F10 colours: raw DCS colours')
+    colours = colours or 'reference'
+    pydcs_facts = gamedata.from_pydcs(theatre)
+    pav = vector.pavement_mask(img, g.mpp, theatre, colours)
     heli_mode = bool(facts.slots) and all(sl.heli_only for sl in facts.slots)
-    clear = vector.clear_marking_mask(img)
+    clear = vector.clear_marking_mask(img, colours)
     lat, lon = proj.to_latlon(facts.x, facts.z)
     decl = geo.declination(lat, lon, year)
     conv = proj.convergence(facts.x, facts.z)
@@ -383,10 +399,10 @@ def analyze(cfg, theatre, base, year=1985.0, icao=None, osm_path=None, osm_dir=N
         az = math.degrees(math.atan2(ln['d'][1], ln['d'][0]))
         return (az + proj.convergence(*ln['p']) - decl) % 180.0
 
-    refs = [(f'{m.name}/{o.name}', m.heading) for m, o in facts.rw_refs]
     if refs:
         rws = runways.detect_runways(img, pav, g, clear, refs=refs, heading_fn=mag_heading, log=log,
-                                     second_pass_min=runways.HELI_SPARE_SEGMENT_MIN_M if heli_mode else None)
+                                     second_pass_min=runways.HELI_SPARE_SEGMENT_MIN_M if heli_mode else None,
+                                     marked_first=pydcs_facts)
         entry = []
         detected = bool(rws)
         if not rws:                                       # lot germany-2932 : le numero ne suit pas la piste vue -> le cap du jeu
@@ -394,7 +410,8 @@ def analyze(cfg, theatre, base, year=1985.0, icao=None, osm_path=None, osm_dir=N
             if entry:
                 refs_game = runways.game_heading_refs(refs, [(m.name, o.name) for m, o in facts.rw_refs], entry, proj.convergence, decl)
                 rws = runways.detect_runways(img, pav, g, clear, refs=refs_game, heading_fn=mag_heading, log=log,
-                                             second_pass_min=runways.HELI_SPARE_SEGMENT_MIN_M if heli_mode else None)
+                                             second_pass_min=runways.HELI_SPARE_SEGMENT_MIN_M if heli_mode else None,
+                                             marked_first=pydcs_facts)
                 if rws:
                     detected = True
                     log('pistes appariees au cap du jeu (runway_geometry) : ' + ', '.join(refs_game[r.ref][0] for r in rws))
@@ -412,6 +429,11 @@ def analyze(cfg, theatre, base, year=1985.0, icao=None, osm_path=None, osm_dir=N
             if not entry:
                 entry = dcsdata.declared_runways(theatre, base, facts.name)
             rws = runways.game_overrides(rws, entry, [(m.name, o.name) for m, o in facts.rw_refs], log)
+        if pydcs_facts:                                    # piste en dur sans marquage vu : ses extremites ne sont pas sures
+            for r in rws:
+                if r.surface == 'dur' and r.n_blocks < runways.MARK_BLOCKS_MIN:
+                    print(f'WARNING runway {refs[r.ref][0]}: no runway marking seen on the map, its ends may be wrong: check them.',
+                          file=sys.stderr)
     else:
         rws = []                                          # lot heliports (4.2) : aucune piste dans le jeu, la detection ne tourne pas
         log('aucune piste dans le jeu : detection des pistes non lancee')
@@ -420,7 +442,7 @@ def analyze(cfg, theatre, base, year=1985.0, icao=None, osm_path=None, osm_dir=N
         log(f'revetement : {n_comp} composantes, {n_drop} ecartees (loin des pistes et des parkings)')
     else:
         log('revetement : aucune piste detectee, masque non filtre')       # mode helicoptere : le masque reste tel quel
-    bld, n_bld = vector.building_mask(img, pav, g.mpp, theatre)           # les batiments se gardent a 60 m du revetement filtre
+    bld, n_bld = vector.building_mask(img, pav, g.mpp, theatre, colours)  # les batiments se gardent a 60 m du revetement filtre
     f10_img = None
     if heli_mode and not rws:                              # lot heliports-fond (4.1, 4.3) : le plan prend le fond de la F10
         r, c = g.xz_to_rc(facts.x, facts.z)

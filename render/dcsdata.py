@@ -67,6 +67,8 @@ def parse_beacons_lua(path):
         pos = re.search(r'position\s*=\s*\{\s*([-\d.eE+]+)\s*,\s*([-\d.eE+]+)\s*,\s*([-\d.eE+]+)\s*\}', blk)
         if typ is None or pos is None:
             continue
+        if typ.startswith('ICLS_') and m.group(1) in out:
+            continue                                   # un bloc ICLS qui reprend un beaconId (celui d'un ILS) ne le remplace pas
         ch = grab(r'channel\s*=\s*(\d+)', int)
         freq = grab(r'frequency\s*=\s*([-\d.eE+]+)', float) or 0.0
         if typ in NDB_TYPES and freq >= NDB_HZ_TROP_HAUT:

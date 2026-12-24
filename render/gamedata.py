@@ -142,6 +142,11 @@ def game_theatre(theatre):
     return name
 
 
+def from_pydcs(theatre):
+    """True if the facts of this theatre come from pydcs (render/data/pydcs/), not from a survey made in the game."""
+    return game_theatre(theatre) in PYDCS_THEATRES.values()
+
+
 @lru_cache(maxsize=None)
 def _document(name):
     path = (PYDCS_DIR if name in PYDCS_THEATRES.values() else GAME_DIR) / f'{name}.json'

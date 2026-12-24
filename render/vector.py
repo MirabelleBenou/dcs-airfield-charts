@@ -13,6 +13,19 @@ BUILDING_RGB, BUILDING_TOL = (78, 74, 58), 14
 PALETTES = {
     'Caucasus': {'pavement': ((214, 210, 182), 12), 'building': ((22, 24, 22), 10)},
 }
+# Deux jeux de couleurs : 'reference' (les constantes et PALETTES ci-dessus, celles du prereglage ReShade des charts publiees) et
+# 'raw', les couleurs de DCS sans filtre. RAW_PALETTES : les theatres qui different de RAW_PAVEMENT / RAW_BUILDING.
+COLOUR_SETS = ('reference', 'raw')
+RAW_PAVEMENT, RAW_BUILDING = ((148, 145, 132), 12), ((90, 88, 74), 14)
+RAW_PALETTES = {
+    'Caucasus': {'pavement': ((197, 195, 172), 12), 'building': ((39, 39, 39), 10)},
+    'MarianaIslands': {'pavement': ((157, 160, 151), 12), 'building': ((76, 65, 76), 14)},
+}
+RAW_MARKING_MIN = 215                  # marquage clair en 'raw' : le plus petit des trois canaux le depasse
+# Reconnaissance du jeu : pixels a +- RECOGNISE_TOL par canal du revetement ou du batiment de chaque jeu. Le plus grand gagne s'il
+# fait RECOGNISE_MIN_M2 au moins et RECOGNISE_RATIO fois l'autre au moins.
+RECOGNISE_TOL, RECOGNISE_MIN_M2, RECOGNISE_RATIO = 2, 500.0, 5.0
+BAND_ROWS = 512                        # lecture de la mosaique par bandes de lignes (memoire)
 PAVEMENT_CLOSE_M, PAVEMENT_OPEN_M = 2.0, 2.5
 PAVEMENT_HOLE_M2, PAVEMENT_MIN_M2 = 400.0, 1500.0
 PAVEMENT_SIMPLIFY_M = 0.8
@@ -25,13 +38,16 @@ BUILDING_SIMPLIFY_M, BUILDING_MIN_M2 = 0.5, 40.0
 RUNWAY_NEAR_M, PARKING_NEAR_M = 30.0, 60.0
 
 
-def palette(theatre=None):
-    """{'pavement': (rgb, tol), 'building': (rgb, tol)} de la F10 du theatre `theatre` (nom DCS) ; hors de PALETTES (ou sans nom) :
-    les constantes du module."""
+def palette(theatre=None, colours='reference'):
+    """{'pavement': (rgb, tol), 'building': (rgb, tol)} de la F10 du theatre `theatre` (nom DCS), dans le jeu de couleurs
+    `colours` ('raw', sinon 'reference') ; theatre hors de la table du jeu (ou sans nom) : les constantes du jeu."""
     key = (theatre or '').replace(' ', '').lower()
-    for name, pal in PALETTES.items():
+    raw = colours == 'raw'
+    for name, pal in (RAW_PALETTES if raw else PALETTES).items():
         if name.replace(' ', '').lower() == key:
             return pal
+    if raw:
+        return {'pavement': RAW_PAVEMENT, 'building': RAW_BUILDING}
     return {'pavement': (PAVEMENT_RGB, PAVEMENT_TOL), 'building': (BUILDING_RGB, BUILDING_TOL)}
 
 
@@ -43,10 +59,40 @@ def near_color(img, rgb, tol):
     return m
 
 
-def clear_marking_mask(img):
-    """Marquage clair : R > 200 et G > 200 et |R - G| < 8 et 130 < B < 178."""
+def clear_marking_mask(img, colours='reference'):
+    """Marquage clair : R > 200 et G > 200 et |R - G| < 8 et 130 < B < 178 ; en 'raw' (marquage blanc), les trois canaux > 215."""
+    if colours == 'raw':
+        return (img[:, :, 0] > RAW_MARKING_MIN) & (img[:, :, 1] > RAW_MARKING_MIN) & (img[:, :, 2] > RAW_MARKING_MIN)
     r, g, b = (img[:, :, k].astype(np.int16) for k in range(3))
     return (r > 200) & (g > 200) & (np.abs(r - g) < 8) & (b > 130) & (b < 178)
+
+
+def recognise_colours(img, mpp, theatre=None):
+    """Jeu de couleurs de la mosaique du theatre `theatre` : 'reference', 'raw' ou None (aucun ne gagne). Compte, pour chaque jeu,
+    les pixels a +- 2 par canal de son revetement ou de son batiment (les terrains en herbe se reconnaissent a leurs batiments)."""
+    palettes = {c: palette(theatre, c) for c in COLOUR_SETS}
+    count = dict.fromkeys(COLOUR_SETS, 0)
+    for r in range(0, img.shape[0], BAND_ROWS):
+        band = img[r:r + BAND_ROWS]
+        for c, pal in palettes.items():
+            m = near_color(band, pal['pavement'][0], RECOGNISE_TOL) | near_color(band, pal['building'][0], RECOGNISE_TOL)
+            count[c] += int(np.count_nonzero(m))
+    other, best = sorted(COLOUR_SETS, key=count.get)
+    if count[best] * mpp * mpp >= RECOGNISE_MIN_M2 and count[best] >= RECOGNISE_RATIO * count[other]:
+        return best
+    return None
+
+
+def common_colours(img, n=3):
+    """Les `n` couleurs (r, g, b) les plus frequentes de l'image, la plus frequente d'abord (par bandes de lignes)."""
+    count = np.zeros(1 << 24, np.int64)
+    for r in range(0, img.shape[0], BAND_ROWS):
+        band = img[r:r + BAND_ROWS]
+        code = (band[:, :, 0].astype(np.int32) << 16) | (band[:, :, 1].astype(np.int32) << 8) | band[:, :, 2]
+        values, k = np.unique(code, return_counts=True)
+        count[values] += k
+    top = np.argsort(-count, kind='stable')[:n]
+    return [(int(v) >> 16, (int(v) >> 8) & 255, int(v) & 255) for v in top if count[v]]
 
 
 def disk(diameter_m, mpp):
@@ -86,10 +132,10 @@ def keep_components(mask, min_area_m2, mpp, connectivity=8):
     return keep[lab]
 
 
-def pavement_mask(img, mpp, theatre=None):
+def pavement_mask(img, mpp, theatre=None, colours='reference'):
     """Revetement : couleur +-12 (celle de la palette du theatre), fermeture 2 m, trous < 400 m2 combles, ouverture 2,5 m,
     composantes >= 1 500 m2."""
-    m = near_color(img, *palette(theatre)['pavement'])
+    m = near_color(img, *palette(theatre, colours)['pavement'])
     m = close_mask(m, PAVEMENT_CLOSE_M, mpp)
     m = fill_small_holes(m, PAVEMENT_HOLE_M2, mpp)
     m = open_mask(m, PAVEMENT_OPEN_M, mpp)
@@ -152,29 +198,25 @@ def distance_to_mask_m(mask, mpp):
     return cv2.distanceTransform((~mask).view(np.uint8), cv2.DIST_L2, 3) * mpp
 
 
-def building_mask(img, pav, mpp, theatre=None):
+def building_mask(img, pav, mpp, theatre=None, colours='reference'):
     """Batiments : couleur +-14 (celle de la palette du theatre), ouverture 1 m, composantes (>= 40 m2) a moins de 60 m du revetement ; puis les trous
     (composantes 4-connexes du complement, <= 40 m2, hors bord de la mosaique) sont combles : ce sont les numeros de
     parking imprimes par la carte F10 dans les abris. Le nombre de batiments renvoye est celui d'avant le comblement."""
     max_hole_m2 = 40.0
-    m = near_color(img, *palette(theatre)['building'])
+    m = near_color(img, *palette(theatre, colours)['building'])
     m = open_mask(m, BUILDING_OPEN_M, mpp)
     n, lab, stats, _ = cv2.connectedComponentsWithStats(m.view(np.uint8), connectivity=8)
     if n <= 1:
         return m, n
     dist = distance_to_mask_m(pav, mpp)
     dmin = np.full(n, np.inf)
-    flat = lab.ravel()
-    order = np.argsort(flat, kind='stable')
-    sl = flat[order]
-    starts = np.searchsorted(sl, np.arange(n))
-    dflat = dist.ravel()[order]
-    dmin[1:] = np.minimum.reduceat(dflat, starts[1:])
+    comp = lab > 0                                   # les seuls pixels des composantes : pas de tri de la mosaique entiere
+    np.minimum.at(dmin, lab[comp], dist[comp])
     keep = np.zeros(n, bool)
     area = stats[:, cv2.CC_STAT_AREA] * mpp * mpp
     keep[1:] = (dmin[1:] < BUILDING_NEAR_M) & (area[1:] >= BUILDING_MIN_M2)
     mk = keep[lab]
-    del lab, flat, order, sl, dflat, dist            # memoire : la mosaique de Damascus pese des centaines de Mpx
+    del lab, comp, dist                              # memoire : la mosaique de Damascus pese des centaines de Mpx
     # trous : composantes 4-connexes du complement, de moins de 40 m2 et qui ne touchent pas le bord
     nb, labb, stb, _ = cv2.connectedComponentsWithStats((~mk).view(np.uint8), connectivity=4)
     h, w = mk.shape

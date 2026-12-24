@@ -46,12 +46,16 @@ def main(argv):
         print(msg)
         if compose.LOG_ERROR_LABEL in str(msg):          # lot ac-taxiways-etiquettes : un nom sans place fait sortir avec 3
             label_errors.append(msg)
-    data = analysis.analyze(cfg, args.theatre, args.base, year, args.icao, args.osm, osm_dir, log=print)
-    pages = approach.build_approach_pages(data, log=print) if args.approches_seulement else compose.build_pages(data, log=log)
-    if not args.approches_seulement:                      # lot ac-variante-contexte : la 10-8 des abords, en tete, si la capture elargie existe
-        ctx = vicinity.context_folder(cfg, args.theatre, args.base)
-        if ctx is not None:
-            pages.insert(0, vicinity.build_vicinity_page(data, pages[0].info['frame'], ctx, log=log))
+    try:                                                  # every page is built before any file is written
+        data = analysis.analyze(cfg, args.theatre, args.base, year, args.icao, args.osm, osm_dir, log=print)
+        pages = approach.build_approach_pages(data, log=print) if args.approches_seulement else compose.build_pages(data, log=log)
+        if not args.approches_seulement:                  # lot ac-variante-contexte : la 10-8 des abords, en tete, si la capture elargie existe
+            ctx = vicinity.context_folder(cfg, args.theatre, args.base)
+            if ctx is not None:
+                pages.insert(0, vicinity.build_vicinity_page(data, pages[0].info['frame'], ctx, log=log))
+    except analysis.ChartError as e:
+        print(e, file=sys.stderr)
+        return 2
     folder = out_root / args.theatre.lower()
     stem = f'{data.icao}_{args.base}'
     pdfs = []

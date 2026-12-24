@@ -455,18 +455,22 @@ def pair_marked(ref_headings, cands):
     return _enumerate(list(range(len(ref_headings))), list(range(len(cands))), diffs, better)
 
 
-def pair_free(ref_headings, free_refs, cands):
+def pair_free(ref_headings, free_refs, cands, marked_first=False):
     """Regle 3 (addendum 1) : entre les pistes de reference restees libres (`free_refs`, indices) et les candidats non
     pris (`cands` : dicts {heading, width, length, blocks} ; length = longueur de revetement). Pour chaque piste libre,
     seuls comptent les candidats a ecart de cap <= 13 deg dont la longueur de revetement est >= 75 % de celle du plus
     long candidat eligible pour elle. On garde l'appariement qui associe le plus de pistes, puis la plus grande somme
     des largeurs, puis le plus de blocs, puis la plus petite somme des ecarts de cap.
+    `marked_first` : si des candidats eligibles par le cap ont MARK_BLOCKS_MIN blocs de marquage au moins, eux seuls sont
+    eligibles pour cette piste, et la regle des 75 % se calcule parmi eux.
     Retourne {indice de reference: indice de candidat}."""
     inf = float('inf')
     raw = {i: {j: heading_diff(ref_headings[i], c['heading']) for j, c in enumerate(cands)} for i in free_refs}
     diffs = {}
     for i in free_refs:
         elig = [j for j in raw[i] if raw[i][j] <= MATCH_MAX_DEG]
+        if marked_first:
+            elig = [j for j in elig if cands[j]['blocks'] >= MARK_BLOCKS_MIN] or elig
         top = max((cands[j]['length'] for j in elig), default=0.0)
         diffs[i] = {j: (raw[i][j] if j in elig and cands[j]['length'] >= FREE_LENGTH_SHARE * top else inf) for j in raw[i]}
 
@@ -541,7 +545,8 @@ def _choose_ends(c, sam, pav, clear, pave=None):
     return pave[0], pave[1], pave[2], 'revetement', bars_len, pave_len
 
 
-def detect_runways(img, pav, georef, clear=None, refs=None, heading_fn=None, log=None, second_pass_min=None):
+def detect_runways(img, pav, georef, clear=None, refs=None, heading_fn=None, log=None, second_pass_min=None,
+                   marked_first=False):
     """Pistes d'une mosaique. Retourne une liste de Runway.
 
     Sans `refs` : toutes les pistes marquees (comportement d'origine).
@@ -551,7 +556,8 @@ def detect_runways(img, pav, georef, clear=None, refs=None, heading_fn=None, log
     de `refs`). Chaque Runway porte `ref`, l'indice de sa piste pydcs.
     `second_pass_min` (lot heliports, addendum 1 ; mode helicoptere) : apres la passe ordinaire (candidats de secours a
     400 m), longueur minimale (m) d'une seconde passe de candidats de secours, qui ne porte que sur les pistes pydcs
-    restees sans piste ; le seuil d'accumulation reste proportionnel a cette longueur. None : pas de seconde passe."""
+    restees sans piste ; le seuil d'accumulation reste proportionnel a cette longueur. None : pas de seconde passe.
+    `marked_first` : voir `pair_free`."""
     log = log or (lambda *a: None)
     mpp = georef.mpp
     sam = Sampler(georef)
@@ -615,7 +621,7 @@ def detect_runways(img, pav, georef, clear=None, refs=None, heading_fn=None, log
             else:
                 c['pave'], c['length'] = None, 0.0
         m3 = pair_free(ref_h, free_refs, [{'heading': c['heading'], 'width': c['width'], 'length': c['length'], 'blocks': c['nb']}
-                                          for c in pool])
+                                          for c in pool], marked_first)
         for i in sorted(m3):
             c = pool[m3[i]]
             ln2, width, ends, mode, bars_len, pave_len = _choose_ends(c, sam, pav, clear, c['pave'])
