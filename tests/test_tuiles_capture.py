@@ -550,3 +550,96 @@ def test_calme_s_none_zone_uniforme_n_est_pas_stable_au_plafond(cfg, monkeypatch
     assert f10capture.derniere_prise['unchanged'] is False
     img, delai, n, ok, cmd = f10capture.move_and_stabilize(10600.0, 20000.0, 2000.0, calme_s=3.0)
     assert ok is True and 3.0 <= delai < 3.5 and f10capture.derniere_prise == {'unchanged': True, 'first_change_s': None}
+
+
+# ------------------------------------------------------------------ ce que la capture dit au demarrage
+
+def _poser(dossier, ext, n, debut=900):
+    """n images vides dans `dossier`, de cases hors de la grille."""
+    dossier.mkdir(parents=True, exist_ok=True)
+    for i in range(n):
+        (dossier / f'r{debut + i}_c0.{ext}').write_bytes(b'')
+
+
+def _demarrage(argv, capsys):
+    """(zone, lignes) d'une execution arretee juste apres les prises d'avant les cases."""
+    capsys.readouterr()
+    assert ft.executer(argv + ['--duree-max-s=3']) == 0
+    return _zone(argv), capsys.readouterr().out.splitlines()
+
+
+def _total(z):
+    return len(json.loads((z.dossier / 'grille.json').read_text(encoding='utf-8'))['cases'])
+
+
+def test_demarrage_a_zero_puis_reprise(monde_capture, capsys):
+    argv = args('capture', 'Syria', zoom=15, rectangle=RECT)
+    z, lignes = _demarrage(argv, capsys)
+    n = _total(z)
+    assert lignes[:2] == [f'folder: {z.dossier}', f'starting: {n} pictures to take']
+    assert lignes[2].startswith('calibration: ') and not any(l.startswith(('WARNING', 'note:')) for l in lignes)
+    premiere = json.loads((z.dossier / 'grille.json').read_text(encoding='utf-8'))['cases'][0]
+    (z.dossier / T.nom_image('alt', premiere['row'], premiere['col'])).write_bytes(b'x')
+    _, lignes = _demarrage(argv, capsys)
+    assert lignes[:2] == [f'folder: {z.dossier}', f'resuming: 1/{n} pictures already there, {n - 1} to take']
+
+
+def test_passe_complete_une_seule_ligne(monde_capture, capsys):
+    argv = args('capture', 'Syria', zoom=15, rectangle=RECT)
+    assert ft.executer(argv) == 0
+    z = _zone(argv)
+    n = _total(z)
+    _poser(z.dossier, 'webp', 2)
+    _poser(z.dossier.parent / 'alt-syria-z15-autre', 'png', 2)
+    capsys.readouterr()
+    assert ft.executer(argv) == 0
+    assert capsys.readouterr().out.splitlines() == [f'COMPLETE {n}/{n}']
+
+
+def test_images_de_l_autre_format_seules_puis_melees(monde_capture, capsys):
+    argv = args('capture', 'Syria', zoom=15, rectangle=RECT)
+    assert ft.main(args('plan', 'Syria', zoom=15, rectangle=RECT)) == 0
+    z = _zone(argv)
+    n = _total(z)
+    _poser(z.dossier, 'webp', 3)
+    attention = 'WARNING: this folder also holds 3 .webp pictures; this pass takes .png pictures and does not use them'
+    _, lignes = _demarrage(argv, capsys)
+    assert lignes[1:3] == [f'starting: {n} pictures to take', attention]
+    premiere = json.loads((z.dossier / 'grille.json').read_text(encoding='utf-8'))['cases'][0]
+    (z.dossier / T.nom_image('alt', premiere['row'], premiere['col'])).write_bytes(b'x')
+    _, lignes = _demarrage(argv, capsys)
+    assert lignes[1:3] == [f'resuming: 1/{n} pictures already there, {n - 1} to take', attention]
+    assert len(list(z.dossier.glob('r*_c*.webp'))) == 3                  # ni deplacees ni effacees
+
+
+def test_autres_passes_signalees_a_zero_seulement(monde_capture, capsys):
+    argv = args('capture', 'Syria', zoom=15, rectangle=RECT)
+    z = _zone(argv)
+    racine = z.dossier.parent
+    _poser(racine / 'alt-syria-z15-ouest', 'png', 2)
+    _poser(racine / 'alt-syria-z15-est-2', 'webp', 1)
+    _poser(racine / 'alt-syria-z15-est-2', 'png', 3, debut=950)
+    _poser(racine / 'alt-syria-z14-zoom', 'png', 9)
+    _poser(racine / 'sat-syria-z15-couche', 'webp', 9)
+    _poser(racine / 'alt-caucasus-z15-theatre', 'png', 9)
+    _poser(racine / 'alt-syria-z15-ouest_instables', 'png', 9)
+    (racine / 'alt-syria-z15-vide').mkdir()
+    (racine / 'alt-syria-z15-vide' / 'mode.png').write_bytes(b'')
+    (racine / 'alt-syria-z15-fichier').write_bytes(b'')                   # pas un dossier : illisible, ignore
+    note = ('note: other passes of this theatre, layer and zoom already have pictures: est-2 (4), ouest (2); to go on with one '
+            'of them, press Ctrl+C and use its --name')
+    _, lignes = _demarrage(argv, capsys)
+    assert lignes[2] == note
+    premiere = json.loads((z.dossier / 'grille.json').read_text(encoding='utf-8'))['cases'][0]
+    (z.dossier / T.nom_image('alt', premiere['row'], premiere['col'])).write_bytes(b'x')
+    _, lignes = _demarrage(argv, capsys)
+    assert not any(l.startswith('note:') for l in lignes)
+
+
+def test_plus_de_cinq_autres_passes(monde_capture, capsys):
+    argv = args('capture', 'Syria', zoom=15, rectangle=RECT)
+    racine = _zone(argv).dossier.parent
+    for zone, k in (('g', 1), ('b', 2), ('a', 2), ('c', 7), ('d', 3), ('e', 1), ('f', 1)):
+        _poser(racine / f'alt-syria-z15-{zone}', 'png', k)
+    _, lignes = _demarrage(argv, capsys)
+    assert ': c (7), d (3), a (2), b (2), e (1), and 2 more; to go on' in lignes[2]

@@ -542,6 +542,61 @@ def _diagnostic(z, c, alt, delai_premiere, delai_relance):
         _log(f'diagnostic failed: {e}')
 
 
+NOM_IMAGE_RE = re.compile(r'r[0-9]+_c[0-9]+\.(png|webp)')
+VOISINES_AU_PLUS = 5
+
+
+def _compter_images(dossier):
+    """{extension: nombre} des images r<ligne>_c<colonne> du dossier, en une lecture."""
+    n = {'png': 0, 'webp': 0}
+    with os.scandir(dossier) as entrees:
+        for e in entrees:
+            m = NOM_IMAGE_RE.fullmatch(e.name)
+            if m:
+                n[m.group(1)] += 1
+    return n
+
+
+def _autres_passes(z):
+    """[(zone, nombre d'images)] des autres passes de meme couche, theatre et zoom qui ont des images ; un dossier illisible
+    s'ignore."""
+    prefixe = f'{z.couche}-{z.cle}-z{z.zoom}-'
+    out = []
+    for d in z.dossier.parent.glob(prefixe + '*'):
+        if d.name == z.dossier.name or d.name.endswith('_instables'):
+            continue
+        try:
+            k = sum(_compter_images(d).values())
+        except OSError:
+            continue
+        if k:
+            out.append((d.name[len(prefixe):], k))
+    return sorted(out, key=lambda v: (-v[1], v[0]))
+
+
+def _annoncer(z, total, reste):
+    """Au demarrage : le dossier de la passe, reprise ou depart a zero, et ce qui pourrait expliquer un depart a zero."""
+    _log(f'folder: {z.dossier}')
+    deja = total - reste
+    if deja:
+        _log(f'resuming: {deja}/{total} pictures already there, {reste} to take')
+    else:
+        _log(f'starting: {total} pictures to take')
+    ext = T.EXTENSIONS[z.couche]
+    for autre, k in _compter_images(z.dossier).items():
+        if autre != ext and k:
+            _log(f'WARNING: this folder also holds {k} .{autre} pictures; this pass takes .{ext} pictures and does not use them')
+    if deja:
+        return
+    passes = _autres_passes(z)
+    if passes:
+        liste = ', '.join(f'{zone} ({k})' for zone, k in passes[:VOISINES_AU_PLUS])
+        if len(passes) > VOISINES_AU_PLUS:
+            liste += f', and {len(passes) - VOISINES_AU_PLUS} more'
+        _log(f'note: other passes of this theatre, layer and zoom already have pictures: {liste}; to go on with one of them, '
+             f'press Ctrl+C and use its --name')
+
+
 def cmd_capture(a):
     attente = a.attente_s
     if not attente >= 0:
@@ -558,6 +613,7 @@ def cmd_capture(a):
     if not restantes:
         _log(f'COMPLETE {total}/{total}')
         return 0
+    _annoncer(z, total, len(restantes))
     try:
         _verifier_disque(z, len(restantes))
         cal = _etalonner(z, g)

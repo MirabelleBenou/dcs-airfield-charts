@@ -61,7 +61,7 @@ Create the file `capture\config.json` with a text editor. It holds two keys:
 }
 ```
 
-- `work_dir`: the folder where the tool writes everything. It is created if it does not exist.
+- `work_dir`: the folder where the tool writes everything. It is created if it does not exist. Keep it outside the folder of the tool: when you replace that folder to update the tool, your pictures would go with it.
 - `dcs_install`: the folder where DCS World is installed. Use your own.
 
 Write the paths with `/`, not `\`.
@@ -129,6 +129,8 @@ python capture\f10tiles.py capture PersianGulf --layer alt --zoom 15 --rectangle
 The tool brings DCS to the front by itself. Do not touch the mouse or the keyboard. It checks the map mode, measures the scale of the camera, then takes one picture per cell of the grid. When it ends, the command window shows lines like these (your figures differ a little):
 
 ```
+folder: C:\dcs-tiles\tuiles_brut\alt-persiangulf-z15-dhafra
+starting: 30 pictures to take
 calibration: 4.35235 m/px (predicted 4.35234), mode alt, airfield Al Dhafra AFB
 unchanged 0
 COMPLETE 30/30
@@ -218,7 +220,7 @@ Measured times:
 - `alt`: about 1 second per picture, and 3 seconds more over open sea.
 - `sat` with a 4 second wait: about 5.5 seconds per picture.
 
-**Stop and resume.** Click in the command window and press `Ctrl+C`. Python prints some lines of error text: this is normal here. To go on, run the same command again: the pictures already taken are kept. You can also give a time limit, for example `--max-duration-s 3600` to stop cleanly within one hour.
+**Stop and resume.** Click in the command window and press `Ctrl+C`. Python prints some lines of error text: this is normal here. To go on, run the same command again: the pictures already taken are kept. At the start, the tool says `resuming:` or `starting:`. If it says `starting:` although pictures were already taken, press `Ctrl+C` and check `--name`, `--zoom`, `--layer` and `work_dir`. You can also give a time limit, for example `--max-duration-s 3600` to stop cleanly within one hour.
 
 **Put the passes together.** A pass is one area captured at one zoom. The `layer` command writes a file that says which pass serves which zoom:
 
