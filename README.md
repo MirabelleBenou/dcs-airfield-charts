@@ -334,6 +334,8 @@ MIT — see `LICENSE`.
 
 Thanks to the pilots of the 4th VEAW for testing.
 
+Thanks to Schilly, of [Global Task Force Overlord](https://globaltaskforceoverlord.org/), for the WebP captures and the idea of the progress line in the map tile tool.
+
 **Standing on the shoulders of the chart makers.** For years the DCS community has flown with charts drawn by hand by a few people. Their work set the standard these charts are measured against, and it was studied closely while this project was designed:
 
 - **Combat Wombat** (shu77) — [Combat Wombat's Airfield & Enroute Maps and Planning Tools](https://www.digitalcombatsimulator.com/en/files/filter/user-is-shu77/apply/): the airfield diagrams of Syria, the Persian Gulf, the Marianas and more, and the Syria rotary supplement. North-up diagrams, A5 for the kneeboard, frequencies on the page, and the clockwise rule for naming taxiways that have no name.

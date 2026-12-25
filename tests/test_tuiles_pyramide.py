@@ -299,6 +299,32 @@ def test_plusieurs_processus_donnent_les_memes_tuiles(passe):
     assert un.keys() == deux.keys() and all(un[k] == deux[k] for k in un)
 
 
+def test_memes_tuiles_que_les_captures_soient_en_png_ou_en_webp(passe):
+    z, g, monde, proj = passe
+    out = ft.f10capture.CFG.work_dir / 'out' / 'tuiles'
+
+    def tuiler():
+        assert _tuiler(args('tuiler', 'Syria', zoom=15, rectangle=RECT), processus=1) == 0
+        return ({t[:3]: t[3].read_bytes() for t in T.lister_tuiles(z.dossier / 'tuiles', 'alt')},
+                {p.name: p.read_bytes() for p in out.iterdir()})
+
+    def en_png(images):
+        for p in images:
+            with Image.open(p) as im:
+                im.save(p.with_suffix('.png'), format='PNG')
+            p.unlink()
+
+    images = sorted(z.dossier.glob('r*_c*.webp'))
+    assert len(images) == len(g['cases']) >= 2
+    en_webp = tuiler()
+    en_png(images[::2])                                  # une passe melee
+    assert list(z.dossier.glob('r*_c*.png')) and list(z.dossier.glob('r*_c*.webp'))
+    melees = tuiler()
+    en_png(images[1::2])                                 # tout en PNG
+    assert not list(z.dossier.glob('r*_c*.webp'))
+    assert en_webp == melees == tuiler()
+
+
 # ------------------------------------------------------------------ TU6 : le codage et les archives
 
 def test_tu6_codage_alt_png_palette_et_sat_webp():

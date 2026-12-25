@@ -757,7 +757,16 @@ def publier(dossier_sortie, nom, zooms, parts, fichiers):
 # ------------------------------------------------------------------ les sources d'une grille (grille.json + captures.jsonl)
 
 def nom_image(couche, row, col):
-    return f'r{row}_c{col}.{EXTENSIONS[couche]}'
+    return f'r{row}_c{col}.webp'            # une capture, Alt comme Sat ; EXTENSIONS ne concerne que les tuiles
+
+
+def chemin_image(passe, row, col):
+    """L'image d'une case deja capturee : le .webp d'abord, sinon le .png, sinon None."""
+    for ext in ('webp', 'png'):
+        p = Path(passe) / f'r{row}_c{col}.{ext}'
+        if p.is_file():
+            return p
+    return None
 
 
 def sources_de_grille(grille, captures, passe):
@@ -771,8 +780,8 @@ def sources_de_grille(grille, captures, passe):
     dxp, dzp = grille['crop_offset_px']
     xc, zc, mpp, cles, absentes = [], [], [], [], []
     for c in grille['cases']:
-        p = Path(passe) / nom_image(grille['layer'], c['row'], c['col'])
-        if not p.is_file():
+        p = chemin_image(passe, c['row'], c['col'])
+        if not p:
             absentes.append((c['row'], c['col']))
             continue
         m = mesure.get((c['row'], c['col'])) or defaut

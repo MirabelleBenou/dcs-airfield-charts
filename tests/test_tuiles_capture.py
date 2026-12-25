@@ -9,6 +9,7 @@ from pathlib import Path
 
 import numpy as np
 import pytest
+from PIL import Image
 
 from test_tuiles_monde import (ECRAN_MOYEN, ECRAN_REEL, FauxDcs, Monde, args, cfg, ecrire_passe, f10capture, ft, T,   # noqa: F401
                                geo)
@@ -79,7 +80,7 @@ def test_tu4_reprise_chaque_case_une_fois_et_une_seule(monde_capture, monkeypatc
     k1 = rng.randint(2, total - 4)
     assert execution(panne_a=k1) == 3
     assert (f10capture.CFG.work_dir / 'sync' / 'QUESTION.txt').read_text(encoding='utf-8').startswith('RuntimeError: crochet muet')
-    assert sum(1 for p in z.dossier.glob('r*_c*.png')) == k1
+    assert sum(1 for p in z.dossier.glob('r*_c*.webp')) == k1
     # 2. duree maximale depassee : elle s'arrete d'elle-meme, proprement (code 0, INCOMPLET, camera relachee)
     liberees = dcs.liberations
     capsys.readouterr()
@@ -126,24 +127,85 @@ def test_tu4_ordre_serpentin_et_altitude_commandee(monde_capture):
     assert all(p[2] == round(g['commanded_alt_m'], 1) for p in prises)
 
 
-def test_tu4_images_alt_png_et_sat_sans_perte(cfg, monkeypatch):
-    for couche, ext in (('alt', 'png'), ('sat', 'webp')):
+def test_tu4_images_alt_et_sat_webp_sans_perte(cfg, monkeypatch):
+    for couche in ('alt', 'sat'):
         cfg(ecran=ECRAN_MOYEN)
         dcs = FauxDcs(Monde('bruit'), ECRAN_MOYEN).installer(monkeypatch)
         monkeypatch.setattr(T, 'mode_de_image', lambda img, c=couche: (c, 0.1, 50.0))
         argv = args('capture', 'Syria', couche=couche, zoom=15, rectangle='35.0,36.0,35.01,36.01', nom='un')
         assert ft.executer(argv) == 0
         z = _zone(argv)
-        fichiers = sorted(z.dossier.glob(f'r*_c*.{ext}'))
+        fichiers = sorted(z.dossier.glob('r*_c*.webp'))
         assert fichiers and not list(z.dossier.glob('r*_c*.*.tmp'))
         g = json.loads((z.dossier / 'grille.json').read_text(encoding='utf-8'))
         c = g['cases'][0]
         alt = g['commanded_alt_m']
         dcs.hook_xz(c['x'], c['z'], alt)
         attendu = f10capture.crop(dcs.grab())
-        lu = T.charger_image_rgb(z.dossier / T.nom_image(couche, c['row'], c['col']))
-        assert lu.shape == attendu.shape and (lu == attendu).all()                  # sans perte, Sat compris
+        chemin = z.dossier / T.nom_image(couche, c['row'], c['col'])
+        with Image.open(chemin) as im:
+            assert im.format == 'WEBP'
+        lu = T.charger_image_rgb(chemin)
+        assert lu.shape == attendu.shape and (lu == attendu).all()                  # sans perte, Alt et Sat compris
         assert lu.shape[1] == ECRAN_MOYEN[0] - 90 and lu.shape[0] == ECRAN_MOYEN[1] - 36
+
+
+# ------------------------------------------------------------------ les images PNG deja prises
+
+def _en_png(chemin):
+    """La meme image en PNG, a la place du .webp."""
+    with Image.open(chemin) as im:
+        im.save(chemin.with_suffix('.png'), format='PNG')
+    chemin.unlink()
+    return chemin.with_suffix('.png')
+
+
+def test_reprise_et_sources_melent_png_et_webp(monde_capture, monkeypatch, capsys):
+    argv = args('capture', 'Syria', zoom=15, rectangle=RECT)
+    assert ft.main(args('plan', 'Syria', zoom=15, rectangle=RECT)) == 0
+    z = _zone(argv)
+    g = json.loads((z.dossier / 'grille.json').read_text(encoding='utf-8'))
+    c0 = g['cases'][0]
+    ancien = z.dossier / f"r{c0['row']}_c{c0['col']}.png"
+    Image.fromarray(Monde('bruit').image(c0['x'], c0['z'], g['mpp_planned'], *g['usable_px'])).save(ancien)
+    avant = ancien.read_bytes()
+    ecrites = []
+    ecrire = ft._ecrire_image
+    monkeypatch.setattr(ft, '_ecrire_image', lambda img, chemin, couche: (ecrites.append(chemin.name), ecrire(img, chemin, couche))[1])
+    capsys.readouterr()
+    assert ft.executer(argv) == 0
+    n = len(g['cases'])
+    sortie = capsys.readouterr().out.splitlines()
+    assert f'resuming: 1/{n} pictures already there, {n - 1} to take' in sortie and sortie[-1] == f'COMPLETE {n}/{n}'
+    assert sorted(ecrites) == sorted(T.nom_image('alt', c['row'], c['col']) for c in g['cases'][1:])
+    assert ancien.read_bytes() == avant and not ancien.with_suffix('.webp').exists()
+    sources, absentes = T.sources_de_grille(g, T.lire_captures(z.dossier), z.dossier)
+    assert absentes == [] and len(sources.cles) == n and str(ancien) in sources.cles
+
+
+def test_le_webp_l_emporte_sur_le_png(tmp_path):
+    assert T.chemin_image(tmp_path, 2, 3) is None
+    (tmp_path / 'r2_c3.png').write_bytes(b'x')
+    assert T.chemin_image(tmp_path, 2, 3) == tmp_path / 'r2_c3.png'
+    (tmp_path / 'r2_c3.webp').write_bytes(b'x')
+    assert T.chemin_image(tmp_path, 2, 3) == tmp_path / 'r2_c3.webp'
+    grille = {'layer': 'alt', 'mpp_planned': 1.0, 'usable_px': [10, 10], 'crop_offset_px': [0.0, 0.0],
+              'cases': [{'row': 2, 'col': 3, 'x': 0.0, 'z': 0.0}]}
+    assert T.sources_de_grille(grille, [], tmp_path)[0].cles == [str(tmp_path / 'r2_c3.webp')]
+
+
+def test_passe_alt_toute_en_png_deja_complete(monde_capture, capsys):
+    dcs, _ = monde_capture
+    argv = args('capture', 'Syria', zoom=15, rectangle=RECT)
+    assert ft.executer(argv) == 0
+    z = _zone(argv)
+    for p in sorted(z.dossier.glob('r*_c*.webp')):
+        _en_png(p)
+    n, prises = len(list(z.dossier.glob('r*_c*.png'))), len(dcs.prises)
+    capsys.readouterr()
+    assert ft.executer(argv) == 0
+    assert capsys.readouterr().out.splitlines() == [f'COMPLETE {n}/{n}']
+    assert len(dcs.prises) == prises and not list(z.dossier.glob('r*_c*.webp'))
 
 
 def test_tu4_grille_aux_arguments_differents_refusee(monde_capture):
@@ -180,10 +242,10 @@ def test_tu4_une_image_non_stable_n_est_pas_enregistree(monde_capture, monkeypat
     n = len(g['cases'])
     sortie = capsys.readouterr().out
     assert 'NOT STABLE' in sortie and f'INCOMPLETE {n - 1}/{n}' in sortie
-    assert len(list(z.dossier.glob('r*_c*.png'))) == n - 1
+    assert len(list(z.dossier.glob('r*_c*.webp'))) == n - 1
     # la reprise reprend ce qui manque
     monkeypatch.setattr(f10capture, 'move_and_stabilize', reel)
-    assert ft.executer(argv) == 0 and len(list(z.dossier.glob('r*_c*.png'))) == n
+    assert ft.executer(argv) == 0 and len(list(z.dossier.glob('r*_c*.webp'))) == n
 
 
 # ------------------------------------------------------------------ le disque
@@ -219,7 +281,7 @@ def test_disque_controle_toutes_les_200_cases(monde_capture, monkeypatch):
     assert ft.executer(argv) == 3
     z = _zone(argv)
     # controles : avant la premiere case (1), apres 3 cases (2), apres 6 (3 : arret)
-    assert len(appels) == 3 and len(list(z.dossier.glob('r*_c*.png'))) == 6
+    assert len(appels) == 3 and len(list(z.dossier.glob('r*_c*.webp'))) == 6
     assert dcs.liberations >= 1
 
 
@@ -227,7 +289,7 @@ def test_disque_avec_la_taille_moyenne_des_images_deja_faites(monde_capture, mon
     argv = args('capture', 'Syria', zoom=15, rectangle=RECT)
     assert ft.executer(argv + ['--duree-max-s=115']) == 0      # 9 prises avant les cases (90 s), puis deux cases
     z = _zone(argv)
-    images = sorted(z.dossier.glob('r*_c*.png'))
+    images = sorted(z.dossier.glob('r*_c*.webp'))
     assert images
     moy = sum(p.stat().st_size for p in images) / len(images)
     n = len(json.loads((z.dossier / 'grille.json').read_text(encoding='utf-8'))['cases'])
@@ -279,7 +341,7 @@ def test_tu10_la_passe_s_arrete_sur_un_mode_autre_que_la_couche(cfg, monkeypatch
     z = _zone(argv)
     img_mode = z.dossier / 'etalonnage_001' / 'mode.png'
     assert img_mode.is_file() and f'image {img_mode}, point HMed16' in q          # l'image du mode et le point de controle sont nommes
-    assert not list(z.dossier.glob('r*_c*.png'))                                  # aucune case capturee
+    assert not list(z.dossier.glob('r*_c*.*'))                                    # aucune case capturee
     assert len(dcs.prises) == 2 and dcs.liberations >= 1 and appels == []         # deux prises (decalage, point de controle), pas d'etalonnage
     assert dcs.prises[1][2] == round(ft.point_controle_mode('Syria', 0.0, 0.0)['alt_m'], 1)   # a l'altitude du z15, pas de la passe
     g = json.loads((z.dossier / 'grille.json').read_text(encoding='utf-8'))
@@ -310,7 +372,7 @@ def test_etalonnage_refuse_arrete_la_passe(monde_capture, monkeypatch):
     assert ft.executer(argv) == 3
     q = (f10capture.CFG.work_dir / 'sync' / 'QUESTION.txt').read_text(encoding='utf-8')
     assert 'moyenne trop loin de la prevision' in q
-    assert not list(_zone(argv).dossier.glob('r*_c*.png')) and dcs.liberations >= 1
+    assert not list(_zone(argv).dossier.glob('r*_c*.*')) and dcs.liberations >= 1
 
 
 def test_etalonnage_a_l_aerodrome_le_plus_proche_du_centre(monde_capture, monkeypatch):
@@ -396,7 +458,7 @@ def test_plan_ne_touche_pas_dcs_et_ecrit_la_grille(cfg, monkeypatch, capsys):
     assert g['usable_px'] == [3350, 1404] and g['overlap_px'] == 32 and g['crop_offset_px'] == [18.0, 45.0]
     assert g['mpp_planned'] == pytest.approx(T.mpp_tuile(17, 35.1))
     assert g['commanded_alt_m'] == pytest.approx(T.altitude_commandee(g['mpp_planned']))
-    assert len(g['cases']) >= 1 and g['calibrations'] == [] and not list(z.dossier.glob('r*.png'))
+    assert len(g['cases']) >= 1 and g['calibrations'] == [] and not list(z.dossier.glob('r*_c*.*'))
     # un deuxieme plan, memes arguments : la grille est conservee telle quelle
     avant = (z.dossier / 'grille.json').read_text(encoding='utf-8')
     assert ft.main(args('plan', 'Syria', zoom=17, rectangle='35.0,36.0,35.1,36.1', nom='essai')) == 0
@@ -507,7 +569,7 @@ def test_zone_uniforme_prise_au_calme_sans_changement(cfg, monkeypatch, capsys):
     assert all(ft.CALME_S <= l['delay_s'] < ft.CALME_S + 0.5 for l in lignes)
     assert not any('NOT STABLE' in l for l in sortie)
     assert sortie[-1] == f'COMPLETE {n}/{n}' and sortie[-2] == f'unchanged {n}'
-    assert len(list(z.dossier.glob('r*_c*.png'))) == n
+    assert len(list(z.dossier.glob('r*_c*.webp'))) == n
 
 
 def test_zone_texturee_inchangee_a_la_base(cfg, monkeypatch, capsys):
@@ -598,22 +660,6 @@ def test_passe_complete_une_seule_ligne(monde_capture, capsys):
     assert capsys.readouterr().out.splitlines() == [f'COMPLETE {n}/{n}']
 
 
-def test_images_de_l_autre_format_seules_puis_melees(monde_capture, capsys):
-    argv = args('capture', 'Syria', zoom=15, rectangle=RECT)
-    assert ft.main(args('plan', 'Syria', zoom=15, rectangle=RECT)) == 0
-    z = _zone(argv)
-    n = _total(z)
-    _poser(z.dossier, 'webp', 3)
-    attention = 'WARNING: this folder also holds 3 .webp pictures; this pass takes .png pictures and does not use them'
-    _, lignes = _demarrage(argv, capsys)
-    assert lignes[1:3] == [f'starting: {n} pictures to take', attention]
-    premiere = json.loads((z.dossier / 'grille.json').read_text(encoding='utf-8'))['cases'][0]
-    (z.dossier / T.nom_image('alt', premiere['row'], premiere['col'])).write_bytes(b'x')
-    _, lignes = _demarrage(argv, capsys)
-    assert lignes[1:3] == [f'resuming: 1/{n} pictures already there, {n - 1} to take', attention]
-    assert len(list(z.dossier.glob('r*_c*.webp'))) == 3                  # ni deplacees ni effacees
-
-
 def test_autres_passes_signalees_a_zero_seulement(monde_capture, capsys):
     argv = args('capture', 'Syria', zoom=15, rectangle=RECT)
     z = _zone(argv)
@@ -689,7 +735,7 @@ def test_avancement_en_terminal_a_la_reprise(monde_capture, monkeypatch, capsys)
     argv = args('capture', 'Syria', zoom=15, rectangle=RECT)
     assert ft.executer(argv + ['--duree-max-s=115']) == 0      # deux cases d'avance
     z = _zone(argv)
-    n, deja = _total(z), len(list(z.dossier.glob('r*_c*.png')))
+    n, deja = _total(z), len(list(z.dossier.glob('r*_c*.webp')))
     assert 0 < deja < n
     _terminal(monkeypatch, capsys)
     assert ft.executer(argv) == 0

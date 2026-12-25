@@ -4,7 +4,7 @@ Usage (python -I capture/f10tiles.py ...):
   plan      <Theatre> --layer alt|sat --zoom <z> (--extent <geojson> | --rectangle <lat_s>,<lon_w>,<lat_n>,<lon_e>) [--name <zone>]
                 -> <work_dir>/tuiles_brut/<layer>-<theatre>-z<zoom>-<zone>/grille.json (does not touch DCS)
   capture   <same arguments> [--max-duration-s <s>] [--wait-s <s>]
-                -> the images of the grid (r<row>_c<column>.png|webp, captures.jsonl); resumes where it stopped
+                -> the images of the grid (r<row>_c<column>.webp, captures.jsonl); resumes where it stopped, .png images count too
   tile      <same arguments> [--min-zoom <z>] [--processes <n>]
                 -> the tiles of the target zoom, the pyramid down to --min-zoom (default 8), the archives under <work_dir>/out/tuiles/
   airfields <Theatre> [<Base> ...]
@@ -60,7 +60,7 @@ from render import tiles as T
 RECOUVREMENT_PX = 32            # recouvrement de chaque cote d'une case (pas l'OVERLAP de f10capture)
 PAS_ETALONNAGE_PX = 300         # pas de l'etalonnage, en pixels a l'echelle prevue (f10capture.CALIB_STEP_M vaut 200 m, fixe)
 ESSAIS_ETALONNAGE = 5           # aerodromes essayes quand l'image de l'etalonnage est illisible
-WEBP_CAPTURE = {'lossless': True, 'quality': 0, 'method': 0}   # image Sat sans perte, la plus rapide (<= 0,5 s pour 3 350 x 1 404 px)
+WEBP_CAPTURE = {'lossless': True, 'quality': 0, 'method': 0}   # image sans perte, la plus rapide (<= 0,5 s pour 3 350 x 1 404 px)
 ESTIM_IMAGE_O = {'alt': 3 * 10 ** 6, 'sat': 6 * 10 ** 6}   # taille d'une image avant la premiere
 RESERVE_DISQUE_O = 10 * 10 ** 9
 CONTROLE_DISQUE_CASES = 200
@@ -364,11 +364,7 @@ def _nom_image(z, c):
 def _ecrire_image(img, chemin, couche):
     """Image enregistree dans un fichier temporaire puis renommee : un fichier present est complet."""
     tmp = chemin.with_name(chemin.name + '.tmp')
-    im = Image.fromarray(img)
-    if couche == 'alt':
-        im.save(tmp, format='PNG')
-    else:
-        im.save(tmp, format='WEBP', **WEBP_CAPTURE)      # sans perte, le reglage le plus rapide
+    Image.fromarray(img).save(tmp, format='WEBP', **WEBP_CAPTURE)      # sans perte, le reglage le plus rapide
     os.replace(tmp, chemin)
 
 
@@ -567,14 +563,9 @@ VOISINES_AU_PLUS = 5
 
 
 def _compter_images(dossier):
-    """{extension: nombre} des images r<ligne>_c<colonne> du dossier, en une lecture."""
-    n = {'png': 0, 'webp': 0}
+    """Nombre d'images r<ligne>_c<colonne> du dossier, en une lecture."""
     with os.scandir(dossier) as entrees:
-        for e in entrees:
-            m = NOM_IMAGE_RE.fullmatch(e.name)
-            if m:
-                n[m.group(1)] += 1
-    return n
+        return sum(1 for e in entrees if NOM_IMAGE_RE.fullmatch(e.name))
 
 
 def _autres_passes(z):
@@ -586,7 +577,7 @@ def _autres_passes(z):
         if d.name == z.dossier.name or d.name.endswith('_instables'):
             continue
         try:
-            k = sum(_compter_images(d).values())
+            k = _compter_images(d)
         except OSError:
             continue
         if k:
@@ -602,10 +593,6 @@ def _annoncer(z, total, reste):
         _log(f'resuming: {deja}/{total} pictures already there, {reste} to take')
     else:
         _log(f'starting: {total} pictures to take')
-    ext = T.EXTENSIONS[z.couche]
-    for autre, k in _compter_images(z.dossier).items():
-        if autre != ext and k:
-            _log(f'WARNING: this folder also holds {k} .{autre} pictures; this pass takes .{ext} pictures and does not use them')
     if deja:
         return
     passes = _autres_passes(z)
@@ -641,7 +628,7 @@ def cmd_capture(a):
     total = len(cases)
     for tmp in z.dossier.glob('*.tmp'):
         tmp.unlink()
-    restantes = [c for c in cases if not _nom_image(z, c).is_file()]
+    restantes = [c for c in cases if not T.chemin_image(z.dossier, c['row'], c['col'])]
     t0 = _horloge()
     limite = a.duree_max_s
     if not restantes:
@@ -714,7 +701,7 @@ def cmd_capture(a):
     finally:
         _finir_avancement()
         f10capture.hook_release()
-    faites = sum(1 for c in cases if _nom_image(z, c).is_file())
+    faites = sum(1 for c in cases if T.chemin_image(z.dossier, c['row'], c['col']))
     _log(f'unchanged {inchangees}')
     if ecarts:
         pire = max(ecarts)

@@ -161,7 +161,7 @@ def test_tu15_mode_illisible_arrete_la_passe_meme_avec_une_ancienne_image(passe_
     q = _question()
     assert 'cannot read the map mode' in q and 'the image at the check point (HMed16) is still changing' in q
     assert odirs == [] and not (z.dossier / 'etalonnage_002' / 'mode.png').exists()                # ni etalonnage, ni mode lu sur l'ancienne image
-    assert not list(z.dossier.glob('r*_c*.png')) and dcs.liberations >= 1                          # aucune case capturee, camera relachee
+    assert not list(z.dossier.glob('r*_c*.*')) and dcs.liberations >= 1                            # aucune case capturee, camera relachee
     # un mode lisible et juste : la passe va au bout de l'etalonnage
     monkeypatch.setattr(f10capture, 'move_and_stabilize', reel)
     assert ft.executer(argv) == 0 and len(odirs) == 1
@@ -466,7 +466,7 @@ def test_tu15_tuiler_arrete_en_code_3_sur_une_source_trop_grande(passe, processu
     work = f10capture.CFG.work_dir
     c = g['cases'][4]
     cible = ft._nom_image(z, c)
-    Image.new('RGB', (T.COTE_MAX_SOURCE_PX + 1, 2), (1, 2, 3)).save(cible)
+    Image.new('RGB', (T.COTE_MAX_SOURCE_PX + 1, 2), (1, 2, 3)).save(cible, format='PNG')     # WebP s'arrete a 16 383 px
     assert ft.executer(args('tuiler', 'Syria', zoom=15, rectangle=RECT) + [f'--processus={processus}']) == 3
     q = _question()
     assert cible.name in q and 'too large' in q
