@@ -136,6 +136,12 @@ unchanged 0
 COMPLETE 30/30
 ```
 
+While it runs, one line shows the progress and the time left, for example:
+
+```
+[###-----------------] 6543/32717  19.9% | 0.6 s each | 4 h 22 min left
+```
+
 `unchanged` counts the pictures where the screen did not change, as over open sea or flat desert.
 
 If you see `INCOMPLETE` instead of `COMPLETE`, run the same command again: it takes only the missing pictures. If you see `STOPPED:`, see step 9.

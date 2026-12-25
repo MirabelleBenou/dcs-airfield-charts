@@ -2,6 +2,8 @@
 mode de la carte), `plan` et les refus d'arguments. Aucun DCS."""
 import json
 import random
+import re
+import sys
 import types
 from pathlib import Path
 
@@ -643,3 +645,85 @@ def test_plus_de_cinq_autres_passes(monde_capture, capsys):
         _poser(racine / f'alt-syria-z15-{zone}', 'png', k)
     _, lignes = _demarrage(argv, capsys)
     assert ': c (7), d (3), a (2), b (2), e (1), and 2 more; to go on' in lignes[2]
+
+
+# ------------------------------------------------------------------ la ligne d'avancement
+
+def test_ligne_d_avancement_format():
+    ligne = ft._ligne_avancement
+    assert ligne(6543, 32717, [0.6], 26174) == '[###-----------------] 6543/32717  19.9% | 0.6 s each | 4 h 21 min left'
+    # tronque, jamais arrondi : la barre pleine et 100.0% seulement a la derniere image
+    assert ligne(32716, 32717, [1.0], 1) == '[###################-] 32716/32717  99.9% | 1.0 s each | under 1 min left'
+    assert ligne(32717, 32717, [1.0], 0).startswith('[####################] 32717/32717 100.0% |')
+    for s, attendu in ((59.9, 'under 1 min left'), (60, '1 min left'), (3599.9, '59 min left'), (3600, '1 h 0 min left'),
+                       (15779, '4 h 22 min left')):
+        assert ligne(1, 2, [s], 1).endswith('| ' + attendu)
+    assert ligne(1, 2, [100.0] * 5 + [2.0] * ft.DUREES_AVANCEMENT, 1).split(' | ')[1] == '2.0 s each'   # les 200 dernieres
+    assert len(ligne(99999, 100000, [999.9], 3599999 // 999)) <= 79
+
+
+def _terminal(monkeypatch, capsys):
+    capsys.readouterr()
+    monkeypatch.setattr(sys.stdout, 'isatty', lambda: True)
+
+
+def _ecran(sortie):
+    """Les lignes que montre un terminal : `\\r` revient au debut de la ligne, la suite ecrit par-dessus."""
+    lignes = []
+    for brute in sortie.split('\n'):
+        vue = ''
+        for morceau in brute.split('\r'):
+            vue = morceau + vue[len(morceau):]
+        lignes.append(vue.rstrip())
+    return lignes
+
+
+def test_hors_terminal_aucune_ligne_d_avancement(monde_capture, capsys):
+    capsys.readouterr()
+    assert ft.executer(args('capture', 'Syria', zoom=15, rectangle=RECT)) == 0
+    sortie = capsys.readouterr().out
+    assert '\r' not in sortie and ' s each | ' not in sortie
+
+
+def test_avancement_en_terminal_a_la_reprise(monde_capture, monkeypatch, capsys):
+    argv = args('capture', 'Syria', zoom=15, rectangle=RECT)
+    assert ft.executer(argv + ['--duree-max-s=115']) == 0      # deux cases d'avance
+    z = _zone(argv)
+    n, deja = _total(z), len(list(z.dossier.glob('r*_c*.png')))
+    assert 0 < deja < n
+    _terminal(monkeypatch, capsys)
+    assert ft.executer(argv) == 0
+    sortie = capsys.readouterr().out
+    avancement = [m.rstrip() for m in re.split('[\r\n]', sortie) if ' s each | ' in m]
+    assert [int(re.search(r'\] (\d+)/', m).group(1)) for m in avancement] == list(range(deja + 1, n + 1))
+    assert all(len(m) <= 79 and '10.0 s each' in m for m in avancement)
+    lignes = _ecran(sortie)                                    # la derniere reste seule, suivie d'une ligne neuve
+    assert [l for l in lignes if ' s each | ' in l] == [avancement[-1]]
+    assert lignes[lignes.index(avancement[-1]) + 1] == 'unchanged 0'
+
+
+def test_un_message_au_milieu_de_l_avancement_a_sa_ligne(monde_capture, monkeypatch, capsys):
+    reel = f10capture.move_and_stabilize
+    appels = []
+
+    def instable(x, z, alt, expect_change=True, **kw):
+        img, delai, n, ok, cmd = reel(x, z, alt, expect_change, **kw)
+        appels.append((x, z))
+        return img, delai, n, ok and len(appels) not in (12, 13), cmd      # la troisieme case et sa relance
+    monkeypatch.setattr(f10capture, 'move_and_stabilize', instable)
+    _terminal(monkeypatch, capsys)
+    assert ft.executer(args('capture', 'Syria', zoom=15, rectangle=RECT)) == 0
+    lignes = _ecran(capsys.readouterr().out)
+    messages = [l for l in lignes if 'stable' in l.lower() or l.startswith('diagnostic')]
+    assert len(messages) >= 3 and all(l.startswith(('r', 'diagnostic')) and ' s each' not in l for l in messages)
+    assert sum(' s each | ' in l for l in lignes) == 1
+
+
+def test_ligne_neuve_sur_ctrl_c(monde_capture, monkeypatch, capsys):
+    dcs, _ = monde_capture
+    dcs.panne = lambda n: KeyboardInterrupt() if n == 12 else None          # 9 prises avant les cases, puis deux cases
+    _terminal(monkeypatch, capsys)
+    with pytest.raises(KeyboardInterrupt):
+        ft.executer(args('capture', 'Syria', zoom=15, rectangle=RECT))
+    sortie = capsys.readouterr().out
+    assert ' s each | ' in sortie and sortie.endswith('\n') and ft._ligne_affichee == 0

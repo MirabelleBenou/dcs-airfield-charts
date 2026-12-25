@@ -86,8 +86,28 @@ def _espace_libre(chemin):
     return shutil.disk_usage(chemin).free
 
 
+_ligne_affichee = 0             # longueur de la ligne d'avancement a l'ecran (0 : aucune)
+
+
 def _log(*a):
+    global _ligne_affichee
+    if _ligne_affichee:                                    # la ligne d'avancement s'efface : le message a sa propre ligne
+        print('\r' + ' ' * _ligne_affichee + '\r', end='')
+        _ligne_affichee = 0
     print(*a, flush=True)
+
+
+def _montrer_avancement(ligne):
+    global _ligne_affichee
+    avant, _ligne_affichee = _ligne_affichee, len(ligne)
+    print('\r' + ligne.ljust(avant), end='', flush=True)
+
+
+def _finir_avancement():
+    global _ligne_affichee
+    if _ligne_affichee:
+        _ligne_affichee = 0
+        print(flush=True)
 
 
 # ------------------------------------------------------------------ les arguments
@@ -597,6 +617,20 @@ def _annoncer(z, total, reste):
              f'press Ctrl+C and use its --name')
 
 
+DUREES_AVANCEMENT = 200         # cases dont la duree moyenne donne le temps restant
+
+
+def _ligne_avancement(presentes, total, durees, a_prendre):
+    """La ligne d'avancement, 79 caracteres au plus ; barre, pourcentage et temps restant sont tronques, jamais arrondis."""
+    recentes = durees[-DUREES_AVANCEMENT:]
+    moy = sum(recentes) / len(recentes)
+    s = int(moy * a_prendre)
+    reste = f'{s // 3600} h {s % 3600 // 60} min' if s >= 3600 else f'{s // 60} min' if s >= 60 else 'under 1 min'
+    barre = ('#' * (20 * presentes // total)).ljust(20, '-')
+    dixiemes = 1000 * presentes // total
+    return f'[{barre}] {presentes}/{total} {dixiemes / 10:5.1f}% | {moy:.1f} s each | {reste} left'[:79]
+
+
 def cmd_capture(a):
     attente = a.attente_s
     if not attente >= 0:
@@ -624,6 +658,12 @@ def cmd_capture(a):
         alt = g['commanded_alt_m']
         durees, faites_ici, non_stables, inchangees = [], 0, 0, 0
         ecarts = []                                  # (ecart, ligne, colonne) de chaque case attendue dans cette execution
+        terminal = sys.stdout.isatty()               # hors terminal (journal, tube), aucune ligne d'avancement
+
+        def avancer():
+            if terminal:
+                presentes = total - len(restantes) + faites_ici
+                _montrer_avancement(_ligne_avancement(presentes, total, durees, len(restantes) - len(durees)))
         for c in restantes:
             if limite is not None:
                 moy = sum(durees) / len(durees) if durees else f10capture.EST_PER_CAPTURE_S
@@ -648,6 +688,7 @@ def cmd_capture(a):
                 _log(f'r{c["row"]}_c{c["col"]} NOT STABLE after {delai:.1f} s: image not saved (taken again on the next run)')
                 _diagnostic(z, c, alt, premier_delai, delai)
                 durees.append(_horloge() - tt)          # son temps compte dans l'estimation qui protege --duree-max-s
+                avancer()
                 continue
             sans_changement = bool(f10capture.derniere_prise['unchanged'])
             premier = None if sans_changement else f10capture.derniere_prise['first_change_s']
@@ -669,7 +710,9 @@ def cmd_capture(a):
             inchangees += sans_changement
             durees.append(_horloge() - tt)
             faites_ici += 1
+            avancer()
     finally:
+        _finir_avancement()
         f10capture.hook_release()
     faites = sum(1 for c in cases if _nom_image(z, c).is_file())
     _log(f'unchanged {inchangees}')

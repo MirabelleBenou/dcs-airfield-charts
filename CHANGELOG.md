@@ -19,6 +19,7 @@ Each version is a GitHub release, tagged `AC-V<major>.<minor>.<patch>`. A new ve
 - `capture/f10tiles.py` takes English names for its commands and options (`tile`, `--layer`, `--wait-s`…). The French names still work.
 - `capture/f10tiles.py --help` works before the configuration file exists.
 - `capture` says at the start which folder it uses and whether it resumes or starts from zero. It warns when the folder holds pictures of another format, and names the other passes that already have pictures.
+- `capture` shows its progress and the time left when it runs in a command window.
 
 **The tools now read captures made with the game's own colours.**
 
