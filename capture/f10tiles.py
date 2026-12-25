@@ -12,6 +12,9 @@ Usage (python -I capture/f10tiles.py ...):
   airfield-zones <Theatre> [<Base> ...] [--output <geojson>]
                 -> the airfield areas (what the chart mosaics cover) as GeoJSON, to give as the --extent of a pass
                    (default: <work_dir>/out/tuiles/zones-aerodromes-<theatre>.geojson; does not touch DCS)
+  land-zones <Theatre> --pass <zone> [--output <geojson>]
+                -> the land found in the zoom 13 tiles of an `alt` pass, as GeoJSON rectangles to give as the --extent of the
+                   detailed passes (default: <work_dir>/out/tuiles/land-zones-<theatre>.geojson; does not touch DCS)
   layer     <Theatre> --layer alt|sat --edition <YYYYMMDD> --passes <zone>[+<zone> ...] [<zone> ...]
                 -> <work_dir>/out/tuiles/<layer>-<theatre>.tuiles.json: the layer made of several passes, from the widest to the
                    finest; <zone>+<zone> joins passes of the same zooms into one (does not touch DCS)
@@ -67,6 +70,7 @@ CONTROLE_DISQUE_CASES = 200
 ZOOM_MIN_DEFAUT = 8
 ZOOMS = (8, 18)
 ZOOMS_AERODROMES = (17, 18)
+ZOOM_TERRE = 13                                # zoom de la passe large ou `land-zones` cherche la terre
 TAILLE_PART_O = T.TAILLE_PART_DEFAUT
 CODE_ARGUMENTS, CODE_QUESTION, CODE_INCOMPLET = 2, 3, 4
 POINTS_CONTROLE_MODE = {'syria': 'HMed16'}     # cle du theatre -> aerodrome du jeu dont le coin nord-ouest de la zone d'etalonnage sert au mode
@@ -165,6 +169,10 @@ def _parser():
     sp = commande('airfield-zones', 'write the airfield areas as GeoJSON; does not touch DCS', 'zones-aerodromes')
     bases(sp)
     sp.add_argument('--output', '--sortie', dest='sortie', default=None, metavar='GEOJSON', help='GeoJSON file to write')
+    sp = commande('land-zones', 'write the land of a zoom 13 pass as GeoJSON; does not touch DCS')
+    theatre(sp)
+    sp.add_argument('--pass', dest='passe', required=True, metavar='ZONE', help='zone name of the wide pass (layer alt)')
+    sp.add_argument('--output', dest='sortie', default=None, metavar='GEOJSON', help='GeoJSON file to write')
     sp = commande('layer', 'describe a layer made of several passes; does not touch DCS', 'couche')
     theatre(sp)
     couche(sp)
@@ -977,6 +985,56 @@ def cmd_zones_aerodromes(a):
     return 0
 
 
+# ------------------------------------------------------------------ land-zones
+
+def _flux_tuiles(parts, prefixe, ext, zoom):
+    """Les tuiles du zoom `zoom` des parts `parts`, lues en flux, une a la fois : ((x, y), octets)."""
+    motif = re.compile(re.escape(prefixe) + rf'/{zoom}/(\d+)/(\d+)\.' + re.escape(ext))
+    for chemin in parts:
+        with tarfile.open(chemin, 'r|') as tf:
+            for m in tf:
+                r = motif.fullmatch(m.name) if m.isfile() else None
+                if r is not None:
+                    yield (int(r[1]), int(r[2])), tf.extractfile(m).read()
+
+
+def cmd_land_zones(a):
+    cle, zone = _theatre_cle(a.theatre), a.passe
+    if not re.fullmatch(r'[A-Za-z0-9_-]+', zone):
+        _refus(f'zone {zone!r}: only letters, digits, _ and - are allowed')
+    out = f10capture.CFG.work_dir / 'out' / 'tuiles'
+    man = _manifeste_retouche(out, 'alt', cle, zone, 'pass')
+    if man['zoom'] != ZOOM_TERRE:
+        _refus(f'pass {zone}: its target zoom is {man["zoom"]}, but {ZOOM_TERRE} is expected: capture the wide pass at zoom '
+               f'{ZOOM_TERRE}')
+    presentes, cases, eau = set(), [], False
+    n = T.TILE // T.CASE_TERRE_PX
+    for (x, y), data in _flux_tuiles(man['parts'], f'alt-{cle}', T.EXTENSIONS['alt'], ZOOM_TERRE):
+        presentes.add((x, y))
+        terre, mouille = T.cases_terre(T.decoder_tuile(data))
+        eau = eau or mouille
+        cases += [(x * n + int(col), y * n + int(lig)) for lig, col in zip(*np.nonzero(terre))]
+    blocs = T.blocs_terre(presentes, cases)
+    if not blocs:
+        _refus(f'pass {zone}: no land found')
+    doc = {'type': 'FeatureCollection', 'features': []}
+    for i, rect in enumerate(T.rectangles_de_blocs(blocs), 1):
+        o, s, e, nord = T.boite_rectangle(ZOOM_TERRE, *rect)
+        doc['features'].append({'type': 'Feature', 'properties': {'nom': f'land {i}'},
+                                'geometry': {'type': 'Polygon',
+                                             'coordinates': [[[o, s], [e, s], [e, nord], [o, nord], [o, s]]]}})
+    sortie = Path(a.sortie) if a.sortie else out / f'land-zones-{cle}.geojson'
+    sortie.parent.mkdir(parents=True, exist_ok=True)
+    _ecrire_json(sortie, doc)
+    part = round(100 * (len(presentes) - len(blocs)) / len(presentes))
+    _log(f'land in {len(blocs)} of {len(presentes)} tiles of zoom {ZOOM_TERRE} ({part}% left out as open water)')
+    _log(f'{len(doc["features"])} zones written to {sortie}')
+    if not eau:
+        _log('note: no open water found, so nothing is left out. If this area has sea, turn off ReShade and colour filters, '
+             'then capture the pass again')
+    return 0
+
+
 # ------------------------------------------------------------------ couche
 
 def _lire_json_passe(chemin, zone, quoi):
@@ -1236,7 +1294,8 @@ def cmd_retoucher(a):
 def main(argv):
     a = analyser(argv[1:])
     return {'plan': cmd_plan, 'capture': cmd_capture, 'tuiler': cmd_tuiler, 'aerodromes': cmd_aerodromes,
-            'zones-aerodromes': cmd_zones_aerodromes, 'couche': cmd_couche,
+            'zones-aerodromes': cmd_zones_aerodromes, 'land-zones': cmd_land_zones,
+            'couche': cmd_couche,
             'retoucher': cmd_retoucher}[a.commande](a)
 
 

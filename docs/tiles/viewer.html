@@ -18,9 +18,17 @@ const TILES = 'alt-persiangulf';      // folder of the tiles, next to this page
 const FORMAT = 'png';                 // 'png' (alt) or 'webp' (sat)
 const MIN_ZOOM = 8;                   // lowest zoom of the tiles
 const MAX_NATIVE_ZOOM = 15;           // highest zoom of the tiles
+const WIDE_ZOOM = 0;                 // zoom of a wide pass unpacked in the same folder, 0 if none: it fills the gaps of the detailed passes
 const CENTER = [24.25, 54.55];        // latitude, longitude
 
 const map = L.map('map', { minZoom: MIN_ZOOM, maxZoom: MAX_NATIVE_ZOOM + 2 }).setView(CENTER, 12);
+if (WIDE_ZOOM > 0) {                  // added first, so under the detailed tiles
+  L.tileLayer(`${TILES}/{z}/{x}/{y}.${FORMAT}`, {
+    minZoom: WIDE_ZOOM + 1,
+    maxNativeZoom: WIDE_ZOOM,
+    maxZoom: MAX_NATIVE_ZOOM + 2
+  }).addTo(map);
+}
 L.tileLayer(`${TILES}/{z}/{x}/{y}.${FORMAT}`, {
   minZoom: MIN_ZOOM,
   maxNativeZoom: MAX_NATIVE_ZOOM,

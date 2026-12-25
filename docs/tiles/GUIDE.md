@@ -221,6 +221,20 @@ On a 1920 x 1080 screen, `plan` says `images: 1966`. Then run `capture` and `til
 
 Then capture smaller areas in more detail: zoom 15, then 16 or 17 for towns and airfields. Each zoom level up takes about four times as many pictures. Give each area its own `--name`.
 
+**Leave out the open sea.** `land-zones` reads the tiles of the zoom 13 pass in `alt`, so run `tile` on that pass first. It finds the land and writes the areas to capture in detail:
+
+```
+python capture\f10tiles.py land-zones PersianGulf --pass gulf
+```
+
+Then give this file to the next pass, in `alt` or in `sat`:
+
+```
+python capture\f10tiles.py plan PersianGulf --layer alt --zoom 15 --extent C:\dcs-tiles\out\tuiles\land-zones-persiangulf.geojson --name land
+```
+
+Use the same arguments for `capture` and `tile`. For the Persian Gulf at zoom 15, on a 1920 x 1080 screen, this makes about 21,600 pictures instead of 30,400. For a map of small islands, it leaves out almost everything. Large lakes are left out too.
+
 Measured times:
 
 - `alt`: about 1 second per picture, and 3 seconds more over open sea.
@@ -236,7 +250,7 @@ python capture\f10tiles.py layer PersianGulf --layer alt --edition 20260101 --pa
 
 `--edition` is a date of your choice, written as year, month, day. The file is `C:\dcs-tiles\out\tuiles\alt-persiangulf.tuiles.json`. Two passes of the same zoom can be joined with `+` (`towns+towns2`) only if each of them was captured with `--extent` and a GeoJSON file holding a `FeatureCollection`.
 
-To look at several passes in the viewer, unpack them into the same folder, the most detailed first and the widest last: the wide pass then gives the complete tiles of the low zooms. In `viewer.html`, set `MAX_NATIVE_ZOOM` to the most detailed zoom. Outside the detailed areas, the map is empty at the zooms above the wide pass.
+To look at several passes in the viewer, unpack them into the same folder, the most detailed first and the widest last: the wide pass then gives the complete tiles of the low zooms. In `viewer.html`, set `MAX_NATIVE_ZOOM` to the most detailed zoom. Set `WIDE_ZOOM` to 13 as well: outside the detailed areas, the page then shows the wide pass, enlarged.
 
 ## 9. When it stops
 
@@ -262,6 +276,8 @@ The tool prints `STOPPED:` and the reason, and writes the reason in `C:\dcs-tile
 | `ERROR: unknown theatre ...` | Misspelt theatre name | Use a name from the list it prints |
 | `ERROR: ... grille.json not found: run plan or capture first, with the same arguments` | `tile` does not match any capture | Use the arguments of the capture |
 | `ERROR: the existing grid ... differs from the arguments (...)` | Same name, other arguments or another screen | Use another `--name`, or delete the folder of the pass |
+| `ERROR: pass <zone>: its target zoom is <z>, but 13 is expected: capture the wide pass at zoom 13` | `land-zones` was given another pass | Give it the wide pass, at zoom 13 |
+| `ERROR: pass <zone>: no land found` | The pass holds only open water | Check the area of the pass |
 | `Configuration file not found: ...` | No `capture\config.json` | Step 3.3 |
 | `Configuration file ...: terrains folder not found: ...` | `dcs_install` is wrong | Correct it |
 

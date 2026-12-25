@@ -42,6 +42,9 @@ COTE_MAX_SOURCE_PX = 32767              # limite de cv2.remap : une image source
 CACHE_IMAGES = 16                      # images decodees gardees par processus (16 x ~14 Mo pour une image de 3 350 x 1 404 px)
 LICENCE_NOM = 'LICENSE-TILES.txt'
 EXTENSIONS = {'alt': 'png', 'sat': 'webp'}
+CASE_TERRE_PX = 64                     # cote d'une case de la recherche de terre (une case d'une tuile z13 = une tuile z15)
+PIXELS_TERRE_MIN = 4                   # pixels de terre a partir desquels une case est de la terre
+RETRAIT_DEG = 0.0003                   # retrait des zones de terre a l'interieur des bords de leurs tuiles
 
 MENTION = ('Map imagery © Eagle Dynamics SA — captured from the DCS World F10 map. Non-commercial use only. '
            'Not affiliated with or endorsed by Eagle Dynamics.')
@@ -425,6 +428,57 @@ def rendre_tuile(zoom, tx, ty, projection, sources, cache, maps=None):
         out[sel, :3] = warp[sel]
         out[sel, 3] = 255
     return out
+
+
+# ------------------------------------------------------------------ l'eau et la terre (couche alt)
+
+def cases_terre(rgba):
+    """(cases, eau) d'une tuile RGBA : `cases`, booleens (4, 4) [ligne, colonne], vrai pour une case de CASE_TERRE_PX px qui a
+    au moins PIXELS_TERRE_MIN pixels de terre ; `eau` : la tuile a au moins un pixel d'eau. L'eau, aplat de la couche alt :
+    bleu >= vert et vert > rouge + 20 ; la terre : tout autre pixel opaque. Un pixel non opaque n'est ni l'une ni l'autre."""
+    r, g, b = (rgba[:, :, i].astype(np.int16) for i in range(3))
+    opaque = rgba[:, :, 3] == 255
+    eau = (b >= g) & (g > r + 20)
+    n = TILE // CASE_TERRE_PX
+    terre = (opaque & ~eau).reshape(n, CASE_TERRE_PX, n, CASE_TERRE_PX).sum(axis=(1, 3))
+    return terre >= PIXELS_TERRE_MIN, bool((opaque & eau).any())
+
+
+def blocs_terre(presentes, cases):
+    """Les tuiles de `presentes` (ensemble de (tx, ty)) qui contiennent une case de `cases` ou l'une de ses huit voisines.
+    `cases` : (cx, cy) comptes en cases sur le monde entier (cx = tx * 4 + colonne, cy = ty * 4 + ligne)."""
+    n = TILE // CASE_TERRE_PX
+    blocs = {((cx + dx) // n, (cy + dy) // n) for cx, cy in cases for dx in (-1, 0, 1) for dy in (-1, 0, 1)}
+    return blocs & presentes
+
+
+def rectangles_de_blocs(blocs):
+    """Les tuiles `blocs` ((tx, ty)) en rectangles [(tx0, ty0, tx1, ty1)], bornes comprises : les tuiles contigues d'une rangee
+    font un segment, les segments de memes colonnes sur des rangees qui se suivent un seul rectangle. Ordre : (ty0, tx0)."""
+    segments = []                                   # [ty, tx0, tx1]
+    for ty, tx in sorted((y, x) for x, y in blocs):
+        if segments and segments[-1][0] == ty and segments[-1][2] == tx - 1:
+            segments[-1][2] = tx
+        else:
+            segments.append([ty, tx, tx])
+    rectangles = []
+    ouverts = {}                                    # (tx0, tx1) -> le dernier rectangle de ces colonnes
+    for ty, tx0, tx1 in segments:
+        r = ouverts.get((tx0, tx1))
+        if r is not None and r[3] == ty - 1:
+            r[3] = ty
+        else:
+            r = ouverts[(tx0, tx1)] = [tx0, ty, tx1, ty]
+            rectangles.append(r)
+    return [tuple(r) for r in rectangles]
+
+
+def boite_rectangle(zoom, tx0, ty0, tx1, ty1, retrait=RETRAIT_DEG):
+    """(ouest, sud, est, nord) en degres d'un rectangle de tuiles, rentre de `retrait` sur les quatre cotes (pose sur le bord,
+    il toucherait les tuiles voisines), arrondi a 4 decimales."""
+    ouest, _, _, nord = boite_tuile(zoom, tx0, ty0)
+    _, sud, est, _ = boite_tuile(zoom, tx1, ty1)
+    return (round(ouest + retrait, 4), round(sud + retrait, 4), round(est - retrait, 4), round(nord - retrait, 4))
 
 
 # ------------------------------------------------------------------ la pyramide et le codage

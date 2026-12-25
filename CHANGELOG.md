@@ -21,6 +21,8 @@ Each version is a GitHub release, tagged `AC-V<major>.<minor>.<patch>`. A new ve
 - `capture` says at the start which folder it uses and whether it resumes or starts from zero. When it starts from zero, it names the other passes that already have pictures.
 - `capture` shows its progress and the time left when it runs in a command window.
 - `alt` captures are saved as lossless WebP, like `sat` captures: 24 to 40% smaller than PNG on our tests. PNG captures already taken are still used, and a pass can hold both. The `alt` tiles stay PNG. Contributed by Schilly ([Global Task Force Overlord](https://globaltaskforceoverlord.org/)).
+- `capture/f10tiles.py land-zones` leaves the open sea out of the detailed captures: it reads a wide pass, finds the land, and writes the areas to capture. At zoom 15, about 200 pictures instead of 4,600 for the Mariana Islands, on a 1920 x 1080 screen.
+- In `docs/tiles/viewer.html`, `WIDE_ZOOM` shows the wide pass where the detailed passes have no tile.
 
 **The tools now read captures made with the game's own colours.**
 
