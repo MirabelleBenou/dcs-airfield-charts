@@ -200,8 +200,8 @@ def test_margin_400_still_goes_to_contexte(f10, fake_capture):
 
 def test_docstring_has_the_marge_line(f10):
     assert ('  capture <Theatre> <Base> [<Base> ...] [--marge <m>]  -> out/<theatre>/<Base>/'
-            '{tiles/,tiles.json,mosaic.png,base.json} ; avec --marge : zone = emprise .rn4 + <m> m, '
-            'sous out/<theatre>/contexte/<Base>/') in f10.__doc__
+            '{tiles/,tiles.json,mosaic.png,base.json}; with --marge: extent of the .rn4 + <m> m, '
+            'under out/<theatre>/contexte/<Base>/') in f10.__doc__
 
 
 # ---------- etalonnage sur une image uniforme (mer) ----------
@@ -209,13 +209,13 @@ def test_calibrate_on_uniform_images_fails_cleanly_and_capture_falls_back_on_the
     """Le `shot` rend toujours la meme image unie : `phase_shift` ne mesure aucun deplacement. `calibrate` leve
     CalibrationFailed (et non ZeroDivisionError) ; `capture_base` replie sur l'echelle prevue."""
     zone = {'x_min': 0.0, 'x_max': 1000.0, 'z_min': 0.0, 'z_max': 1000.0}
-    with pytest.raises(f10.CalibrationFailed, match=r'aucun deplacement mesure au coin nw \(image uniforme \?\)') as exc:
+    with pytest.raises(f10.CalibrationFailed, match=r'no shift measured at corner nw \(uniform image\?\)') as exc:
         f10.calibrate(zone, 3000.0, 1.0, tmp_path / 'calib', 'Zeta')
     assert exc.value.result is None
     assert not isinstance(exc.value, ZeroDivisionError)
     f10.main(['f10capture.py', 'capture', 'Fake', 'Zeta'])
     bj = _read(fake_world.work / 'out' / 'fake' / 'Zeta' / 'base.json')
     assert bj['calibrated'] is False
-    assert 'aucun deplacement mesure' in bj['calib_fallback'] and bj['calib_fallback_measures'] is None
+    assert 'no shift measured' in bj['calib_fallback'] and bj['calib_fallback_measures'] is None
     assert bj['m_per_px'] == bj['m_per_px_predicted'] and bj['m_per_px_measured'] is None
 

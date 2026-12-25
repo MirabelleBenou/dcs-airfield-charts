@@ -84,13 +84,13 @@ def test_tu4_reprise_chaque_case_une_fois_et_une_seule(monde_capture, monkeypatc
     m = rng.randint(1, 2)
     assert execution(duree=n_calib * 10 + 10 * m + 3) == 0
     sortie = capsys.readouterr().out
-    assert f'INCOMPLET {k1 + m}/{total}' in sortie and dcs.liberations == liberees + 1
+    assert f'INCOMPLETE {k1 + m}/{total}' in sortie and dcs.liberations == liberees + 1
     # 3. deuxieme exception, 4. deuxieme duree depassee, 5. fin
     k2 = rng.randint(1, max(1, total - k1 - m - 3))
     assert execution(panne_a=k2) == 3
     assert execution(duree=n_calib * 10 + 10 + 3) == 0
     assert execution() == 0
-    assert 'COMPLET' in capsys.readouterr().out
+    assert 'COMPLETE' in capsys.readouterr().out
     # une reprise sur une grille complete ne capture rien
     avant = len(dcs.prises)
     assert execution() == 0 and len(dcs.prises) == avant
@@ -177,7 +177,7 @@ def test_tu4_une_image_non_stable_n_est_pas_enregistree(monde_capture, monkeypat
     g = json.loads((z.dossier / 'grille.json').read_text(encoding='utf-8'))
     n = len(g['cases'])
     sortie = capsys.readouterr().out
-    assert 'NON STABLE' in sortie and f'INCOMPLET {n - 1}/{n}' in sortie
+    assert 'NOT STABLE' in sortie and f'INCOMPLETE {n - 1}/{n}' in sortie
     assert len(list(z.dossier.glob('r*_c*.png'))) == n - 1
     # la reprise reprend ce qui manque
     monkeypatch.setattr(f10capture, 'move_and_stabilize', reel)
@@ -199,7 +199,7 @@ def test_disque_insuffisant_avant_la_premiere_case(monde_capture, monkeypatch):
     monkeypatch.setattr(ft, '_espace_libre', lambda p: 10 * 10 ** 9 + n * 3 * 10 ** 6 - 1)
     assert ft.executer(argv) == 3
     q = (f10capture.CFG.work_dir / 'sync' / 'QUESTION.txt').read_text(encoding='utf-8')
-    assert 'Place disque insuffisante' in q and dcs.prises == []                 # rien n'a ete capture
+    assert 'not enough disk space' in q and dcs.prises == []                 # rien n'a ete capture
     monkeypatch.setattr(ft, '_espace_libre', lambda p: 10 * 10 ** 9 + n * 3 * 10 ** 6)
     assert ft.executer(argv) == 0
 
@@ -273,7 +273,7 @@ def test_tu10_la_passe_s_arrete_sur_un_mode_autre_que_la_couche(cfg, monkeypatch
     argv = args('capture', 'Syria', zoom=15, rectangle='35.0,36.0,35.02,36.04')
     assert ft.executer(argv) == 3
     q = (f10capture.CFG.work_dir / 'sync' / 'QUESTION.txt').read_text(encoding='utf-8')
-    assert f'Mode de la carte : {vu} (aplat ' in q and 'saturation ' in q and 'au lieu de alt' in q
+    assert f'the F10 map is in {"unknown" if vu == "inconnu" else vu} mode (flat share ' in q and 'saturation ' in q and 'instead of alt' in q
     z = _zone(argv)
     img_mode = z.dossier / 'etalonnage_001' / 'mode.png'
     assert img_mode.is_file() and f'image {img_mode}, point HMed16' in q          # l'image du mode et le point de controle sont nommes
@@ -384,7 +384,7 @@ def test_plan_ne_touche_pas_dcs_et_ecrit_la_grille(cfg, monkeypatch, capsys):
         monkeypatch.setattr(f10capture, nom, interdit)
     assert ft.main(args('plan', 'Syria', zoom=17, rectangle='35.0,36.0,35.1,36.1', nom='essai')) == 0
     sortie = capsys.readouterr().out
-    for mot in ('altitude commandee :', 'images :', 'tuiles du zoom 17 :', 'place disque estimee :'):
+    for mot in ('commanded altitude:', 'images:', 'tiles at zoom 17:', 'estimated disk space:'):
         assert mot in sortie
     z = ft.Zone(ft._parser().parse_args(['plan', 'Syria', '--couche', 'alt', '--zoom', '17', '--rectangle=35.0,36.0,35.1,36.1',
                                          '--nom', 'essai']))
@@ -504,7 +504,7 @@ def test_zone_uniforme_prise_au_calme_sans_changement(cfg, monkeypatch, capsys):
     assert all(l['unchanged'] is True and l['first_change_s'] is None for l in lignes)
     assert all(ft.CALME_S <= l['delay_s'] < ft.CALME_S + 0.5 for l in lignes)
     assert not any('NON STABLE' in l for l in sortie)
-    assert sortie[-1] == f'COMPLET {n}/{n}' and sortie[-2] == f'inchangees {n}'
+    assert sortie[-1] == f'COMPLETE {n}/{n}' and sortie[-2] == f'unchanged {n}'
     assert len(list(z.dossier.glob('r*_c*.png'))) == n
 
 
@@ -516,7 +516,7 @@ def test_zone_texturee_inchangee_a_la_base(cfg, monkeypatch, capsys):
     n = len(g['cases'])
     assert len(lignes) == n and all(l['unchanged'] is False and l['first_change_s'] is not None for l in lignes)
     assert all(l['delay_s'] < ft.CALME_S for l in lignes)
-    assert sortie[-1] == f'COMPLET {n}/{n}' and sortie[-2] == 'inchangees 0'
+    assert sortie[-1] == f'COMPLETE {n}/{n}' and sortie[-2] == 'unchanged 0'
     for c in g['cases']:
         dcs.hook_xz(c['x'], c['z'], g['commanded_alt_m'])
         attendu = f10capture.crop(dcs.grab())
@@ -530,7 +530,7 @@ def test_rendu_en_retard_enregistre_la_nouvelle_case(cfg, monkeypatch, capsys):
     z, lignes, sortie = _lignes_et_sortie(argv, capsys)
     g = json.loads((z.dossier / 'grille.json').read_text(encoding='utf-8'))
     n = len(g['cases'])
-    assert sortie[-1] == f'COMPLET {n}/{n}' and sortie[-2] == 'inchangees 0'
+    assert sortie[-1] == f'COMPLETE {n}/{n}' and sortie[-2] == 'unchanged 0'
     assert all(l['unchanged'] is False and ft.CALME_S - 0.7 <= l['first_change_s'] < ft.CALME_S for l in lignes)
     monde = Monde('bruit')
     for c in g['cases']:

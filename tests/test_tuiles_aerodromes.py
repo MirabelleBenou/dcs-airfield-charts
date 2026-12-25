@@ -188,7 +188,7 @@ def test_aerodromes_mosaique_de_taille_differente_est_ignoree(cfg, capsys):
     bj['mosaic_px'] = [900, 600]
     (racine / 'Mauvaise' / 'base.json').write_text(json.dumps(bj), encoding='utf-8')
     assert ft.main(['f10tiles.py', 'aerodromes', 'Syria']) == 0
-    assert 'Mauvaise : mosaique 800x600 differente de base.json 900x600, ignoree' in capsys.readouterr().out
+    assert 'Mauvaise: mosaic 800x600 differs from base.json 900x600, skipped' in capsys.readouterr().out
     assert json.loads((f10capture.CFG.work_dir / 'out' / 'tuiles' / 'alt-syria-aerodromes.json').read_text())['bases'] == ['Bonne']
 
 

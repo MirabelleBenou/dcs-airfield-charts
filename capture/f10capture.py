@@ -1,13 +1,13 @@
-"""Capture F10 (DCS) d'une base entiere, depuis l'emprise du .rn4 (voir CADRAGE_CAPTURE_F10_v1.md).
+"""F10 capture (DCS) of a whole airfield, from the extent of its .rn4 file.
 
-Usage (python -I f10capture.py ...) :
+Usage (python -I f10capture.py ...):
   index   <Theatre>                      -> out/<theatre>/index.json
-  capture <Theatre> <Base> [<Base> ...] [--marge <m>]  -> out/<theatre>/<Base>/{tiles/,tiles.json,mosaic.png,base.json} ; avec --marge : zone = emprise .rn4 + <m> m, sous out/<theatre>/contexte/<Base>/
-  modes   <Theatre> <Base> [map|alt|sat] -> out/<theatre>/<Base>/modes/<mode>.png (une capture par mode ;
-                                            sans mode : les trois, avec attente de Entree entre chaque)
-  theatre <Theatre> [--force]            -> capture de tout l'index (bases et helistations), voir CADRAGE_CAPTURE_SYRIA_v1.md
-  disk    <Theatre>                      -> volume estime des entrees restantes et place libre du disque
-Option : --config <chemin> (sinon variable DCS_CHARTS_CONFIG, sinon capture/config.json ; voir config.example.json)
+  capture <Theatre> <Base> [<Base> ...] [--marge <m>]  -> out/<theatre>/<Base>/{tiles/,tiles.json,mosaic.png,base.json}; with --marge: extent of the .rn4 + <m> m, under out/<theatre>/contexte/<Base>/
+  modes   <Theatre> <Base> [map|alt|sat] -> out/<theatre>/<Base>/modes/<mode>.png (one capture per mode;
+                                            without a mode: all three, waiting for Enter between them)
+  theatre <Theatre> [--force]            -> capture of the whole index (airfields and heliports)
+  disk    <Theatre>                      -> estimated size of the entries still to do, and free disk space
+Option: --config <path> (otherwise the DCS_CHARTS_CONFIG variable, otherwise capture/config.json; see config.example.json)
 """
 import ctypes
 import json
@@ -83,6 +83,20 @@ def hook(line):
 
 
 _last_send = 0.0
+
+
+SILENCE_CROCHET = (f'DCS does not answer on {HOST}:{PORT}: start a mission, and check that Export.lua loads '
+                   'ChartsCaptureHook.lua (see the installation steps)')
+
+
+def motifs_arret(e):
+    """(texte de la console, texte de QUESTION.txt) de l'arret `e`. Une connexion au crochet refusee ou expiree a son
+    propre texte."""
+    if isinstance(e, (ConnectionRefusedError, TimeoutError)):
+        return SILENCE_CROCHET, SILENCE_CROCHET
+    if isinstance(e, AskCdP):
+        return str(e), str(e)
+    return str(e), f'{type(e).__name__}: {e}'
 
 
 def hook_xz(x, z, alt):
@@ -226,7 +240,8 @@ def ensure_dcs_front(context=''):
     else:
         _fg_fail_streak += 1
         if _fg_fail_streak >= 3:
-            raise ForegroundFailure('DCS ne passe pas au premier plan (3 echecs de suite)')
+            raise ForegroundFailure('DCS does not come to the front (3 failures in a row): close what covers it, click in '
+                                    'the DCS window, then run the command again')
 
 
 # ---------- capture ----------
@@ -268,7 +283,7 @@ def _hwnd_dcs():
     if not _dcs_hwnd or not _u32.IsWindow(_dcs_hwnd):
         _dcs_hwnd = find_dcs_window()
         if not _dcs_hwnd:
-            raise AskCdP('ARRET : fenetre de DCS introuvable')
+            raise AskCdP('DCS window not found: start DCS and a mission, then run the command again')
     return _dcs_hwnd
 
 
@@ -281,7 +296,7 @@ def _lire_fenetre_dcs():
         if _u32.GetWindowRect(_hwnd_dcs(), ctypes.byref(r)):
             return r.left, r.top, r.right - r.left, r.bottom - r.top
         _dcs_hwnd = None
-    raise AskCdP('ARRET : fenetre de DCS introuvable')
+    raise AskCdP('DCS window not found: start DCS and a mission, then run the command again')
 
 
 def _remettre_fenetre_dcs(rect):
@@ -327,11 +342,11 @@ def _trace_fenetre(lue, attendue, ok, essai):
     """Une ligne FENETRE, videe tout de suite. attendue None (pas de cle) : aucune remise n'est tentee."""
     stamp = datetime.now().isoformat(timespec='milliseconds')
     if attendue is None:
-        print(f"FENETRE {stamp} lue {_fmt_rect(lue)} attendue ecran principal : pas de remise (fenetre_dcs absente)",
+        print(f"WINDOW {stamp} read {_fmt_rect(lue)} expected primary screen: not put back (no \"fenetre_dcs\")",
               flush=True)
         return
-    print(f"FENETRE {stamp} lue {_fmt_rect(lue)} attendue {_fmt_rect(attendue)} : "
-          f"remise {'ok' if ok else 'echec'} (essai {essai})", flush=True)
+    print(f"WINDOW {stamp} read {_fmt_rect(lue)} expected {_fmt_rect(attendue)}: "
+          f"put back {'ok' if ok else 'failed'} (attempt {essai})", flush=True)
 
 
 def _renvoyer_derniere_requete():
@@ -366,8 +381,8 @@ def _controler_fenetre():
     attendue = CFG.fenetre_dcs
     if attendue is None:
         _trace_fenetre(lue, None, False, 0)
-        raise AskCdP(f'ARRET : fenetre de DCS {_fmt_rect(lue)} ne couvre pas l\'ecran principal '
-                     f'(poser "fenetre_dcs" dans config.json)')
+        raise AskCdP(f'the DCS window ({_fmt_rect(lue)}) does not cover the primary screen: run DCS at the resolution '
+                     f'of the primary screen, or set "fenetre_dcs" in config.json (see the README)')
     for essai in range(1, FENETRE_ESSAIS + 1):
         _remettre_fenetre_dcs(attendue)
         _attendre_en_tenant_la_camera(FENETRE_ATTENTE_S)
@@ -379,8 +394,8 @@ def _controler_fenetre():
             _attendre_en_tenant_la_camera(FENETRE_RETOUR_S)
             return False
         lue = apres
-    raise AskCdP(f'ARRET : fenetre de DCS {_fmt_rect(lue)} au lieu de {_fmt_rect(attendue)} '
-                 f'({FENETRE_ESSAIS} remises sans effet)')
+    raise AskCdP(f'the DCS window is at {_fmt_rect(lue)} instead of {_fmt_rect(attendue)} and could not be put back '
+                 f'({FENETRE_ESSAIS} attempts): check "fenetre_dcs" in config.json, and that DCS is not minimised')
 
 
 def grab():
@@ -393,12 +408,14 @@ def grab():
             img = _photo_ecran()
             screen = screen_size()
             if (img.shape[1], img.shape[0]) != screen:
-                raise AskCdP(f'ARRET : ecran {img.shape[1]}x{img.shape[0]} au lieu de {screen[0]}x{screen[1]}')
+                raise AskCdP(f'the screen is {img.shape[1]}x{img.shape[0]} instead of {screen[0]}x{screen[1]}: correct "screen" '
+                             f'in config.json, or remove it')
             if _controler_fenetre():
                 return img
         remises += 1                      # une remise reussie vient d'avoir lieu (avant ou apres la photo)
         if remises > FENETRE_ESSAIS:
-            raise AskCdP(f'ARRET : fenetre de DCS remise {FENETRE_ESSAIS} fois de suite pendant une prise d\'ecran')
+            raise AskCdP(f'the DCS window had to be put back {FENETRE_ESSAIS} times in a row during a screenshot: close '
+                         f'the program that moves it')
 
 
 def crop(img):
@@ -416,22 +433,24 @@ def move_and_stabilize(x, z, alt, expect_change=True, calme_s=None, timeout_s=No
     global _fg_fail_streak, _last
     relances = 0
     while True:
-        ensure_dcs_front('avant capture')
+        ensure_dcs_front('before capture')
         remises = fenetre_remises
         res = _move_and_stabilize(x, z, alt, expect_change and relances == 0, calme_s, timeout_s)
         if fenetre_remises != remises:
             relances += 1
             if relances > FENETRE_RELANCES:
-                raise AskCdP(f'ARRET : fenetre de DCS remise {FENETRE_RELANCES} fois de suite pendant une prise')
+                raise AskCdP(f'the DCS window had to be put back {FENETRE_RELANCES} times in a row during a capture: close '
+                             f'the program that moves it')
             _last = None
             continue
         if dcs_in_front():
             return res
         _fg_incidents.append({'timestamp': datetime.now().isoformat(timespec='milliseconds'),
-                              'context': 'DCS perdu pendant la capture, image rejetee', 'refocused': False})
+                              'context': 'DCS lost during the capture, image rejected', 'refocused': False})
         _fg_fail_streak += 1
         if _fg_fail_streak >= 3:
-            raise ForegroundFailure('DCS perd le premier plan pendant la capture (3 echecs de suite)')
+            raise ForegroundFailure('DCS loses the foreground during the capture (3 failures in a row): close what covers '
+                                    'it and turn off notifications, then run the command again')
 
 
 # Etat de la derniere prise de _move_and_stabilize (le retour reste un 5-uplet) : 'unchanged' vrai si l'image a ete rendue
@@ -647,7 +666,7 @@ def plan_grid(zone, mpp):
 def rn4_dir(theatre):
     d = CFG.terrains / theatre / 'AirfieldsTaxiways'
     if not d.is_dir():
-        raise AskCdP(f'ARRET : dossier introuvable {d}')
+        raise AskCdP(f'folder not found: {d}; check the theatre name and "dcs_install" in config.json')
     return d
 
 
@@ -663,7 +682,7 @@ def find_rn4(theatre, base):
     for q in d.glob('*.rn4'):
         if q.stem.lower() == base.lower():
             return q
-    raise AskCdP(f'ARRET : {base}.rn4 introuvable dans {d}')
+    raise AskCdP(f'{base}.rn4 not found in {d}: check the airfield name')
 
 
 def visit_order(entries):
@@ -691,7 +710,7 @@ def cmd_index(theatre):
         kind = 'heliport' if is_heliport_file(p) else 'airbase'
         ext = rn4_extent(p)
         if ext is None:
-            e = {'name': p.stem, 'kind': kind, 'file_bytes': size, 'erreur': 'aucun point valide'}
+            e = {'name': p.stem, 'kind': kind, 'file_bytes': size, 'erreur': 'no valid point'}
         else:
             alt, mpp = cam_params(ext)
             g = plan_grid(zone_base(theatre, ext)[0] if kind == 'airbase' else zone_of(ext), mpp)
@@ -707,7 +726,7 @@ def cmd_index(theatre):
     ok_h = [e for e in heliports if 'erreur' not in e]
     grid_a, grid_h = sum(e['n_captures'] for e in ok_a), sum(e['n_captures'] for e in ok_h)
     calib = N_CALIB_IMAGES * len(ok_a)
-    res = {'theatre': theatre, 'rule': 'cadrage 3.3/3.4 + addendum 2 (altitude par base, echelle prevue) + capture-syria-v1',
+    res = {'theatre': theatre, 'rule': 'one camera altitude per airfield, predicted scale',
            'alt_rule': f'max({ALT_MIN:.0f}, y_max + {ALT_ABOVE_GROUND:.0f})', 'm_per_px_per_alt_m': MPP_PER_ALT_M,
            'n_bases': len(airbases), 'n_heliports': len(heliports),
            'n_entries_without_point': len(airbases) + len(heliports) - len(ok_a) - len(ok_h),
@@ -721,12 +740,12 @@ def cmd_index(theatre):
     out = out_theatre(theatre)
     out.mkdir(parents=True, exist_ok=True)
     (out / 'index.json').write_text(json.dumps(res, indent=1), encoding='utf-8')
-    print(f"{theatre}: {len(airbases)} bases, {len(heliports)} helistations ({res['n_entries_without_point']} sans point), "
-          f"{res['total_n_captures']} images de grille ({grid_a} bases + {grid_h} helistations) + {calib} d'etalonnage "
-          f"= {res['total_n_images']} images, ~{res['total_est_duration_s'] / 60:.1f} min")
+    print(f"{theatre}: {len(airbases)} airfields, {len(heliports)} heliports ({res['n_entries_without_point']} without "
+          f"a point), {res['total_n_captures']} grid images ({grid_a} airfields + {grid_h} heliports) + {calib} for "
+          f"calibration = {res['total_n_images']} images, ~{res['total_est_duration_s'] / 60:.1f} min")
     for e in airbases + heliports:
         if 'erreur' in e:
-            print('  ERREUR', e['name'], e['kind'], e['erreur'])
+            print('  ERROR', e['name'], e['kind'], e['erreur'])
 
 
 def corrected_coverage(cover, mpp):
@@ -816,7 +835,7 @@ def calibrate(zone, alt, mpp_pred, odir, label, prog=None):
             prog.step()
         r = move_and_stabilize(x, z, alt)
         if not r[3]:
-            raise CalibrationFailed(f'image non stable apres {r[1]:.1f} s (x {x:.0f}, z {z:.0f})')
+            raise CalibrationFailed(f'image not stable after {r[1]:.1f} s (x {x:.0f}, z {z:.0f})')
         return crop(r[0])
 
     for name, cx, cz in corners:
@@ -830,7 +849,7 @@ def calibrate(zone, alt, mpp_pred, odir, label, prog=None):
         ax, ay, p1 = phase_shift(c0, cxi)     # x (Nord) +200 m
         bx, by, p2 = phase_shift(c0, czi)     # z (Est) +200 m
         if math.hypot(ax, ay) < CALIB_SHIFT_MIN_PX or math.hypot(bx, by) < CALIB_SHIFT_MIN_PX:
-            raise CalibrationFailed(f'aucun deplacement mesure au coin {name} (image uniforme ?)', None)
+            raise CalibrationFailed(f'no shift measured at corner {name} (uniform image?)', None)
         mx, mz = CALIB_STEP_M / math.hypot(ax, ay), CALIB_STEP_M / math.hypot(bx, by)
         al_x = math.degrees(math.atan2(ax, abs(ay)))
         al_z = math.degrees(math.atan2(by, abs(bx)))
@@ -848,17 +867,17 @@ def calibrate(zone, alt, mpp_pred, odir, label, prog=None):
     (odir / 'calib.json').write_text(json.dumps(res, indent=1), encoding='utf-8')
     problems = []
     if spread > CALIB_SPREAD_MAX:
-        problems.append(f'une mesure s\'ecarte de {spread * 100:.2f} % de la moyenne (> 0,5 %)')
+        problems.append(f'one measure is {spread * 100:.2f} % away from the mean (> 0.5 %)')
     if max(aligns) > CALIB_ALIGN_MAX_DEG:
-        problems.append(f'alignement {max(aligns):.3f} deg (> 0,5)')
+        problems.append(f'alignment {max(aligns):.3f} deg (> 0.5)')
     if pred_dev > CALIB_PRED_MAX:
-        problems.append(f'moyenne {mean:.5f} s\'ecarte de {pred_dev * 100:.2f} % de la prevision {mpp_pred:.5f} (> 2 %)')
+        problems.append(f'mean {mean:.5f} is {pred_dev * 100:.2f} % away from the prediction {mpp_pred:.5f} (> 2 %)')
     if not all(d['orientation_ok'] for d in detail.values()):
-        problems.append('orientation image inattendue (Nord pas en haut / Est pas a droite)')
+        problems.append('unexpected image orientation (north not up / east not right)')
     if problems:
-        msg = (f'Etalonnage {label} : ' + ' ; '.join(problems) + f'. Mesures {[round(m, 5) for m in meas]}, '
-               f'moyenne {mean:.5f}, prevue {mpp_pred:.5f}, pics {[round(p, 3) for p in peaks]}. '
-               f'Details : {odir / "calib.json"}')
+        msg = (f'calibration {label}: ' + '; '.join(problems) + f'. Measures {[round(m, 5) for m in meas]}, '
+               f'mean {mean:.5f}, predicted {mpp_pred:.5f}, peaks {[round(p, 3) for p in peaks]}. '
+               f'Details: {odir / "calib.json"}')
         raise CalibrationFailed(msg, res)
     return res
 
@@ -874,32 +893,32 @@ def capture_base(theatre, base, strict=False, prog=None, margin=None):
     ext = rn4_extent(rn4)
     if ext is None:
         if strict:
-            raise EntryFailure('rn4', f'aucun point valide dans {rn4}')
-        raise SystemExit(f'ARRET : aucun point valide dans {rn4}')
+            raise EntryFailure('rn4', f'no valid point in {rn4}')
+        raise SystemExit(f'no valid point in {rn4}: check the airfield name')
     zone, zone_runways = zone_base(theatre, ext, margin) if kind == 'airbase' else (zone_of(ext, margin), None)
     alt, mpp_pred = cam_params(ext)
     odir = (out_theatre(theatre) / rn4.stem if margin is None
             else out_theatre(theatre) / 'contexte' / rn4.stem)
     odir.mkdir(parents=True, exist_ok=True)
-    print(f"{rn4.stem} ({kind}): altitude {alt:.0f} m (y_max {ext['y_max']:.0f}), echelle prevue {mpp_pred:.4f} m/px")
+    print(f"{rn4.stem} ({kind}): altitude {alt:.0f} m (y_max {ext['y_max']:.0f}), predicted scale {mpp_pred:.4f} m/px")
     cal, fallback, fallback_meas = None, None, None
     if kind == 'airbase':
         try:
             cal = calibrate(zone, alt, mpp_pred, odir, rn4.stem, prog)
         except CalibrationFailed as f:
             fallback, fallback_meas = str(f), f.result
-            print(f"  ETALONNAGE EN ECHEC -> repli sur l'echelle prevue {mpp_pred:.5f} m/px : {fallback}")
+            print(f"  CALIBRATION FAILED -> falling back to the predicted scale {mpp_pred:.5f} m/px: {fallback}")
     MPP = cal['mean'] if cal else mpp_pred
     if cal:
-        print(f"  etalonnage : {[round(m, 4) for m in cal['measures']]} -> {MPP:.5f} m/px "
-              f"(ecart max {cal['max_spread_rel'] * 100:.2f} %, vs prevue {cal['dev_vs_predicted_rel'] * 100:.2f} %, "
+        print(f"  calibration: {[round(m, 4) for m in cal['measures']]} -> {MPP:.5f} m/px "
+              f"(max spread {cal['max_spread_rel'] * 100:.2f} %, vs predicted {cal['dev_vs_predicted_rel'] * 100:.2f} %, "
               f"align {cal['align_deg_max']:.3f} deg)")
     g = plan_grid(zone, MPP)
     if prog:
         prog.set_total((prog.k if fallback else N_CALIB_IMAGES if kind == 'airbase' else 0) + g['nrow'] * g['ncol'])
     fh, fw = g['footprint_m']
     n_total = g['nrow'] * g['ncol']
-    print(f"  emprise {ext['size_m'][0]:.0f}x{ext['size_m'][1]:.0f} m, grille {g['nrow']}x{g['ncol']} = {n_total} captures")
+    print(f"  extent {ext['size_m'][0]:.0f}x{ext['size_m'][1]:.0f} m, grid {g['nrow']}x{g['ncol']} = {n_total} captures")
     tiles, times = [], []
     T0 = time.perf_counter()
     for i, xx in enumerate(g['xs']):
@@ -913,7 +932,7 @@ def capture_base(theatre, base, strict=False, prog=None, margin=None):
             n_inc = len(_fg_incidents)
             img, delay, n, ok, cmd = move_and_stabilize(xx, zz, alt)
             if strict and not ok:
-                raise EntryFailure('capture', f'image {name} non stable apres {delay:.1f} s (plafond {TIMEOUT_S:.0f} s)')
+                raise EntryFailure('capture', f'image {name} not stable after {delay:.1f} s (limit {TIMEOUT_S:.0f} s)')
             tile = crop(img)
             save_png(tile, odir / 'tiles' / f'{name}.png')
             times.append(time.perf_counter() - tt)
@@ -922,7 +941,7 @@ def capture_base(theatre, base, strict=False, prog=None, margin=None):
                           'stabilization_s': round(delay, 3), 'n_images': n, 'stable': ok,
                           'foreground_incidents': _fg_incidents[n_inc:],
                           'timestamp': datetime.now().isoformat(timespec='milliseconds')})
-            print(' ', name, f'{times[-1]:.2f}s', 'stable' if ok else 'NON STABLE')
+            print(' ', name, f'{times[-1]:.2f}s', 'stable' if ok else 'NOT STABLE')
     total = time.perf_counter() - T0
     (odir / 'tiles.json').write_text(json.dumps(tiles, indent=1), encoding='utf-8')
     W, H, x_top, z_left = build_mosaic(tiles, fw, fh, odir, MPP)
@@ -951,8 +970,8 @@ def capture_base(theatre, base, strict=False, prog=None, margin=None):
                  'max_s': round(max(times), 3),
                  **({} if margin is None else {'margin_m': margin})}
     (odir / 'base.json').write_text(json.dumps(base_json, indent=1), encoding='utf-8')
-    print(f"  total {total:.1f}s, moyenne {base_json['mean_s']}s, max {base_json['max_s']}s, "
-          f"non stables {base_json['n_not_stable']}, zone couverte {base_json['zone_fully_covered']}")
+    print(f"  total {total:.1f}s, mean {base_json['mean_s']}s, max {base_json['max_s']}s, "
+          f"not stable {base_json['n_not_stable']}, zone covered {base_json['zone_fully_covered']}")
     return base_json
 
 
@@ -963,21 +982,21 @@ def parse_marge(args):
     while i < len(args):
         if args[i] == '--marge':
             if marge is not None:
-                raise SystemExit('ARRET : --marge donne deux fois')
+                raise SystemExit('ERROR: --marge given twice')
             if i + 1 >= len(args):
-                raise SystemExit('ARRET : --marge sans valeur (attendu : un nombre de metres, 0 < m <= 5000)')
+                raise SystemExit('ERROR: --marge has no value (expected: a number of metres, 0 < m <= 5000)')
             try:
                 marge = float(args[i + 1])
             except ValueError:
-                raise SystemExit(f'ARRET : --marge {args[i + 1]!r} n\'est pas un nombre de metres') from None
+                raise SystemExit(f'ERROR: --marge {args[i + 1]!r} is not a number of metres') from None
             if not 0 < marge <= MARGE_MAX_M:
-                raise SystemExit(f'ARRET : --marge {args[i + 1]} hors bornes (0 < m <= {MARGE_MAX_M:.0f})')
+                raise SystemExit(f'ERROR: --marge {args[i + 1]} out of range (0 < m <= {MARGE_MAX_M:.0f})')
             i += 2
         else:
             bases.append(args[i])
             i += 1
     if not bases:
-        raise SystemExit('ARRET : capture sans base')
+        raise SystemExit('ERROR: capture needs at least one airfield')
     return bases, marge
 
 
@@ -994,7 +1013,7 @@ def cmd_capture(theatre, args):
 def load_index(theatre):
     p = out_theatre(theatre) / 'index.json'
     if not p.is_file():
-        raise AskCdP(f'ARRET : {p} introuvable (lancer d\'abord : index {theatre})')
+        raise AskCdP(f'{p} not found: run first: index {theatre}')
     idx = json.loads(p.read_text(encoding='utf-8'))
     return idx, {e['name']: e for e in idx['bases'] + idx['heliports']}
 
@@ -1017,16 +1036,17 @@ def disk_check(theatre, names, by_name):
     """Estime le volume (60 Mo par base, 5 Mo par helistation) ; AskCdP si la place libre < 1,5 x l'estimation."""
     est = sum((MB_PER_AIRBASE if by_name[n]['kind'] == 'airbase' else MB_PER_HELIPORT) for n in names) * 1024 * 1024
     free = shutil.disk_usage(CFG.work_dir).free
-    print(f'volume estime {est / 1e9:.2f} Go, place libre {free / 1e9:.1f} Go (seuil {DISK_MARGIN} x estimation)')
+    print(f'estimated size {est / 1e9:.2f} GB, free space {free / 1e9:.1f} GB (minimum {DISK_MARGIN} x estimate)')
     if free < DISK_MARGIN * est:
-        raise AskCdP(f'Place disque insuffisante : libre {free / 1e9:.2f} Go < {DISK_MARGIN} x {est / 1e9:.2f} Go estimes')
+        raise AskCdP(f'not enough disk space: {free / 1e9:.2f} GB free, less than {DISK_MARGIN} x {est / 1e9:.2f} GB estimated: '
+                     f'free some space, then run the command again')
     return est, free
 
 
 def cmd_disk(theatre):
     idx, by_name = load_index(theatre)
     todo = [n for n in idx['order'] if not entry_done(theatre, n)]
-    print(f'{len(todo)} entrees a faire sur {len(idx["order"])}')
+    print(f'{len(todo)} entries to do out of {len(idx["order"])}')
     disk_check(theatre, todo, by_name)
 
 
@@ -1057,7 +1077,7 @@ class Progress:
         self.done += 1
         rate = EST_PER_CAPTURE_S if self.done < 2 else (now - self.t_first - self.waited) / (self.done - 1)
         left = max(0, self.plan_total - self.done + 1) * rate / 60
-        set_status(f'CAPTURE {self.i}/{self.N} {self.name} {self.k}/{self.entry_total} | reste ~{left:.0f} min')
+        set_status(f'CAPTURE {self.i}/{self.N} {self.name} {self.k}/{self.entry_total} | ~{left:.0f} min left')
 
 
 def dir_size(d):
@@ -1091,18 +1111,18 @@ def cmd_theatre(theatre, force=False):
     def question(text):
         hook_release()
         ask(text)
-        print('QUESTION ecrite :', text)
+        print('STOPPED:', text)
         t = time.perf_counter()
         ans = wait_file('ANSWER')
         prog.waited += time.perf_counter() - t
-        print('ANSWER :', ans.strip())
+        print('ANSWER:', ans.strip())
         return ans
 
     try:
         disk_check(theatre, todo, by_name)
     except AskCdP as e:
-        question(f'{type(e).__name__}: {e}')
-    print(f'{len(todo)} entrees a capturer, {len(skipped)} sautees (deja faites), ~{prog.plan_total} images')
+        question(motifs_arret(e)[1])
+    print(f'{len(todo)} entries to capture, {len(skipped)} skipped (already done), ~{prog.plan_total} images')
     first_airbase_done = False
     try:
         for i, name in enumerate(todo, 1):
@@ -1120,17 +1140,17 @@ def cmd_theatre(theatre, force=False):
                     hook_release()
                     log_error(theatre, name, f.step, str(f))
                     stats['failed'].append(name)
-                    print(f'ECHEC {name} ({f.step}) : {f}')
+                    print(f'FAILED {name} ({f.step}): {f}')
                     break
                 except (Exception, SystemExit) as g:      # echec general : le CdP decide, puis on reprend l'entree
-                    question(f'{type(g).__name__}: {g} | entree {name} ({i}/{len(todo)}), reprise de l\'entree apres ANSWER')
+                    question(f'{motifs_arret(g)[1]} | entry {name} ({i}/{len(todo)}), this entry is done again after ANSWER')
             hook_release()
             d = out_theatre(theatre) / name
             if d.is_dir():
                 stats['bytes'] += dir_size(d)
             if name in stats['done'] and e['kind'] == 'airbase' and not first_airbase_done:
                 first_airbase_done = True
-                set_status(f'ATTENTE_GO_2 | {name}')
+                set_status(f'WAITING_GO_2 | {name}')
                 t = time.perf_counter()
                 wait_file('GO')
                 prog.waited += time.perf_counter() - t
@@ -1148,27 +1168,27 @@ def cmd_theatre(theatre, force=False):
            'est_duration_index_s': round(prog.plan_total * EST_PER_CAPTURE_S, 1),
            'bytes_written': stats['bytes'], 'foreground_incidents': len(_fg_incidents), 'force': force}
     (out_theatre(theatre) / 'run.json').write_text(json.dumps(run, indent=1), encoding='utf-8')
-    set_status('TERMINE')
-    print(f"termine : {len(stats['done'])} faites, {len(skipped)} sautees, {len(stats['failed'])} en echec, "
-          f"{prog.done} images, {wall / 60:.1f} min ({stats['bytes'] / 1e6:.0f} Mo)")
+    set_status('DONE')
+    print(f"done: {len(stats['done'])} captured, {len(skipped)} skipped, {len(stats['failed'])} failed, "
+          f"{prog.done} images, {wall / 60:.1f} min ({stats['bytes'] / 1e6:.0f} MB)")
 
 
 def cmd_modes(theatre, base, modes):
     rn4 = find_rn4(theatre, base)
     ext = rn4_extent(rn4)
     if ext is None:
-        raise SystemExit(f'ARRET : aucun point valide dans {rn4}')
+        raise SystemExit(f'no valid point in {rn4}: check the airfield name')
     cx, cz = ext['center']
     alt = cam_params(ext)[0]
     odir = out_theatre(theatre) / rn4.stem / 'modes'
     try:
         for m in (modes or MODES):
             if not modes:
-                input(f'Selectionner le mode {m.upper()} dans la F10, puis Entree... ')
+                input(f'Select the {m.upper()} mode in the F10 map, then press Enter... ')
             img, delay, n, ok, cmd = move_and_stabilize(cx, cz, alt)
             save_png(crop(img), odir / f'{m}.png')
             save_png(img, odir / f'{m}_full.png')     # ecran complet, pour verifier les marges (cadrage 3.1)
-            print(m, 'stable' if ok else 'NON STABLE', f'{delay:.2f}s', 'centre', cmd)
+            print(m, 'stable' if ok else 'NOT STABLE', f'{delay:.2f}s', 'centre', cmd)
     finally:
         hook_release()
 
@@ -1184,10 +1204,10 @@ def cmd_check(theatre, base):
         move_and_stabilize(cx + 500, cz, alt)   # la camera peut deja etre au centre : on force un changement visible
         img, delay, n, ok, cmd = move_and_stabilize(cx, cz, alt)
         save_png(img, SYNC / 'check.png')
-        print('check.png', 'stable' if ok else 'NON STABLE', f'{delay:.2f}s', cmd, 'incidents', _fg_incidents)
+        print('check.png', 'stable' if ok else 'NOT STABLE', f'{delay:.2f}s', cmd, 'incidents', _fg_incidents)
     finally:
         hook_release()
-    set_status('ATTENTE_GO | hook OK, check.png pret' + ('' if ok else ' (NON STABLE)'))
+    set_status('WAITING_GO | hook OK, check.png ready' + ('' if ok else ' (NOT STABLE)'))
 
 
 def main(argv):
@@ -1211,7 +1231,7 @@ def main(argv):
     elif cmd == 'modes' and len(argv) >= 4:
         modes = [m.lower() for m in argv[4:]]
         if any(m not in MODES for m in modes):
-            raise SystemExit('mode inconnu : ' + ' '.join(modes))
+            raise SystemExit('ERROR: unknown mode: ' + ' '.join(modes))
         cmd_modes(theatre, argv[3], modes)
     else:
         raise SystemExit(__doc__)
@@ -1230,6 +1250,7 @@ if __name__ == '__main__':
         main(_argv)
     except (AskCdP, ForegroundFailure, RuntimeError, OSError) as e:
         hook_release()
-        ask(f'{type(e).__name__}: {e}')
-        print('QUESTION ecrite :', e)
+        console, question = motifs_arret(e)
+        ask(question)
+        print('STOPPED:', console)
         sys.exit(3)

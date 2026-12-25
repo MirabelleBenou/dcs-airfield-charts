@@ -47,11 +47,11 @@ def test_non_stable_puis_stable_a_la_relance(banc, capsys):
     g = json.loads((z.dossier / 'grille.json').read_text(encoding='utf-8'))
     n = len(g['cases'])
     sortie = capsys.readouterr().out
-    assert f'COMPLET {n}/{n}' in sortie and 'NON STABLE' not in sortie
+    assert f'COMPLETE {n}/{n}' in sortie and 'NOT STABLE' not in sortie
     c = ft.T.ordre_serpentin(g['cases'])[0]
     nom = f'r{c["row"]}_c{c["col"]}'
-    assert f'{nom} non stable apres 10.0 s : relance (plafond 30 s)' in sortie
-    assert f'{nom} stable a la relance apres ' in sortie
+    assert f'{nom} not stable after 10.0 s: retrying (limit 30 s)' in sortie
+    assert f'{nom} stable on retry after ' in sortie
     assert (z.dossier / ft.T.nom_image('alt', c['row'], c['col'])).is_file()
     lignes = _lignes(z)
     assert len(lignes) == n
@@ -93,11 +93,11 @@ def test_non_stable_aux_deux_prises_laisse_le_diagnostic(banc, monkeypatch, caps
     sortie = capsys.readouterr().out
     c = ft.T.ordre_serpentin(g['cases'])[0]
     nom = f'r{c["row"]}_c{c["col"]}'
-    assert f'INCOMPLET {n - 1}/{n}' in sortie
-    assert f'{nom} NON STABLE apres 30.1 s : image non enregistree (reprise a la prochaine execution)' in sortie
+    assert f'INCOMPLETE {n - 1}/{n}' in sortie
+    assert f'{nom} NOT STABLE after 30.1 s: image not saved (taken again on the next run)' in sortie
     d = z.dossier.with_name(z.dossier.name + '_instables')
     assert sorted(p.name for p in d.iterdir()) == [f'{nom}.json', f'{nom}_1.png', f'{nom}_2.png']
-    assert f'diagnostic : {d / (nom + ".json")}' in sortie
+    assert f'diagnostic: {d / (nom + ".json")}' in sortie
     assert (f10capture.load_png(d / f'{nom}_1.png') == im1).all() and (f10capture.load_png(d / f'{nom}_2.png') == im2).all()
     j = json.loads((d / f'{nom}.json').read_text(encoding='utf-8'))
     assert list(j) == ['row', 'col', 'x', 'z', 'alt', 'couche', 'delai_premiere_s', 'delai_relance_s', 'ecart_s', 'diff_frac',
@@ -115,7 +115,7 @@ def test_non_stable_aux_deux_prises_laisse_le_diagnostic(banc, monkeypatch, caps
     avant = {p.name: p.read_bytes() for p in d.iterdir()}
     regler(set())
     assert ft.executer(argv) == 0
-    assert f'COMPLET {n}/{n}' in capsys.readouterr().out
+    assert f'COMPLETE {n}/{n}' in capsys.readouterr().out
     assert {p.name: p.read_bytes() for p in d.iterdir()} == avant
     assert not any('relance' in l for l in _lignes(z))
 
@@ -130,5 +130,5 @@ def test_erreur_d_ecriture_du_diagnostic_ne_change_rien(banc, capsys):
     g = json.loads((z.dossier / 'grille.json').read_text(encoding='utf-8'))
     n = len(g['cases'])
     sortie = capsys.readouterr().out
-    assert 'diagnostic impossible : ' in sortie and 'diagnostic : ' not in sortie
-    assert 'NON STABLE' in sortie and f'INCOMPLET {n - 1}/{n}' in sortie       # la passe a continue jusqu'au bout
+    assert 'diagnostic failed: ' in sortie and 'diagnostic: ' not in sortie
+    assert 'NOT STABLE' in sortie and f'INCOMPLETE {n - 1}/{n}' in sortie       # la passe a continue jusqu'au bout

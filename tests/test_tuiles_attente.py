@@ -72,13 +72,13 @@ def test_attente_image_tardive_ecart_et_journal(banc, capsys, monkeypatch):
     for l in lignes:
         if (l['row'], l['col']) == (c0['row'], c0['col']):
             assert l['diff_attente'] > 0
-            assert f'r{l["row"]}_c{l["col"]} attente 20 s : ecart {l["diff_attente"] * 100:.3f} %' in sortie
+            assert f'r{l["row"]}_c{l["col"]} wait 20 s: change {l["diff_attente"] * 100:.3f} %' in sortie
         else:
             assert l['diff_attente'] == 0
     ecarts = [l['diff_attente'] for l in lignes]
     pire = max(lignes, key=lambda l: l['diff_attente'])
-    assert (f'attente : {n} case(s), ecart moyen {sum(ecarts) / n * 100:.3f} %, '
-            f'maximal {max(ecarts) * 100:.3f} % (r{pire["row"]}_c{pire["col"]})') in sortie
+    assert (f'wait: {n} cell(s), mean change {sum(ecarts) / n * 100:.3f} %, '
+            f'largest {max(ecarts) * 100:.3f} % (r{pire["row"]}_c{pire["col"]})') in sortie
 
 
 def test_attendre_tenu_renvoie_la_camera(monde_capture, monkeypatch):
@@ -100,7 +100,7 @@ def test_sans_l_option_rien_ne_change(banc, capsys):
     assert ft.executer(argv) == 0
     sortie = capsys.readouterr().out
     z = _zone(argv)
-    assert appels == [] and 'attente' not in sortie
+    assert appels == [] and 'wait' not in sortie
     assert all('attente_s' not in l and 'diff_attente' not in l for l in _lignes(z))
     assert ft.executer(argv + ['--attente-s', '0']) == 0
     assert appels == []

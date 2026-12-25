@@ -277,7 +277,7 @@ def test_five_unreadable_airfields_keep_the_predicted_scale(passe, capsys):
     assert f10capture.CALIB_STEP_M == before
     assert len(zones) == 5 and len({label for _, _, label in zones}) == 5
     assert cal['calibrated'] is False and cal['mpp'] == cal['mpp_predicted'] == pred
-    assert cal['reason'].startswith('aucun deplacement mesure')
+    assert cal['reason'].startswith('no shift measured')
     assert {'measures', 'spread_rel', 'dev_vs_predicted_rel', 'align_deg', 'airfield', 'alt_m', 'folder', 'mode'} <= set(cal)
     out = capsys.readouterr().out
     assert out.count('calibration unreadable at ') == 5 and 'WARNING calibration unreadable' in out
@@ -287,6 +287,6 @@ def test_a_coherent_failure_stops_at_the_first_airfield(passe):
     z, g, plan, zones, _ = passe
     plan.extend(['loin', 'ok'])
     before = f10capture.CALIB_STEP_M
-    with pytest.raises(f10capture.AskCdP, match='prevision'):
+    with pytest.raises(f10capture.AskCdP, match='prediction'):
         ft._etalonner(z, g)
     assert len(zones) == 1 and f10capture.CALIB_STEP_M == before

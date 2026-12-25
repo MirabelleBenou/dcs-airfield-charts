@@ -127,7 +127,7 @@ def charger_emprise(chemin):
 
 def _polygonale(g):
     if g.geom_type not in ('Polygon', 'MultiPolygon'):
-        raise ValueError(f'emprise : un polygone est attendu (recu : {g.geom_type})')
+        raise ValueError(f'extent: a polygon is expected (got: {g.geom_type})')
     if not g.is_valid:
         g = shapely.make_valid(g)
     return g
@@ -136,7 +136,7 @@ def _polygonale(g):
 def emprise_rectangle(lat_s, lon_o, lat_n, lon_e):
     """Rectangle lat/lon (degres) comme emprise. ValueError s'il est vide ou hors du monde."""
     if not (-90.0 <= lat_s < lat_n <= 90.0 and -180.0 <= lon_o < lon_e <= 180.0):
-        raise ValueError('rectangle : attendu lat_s < lat_n dans [-90, 90] et lon_o < lon_e dans [-180, 180]')
+        raise ValueError('rectangle: expected south < north within [-90, 90] and west < east within [-180, 180]')
     return shapely.box(lon_o, lat_s, lon_e, lat_n)
 
 
@@ -352,8 +352,8 @@ class SourceTropGrande(RuntimeError):
 def verifier_taille_source(chemin, taille):
     """Leve SourceTropGrande si `taille` (largeur, hauteur) depasse COTE_MAX_SOURCE_PX de cote ; le message nomme l'image."""
     if max(taille) > COTE_MAX_SOURCE_PX:
-        raise SourceTropGrande(f'image source trop grande : {chemin} ({taille[0]} x {taille[1]} px, cote maximal '
-                               f'{COTE_MAX_SOURCE_PX} px pour la reprojection)')
+        raise SourceTropGrande(f'source image too large: {chemin} ({taille[0]} x {taille[1]} px, longest side '
+                               f'allowed for the reprojection {COTE_MAX_SOURCE_PX} px): remove this image')
 
 
 def charger_image_rgb(chemin):
@@ -460,7 +460,7 @@ def encoder_png_palette(rgba):
     transp = rgba[:, :, 3] < ALPHA_OPAQUE_MIN
     n_transp = int(transp.sum())
     if n_transp == transp.size:
-        raise ValueError('tuile entierement transparente')
+        raise ValueError('fully transparent tile')
     couleurs = PNG_COULEURS
     if n_transp:
         rgb = rgb.copy()
@@ -644,14 +644,14 @@ def empaqueter(tuiles, prefixe, dossier_sortie, nom, zoom_label, limite=TAILLE_P
         tf.addfile(info, io.BytesIO(lic))
         n_tuiles = 0
         if _fin(tf.offset) > limite:
-            raise ValueError(f'limite de {limite} octets trop basse pour une part')
+            raise ValueError(f'limit of {limite} bytes too low for a part')
 
     def fermer():
         nonlocal tf
         tf.close()
         taille = chemin_part.stat().st_size
         if taille > limite:
-            raise AssertionError(f'{nom_part} : {taille} octets > {limite}')
+            raise AssertionError(f'{nom_part}: {taille} bytes > {limite}')
         parts.append({'name': nom_part, 'tiles': n_tuiles, 'bytes': taille, 'sha256': sha256_fichier(chemin_part)})
         tf = None
 
@@ -662,7 +662,7 @@ def empaqueter(tuiles, prefixe, dossier_sortie, nom, zoom_label, limite=TAILLE_P
         if tf is None:
             ouvrir()
             if _fin(tf.offset + _cout(taille)) > limite:
-                raise ValueError(f'une tuile de {taille} octets ne tient pas dans {limite} octets')
+                raise ValueError(f'a tile of {taille} bytes does not fit in {limite} bytes')
         info = tarfile.TarInfo(f'{prefixe}/{z}/{x}/{y}{Path(chemin).suffix}')
         info.size, info.mode, info.mtime = taille, 0o644, 0
         with open(chemin, 'rb') as f:
@@ -719,10 +719,10 @@ def manifeste_refuse(dossier_sortie, nom, zoom):
     try:
         ex = json.loads(p.read_text(encoding='utf-8')).get('zoom')
     except (ValueError, AttributeError):
-        return f'{p} est illisible : refus d\'ecrire par-dessus, a verifier ou a supprimer'
+        return f'{p} cannot be read: it will not be overwritten; check it or delete it'
     if ex != zoom:
-        return (f'{p} existe pour le zoom {ex} (cette commande : {zoom}) : une seule serie par couche, theatre et zone ; '
-                f'changer de nom de zone (--nom) ou supprimer ce manifeste et ses parts')
+        return (f'{p} exists for zoom {ex} (this command: {zoom}): only one series per layer, theatre and zone; '
+                f'use another zone name (--name) or delete this manifest and its parts')
     return None
 
 

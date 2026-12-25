@@ -24,10 +24,10 @@ ECRAN = (3440, 1440)
 SUR_ECRAN_MFD = (3440, 0, 1366, 768)
 RETRECIE = (0, 0, 3440, 1440)
 
-LIGNE = re.compile(r'^FENETRE (\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}) lue (-?\d+,-?\d+,\d+,\d+) attendue '
-                   r'(-?\d+,-?\d+,\d+,\d+) : remise (ok|echec) \(essai (\d)\)$')
-LIGNE_SANS_CLE = re.compile(r'^FENETRE (\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}) lue (-?\d+,-?\d+,\d+,\d+) '
-                            r'attendue ecran principal : pas de remise \(fenetre_dcs absente\)$')
+LIGNE = re.compile(r'^WINDOW (\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}) read (-?\d+,-?\d+,\d+,\d+) expected '
+                   r'(-?\d+,-?\d+,\d+,\d+): put back (ok|failed) \(attempt (\d)\)$')
+LIGNE_SANS_CLE = re.compile(r'^WINDOW (\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}) read (-?\d+,-?\d+,\d+,\d+) '
+                            r'expected primary screen: not put back \(no "fenetre_dcs"\)$')
 
 
 class Horloge:
@@ -164,7 +164,7 @@ def test_remise_qui_demande_deux_essais(faux, capsys):
     img = f10.grab()
     assert (img == 1).all() and len(d.remises) == 2 and f10.fenetre_remises == 1
     ls = [LIGNE.match(l) for l in lignes(capsys)]
-    assert [m.group(4, 5) for m in ls] == [('echec', '1'), ('ok', '2')]
+    assert [m.group(4, 5) for m in ls] == [('failed', '1'), ('ok', '2')]
     assert ls[0].group(2) == '3440,0,1366,768' and ls[1].group(2) == '0,0,3440,1440'     # la lecture est celle d'avant l'essai
 
 
@@ -176,10 +176,11 @@ def test_jamais_remise_askcdp_apres_cinq_remises(faux, capsys):
     assert len(d.remises) == 5 == f10.FENETRE_ESSAIS
     assert d.remises == [ATTENDUE] * 5
     msg = str(e.value)
-    assert msg == 'ARRET : fenetre de DCS 3440,0,1366,768 au lieu de 0,0,4806,1440 (5 remises sans effet)'
+    assert msg == ('the DCS window is at 3440,0,1366,768 instead of 0,0,4806,1440 and could not be put back (5 attempts): '
+                   'check "fenetre_dcs" in config.json, and that DCS is not minimised')
     assert d.photos == 0 and f10.fenetre_remises == 0
     ls = [LIGNE.match(l) for l in lignes(capsys)]
-    assert [m.group(4, 5) for m in ls] == [('echec', str(i)) for i in range(1, 6)]
+    assert [m.group(4, 5) for m in ls] == [('failed', str(i)) for i in range(1, 6)]
     assert sum(d.horloge.pauses) == 5.0 and max(d.horloge.pauses) <= 0.5
 
 
@@ -199,7 +200,7 @@ def test_controle_d_ecran_existant_inchange(faux):
     d = faux(ecran=(3440, 1440))
     d.cfg = d.cfg._replace(screen=(1920, 1080))
     f10.CFG = d.cfg
-    with pytest.raises(f10.AskCdP, match='ecran 3440x1440 au lieu de 1920x1080'):
+    with pytest.raises(f10.AskCdP, match='screen is 3440x1440 instead of 1920x1080'):
         f10.grab()
 
 
@@ -226,9 +227,9 @@ def test_sans_cle_fenetre_qui_ne_couvre_pas_askcdp_tout_de_suite(faux, rect, cap
         f10.grab()
     assert d.remises == [] and d.photos == 0 and d.horloge.pauses == []
     msg = str(e.value)
-    assert 'fenetre_dcs' in msg and 'ne couvre pas l\'ecran principal' in msg
-    assert msg == (f'ARRET : fenetre de DCS {rect[0]},{rect[1]},{rect[2]},{rect[3]} ne couvre pas l\'ecran principal '
-                   f'(poser "fenetre_dcs" dans config.json)')
+    assert 'fenetre_dcs' in msg and 'does not cover the primary screen' in msg
+    assert msg == (f'the DCS window ({rect[0]},{rect[1]},{rect[2]},{rect[3]}) does not cover the primary screen: run DCS at '
+                   f'the resolution of the primary screen, or set "fenetre_dcs" in config.json (see the README)')
     ls = lignes(capsys)
     assert len(ls) == 1
     m = LIGNE_SANS_CLE.match(ls[0])
@@ -248,9 +249,9 @@ def test_sans_cle_mauvaise_seulement_apres_la_photo(faux):
 def test_fenetre_introuvable_askcdp(monkeypatch):
     monkeypatch.setattr(f10, '_dcs_hwnd', None)
     monkeypatch.setattr(f10, 'find_dcs_window', lambda: None)
-    with pytest.raises(f10.AskCdP, match='introuvable'):
+    with pytest.raises(f10.AskCdP, match='window not found'):
         LIRE_REELLE()
-    with pytest.raises(f10.AskCdP, match='introuvable'):
+    with pytest.raises(f10.AskCdP, match='window not found'):
         REMETTRE_REELLE(ATTENDUE)
 
 
@@ -259,7 +260,7 @@ def test_grab_fenetre_introuvable_askcdp(faux, monkeypatch):
     monkeypatch.setattr(f10, '_lire_fenetre_dcs', LIRE_REELLE)
     monkeypatch.setattr(f10, '_dcs_hwnd', None)
     monkeypatch.setattr(f10, 'find_dcs_window', lambda: None)
-    with pytest.raises(f10.AskCdP, match='introuvable'):
+    with pytest.raises(f10.AskCdP, match='window not found'):
         f10.grab()
     assert d.photos == 0 and d.remises == []
 
@@ -383,7 +384,8 @@ def test_trois_relances_permises_la_quatrieme_remise_arrete(monkeypatch):
         f10.move_and_stabilize(1.0, 2.0, 3.0, expect_change=False)
     assert len(p.debuts) == 4
     assert p.debuts[1:] == [None, None, None]
-    assert str(e.value) == 'ARRET : fenetre de DCS remise 3 fois de suite pendant une prise'
+    assert str(e.value) == ('the DCS window had to be put back 3 times in a row during a capture: close the program that '
+                            'moves it')
     assert f10._fg_fail_streak == 0
 
 
@@ -518,7 +520,8 @@ def test_a3_au_plus_cinq_remises_reussies_de_suite_dans_un_grab(faux, capsys):
     d.forcer = lambda n: SUR_ECRAN_MFD if n % 2 == 1 else ATTENDUE     # Windows redeplace la fenetre apres chaque remise
     with pytest.raises(f10.AskCdP) as e:
         f10.grab()
-    assert str(e.value) == "ARRET : fenetre de DCS remise 5 fois de suite pendant une prise d'ecran"
+    assert str(e.value) == ('the DCS window had to be put back 5 times in a row during a screenshot: close the program that '
+                            'moves it')
     assert f10.FENETRE_ESSAIS == 5
     assert len(d.remises) == 6 and f10.fenetre_remises == 6      # la sixieme remise reussie arrete
     assert d.photos == 0
@@ -535,7 +538,7 @@ def test_a3_cinq_remises_reussies_de_suite_restent_permises(faux):
 def test_a3_la_limite_compte_aussi_les_remises_apres_la_photo(faux):
     d = faux()
     d.apres_photo = lambda n: setattr(d, 'rect', RETRECIE)       # DCS retreci pendant chaque prise
-    with pytest.raises(f10.AskCdP, match='remise 5 fois de suite pendant une prise d\'ecran'):
+    with pytest.raises(f10.AskCdP, match='put back 5 times in a row during a screenshot'):
         f10.grab()
     assert d.photos == 6 and len(d.remises) == 6
 
@@ -545,9 +548,9 @@ def test_a4_1_sans_cle_la_ligne_dit_pas_de_remise(faux, capsys):
     with pytest.raises(f10.AskCdP):
         f10.grab()
     ls = lignes(capsys)
-    assert len(ls) == 1 and 'remise echec' not in ls[0]
+    assert len(ls) == 1 and 'put back failed' not in ls[0]
     assert LIGNE_SANS_CLE.match(ls[0]).group(2) == '3440,0,1366,768'
-    assert ls[0].endswith('attendue ecran principal : pas de remise (fenetre_dcs absente)')
+    assert ls[0].endswith('expected primary screen: not put back (no "fenetre_dcs")')
 
 
 def test_a4_2_getwindowrect_qui_rend_zero_cherche_la_fenetre_et_relit_une_fois(monkeypatch):
@@ -569,7 +572,7 @@ def test_a4_2_getwindowrect_qui_rend_encore_zero_askcdp_introuvable(monkeypatch)
     monkeypatch.setattr(f10, '_u32', u32)
     monkeypatch.setattr(f10, '_dcs_hwnd', 111)
     monkeypatch.setattr(f10, 'find_dcs_window', lambda: (cherches.append(1), 222)[1])
-    with pytest.raises(f10.AskCdP, match='introuvable'):
+    with pytest.raises(f10.AskCdP, match='window not found'):
         LIRE_REELLE()
     assert u32.lectures == [111, 222] and len(cherches) == 1     # une relecture, pas davantage
 
@@ -594,7 +597,7 @@ def test_a4_3_la_ligne_est_videe_tout_de_suite(faux, monkeypatch):
     monkeypatch.setattr(sys, 'stdout', sortie)
     f10.grab()
     ev = sortie.evenements
-    ecritures = [i for i, e in enumerate(ev) if e[0] == 'write' and 'FENETRE' in e[1]]
+    ecritures = [i for i, e in enumerate(ev) if e[0] == 'write' and 'WINDOW' in e[1]]
     assert len(ecritures) == 1
     assert any(e[0] == 'flush' for e in ev[ecritures[0]:])          # un flush apres l'ecriture de la ligne
     assert ev[-1][0] == 'flush'                                     # et rien n'est reste dans le tampon

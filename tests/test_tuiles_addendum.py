@@ -159,7 +159,7 @@ def test_tu15_mode_illisible_arrete_la_passe_meme_avec_une_ancienne_image(passe_
     monkeypatch.setattr(f10capture, 'move_and_stabilize', lambda x, z, alt, *a, **k: (reel(x, z, alt, *a, **k)[0], 10.1, 5, False, (x, z, alt)))
     assert ft.executer(argv) == 3                                                                   # la prise au point de controle n'est pas stable
     q = _question()
-    assert 'illisible' in q and 'image non stable au point de controle (HMed16)' in q
+    assert 'cannot read the map mode' in q and 'the image at the check point (HMed16) is still changing' in q
     assert odirs == [] and not (z.dossier / 'etalonnage_002' / 'mode.png').exists()                # ni etalonnage, ni mode lu sur l'ancienne image
     assert not list(z.dossier.glob('r*_c*.png')) and dcs.liberations >= 1                          # aucune case capturee, camera relachee
     # un mode lisible et juste : la passe va au bout de l'etalonnage
@@ -302,7 +302,7 @@ def test_tu15_disque_avant_tuiler(passe, monkeypatch):
     besoin = n * 4 / 3 * 50000 * 2 + 10 * 10 ** 9                  # alt : 50 000 octets par tuile
     monkeypatch.setattr(ft, '_espace_libre', lambda p: besoin - 1)
     assert ft.executer(argv + ['--processus=1']) == 3
-    assert 'Place disque insuffisante' in _question() and _etat_sorties(work) == avant and (z.dossier / 'tuiles').is_dir()
+    assert 'not enough disk space' in _question() and _etat_sorties(work) == avant and (z.dossier / 'tuiles').is_dir()
     monkeypatch.setattr(ft, '_espace_libre', lambda p: besoin + 1)
     assert ft.executer(argv + ['--processus=1']) == 0
 
@@ -393,7 +393,7 @@ def test_tu15_le_temps_d_une_case_non_stable_entre_dans_l_estimation(cfg, monkey
     # decalage, point de controle, decalage et etalonnage : 90 s ; case instable et sa relance : 200 s -> 290 s ; la moyenne des cases (200 s) ne tient plus dans 300 s : arret propre
     assert ft.executer(argv + ['--duree-max-s=300']) == 0
     sortie = capsys.readouterr().out
-    assert 'NON STABLE' in sortie and 'INCOMPLET 0/' in sortie
+    assert 'NOT STABLE' in sortie and 'INCOMPLETE 0/' in sortie
     assert len(appels) == 11                                        # la case et sa relance ; aucune autre case tentee apres l'instable
     # sans ce compte, l'estimation serait celle d'une case par defaut et la passe tenterait la suivante
     assert f10capture.EST_PER_CAPTURE_S + 290.0 < 300.0
@@ -469,7 +469,7 @@ def test_tu15_tuiler_arrete_en_code_3_sur_une_source_trop_grande(passe, processu
     Image.new('RGB', (T.COTE_MAX_SOURCE_PX + 1, 2), (1, 2, 3)).save(cible)
     assert ft.executer(args('tuiler', 'Syria', zoom=15, rectangle=RECT) + [f'--processus={processus}']) == 3
     q = _question()
-    assert cible.name in q and 'trop grande' in q
+    assert cible.name in q and 'too large' in q
     assert not (work / 'out' / 'tuiles' / 'alt-syria-rect.json').exists()
 
 

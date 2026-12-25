@@ -12,6 +12,13 @@ Each version is a GitHub release, tagged `AC-V<major>.<minor>.<patch>`. A new ve
 
 ## Unreleased
 
+**The map tile tool speaks English, and has a step-by-step guide.**
+
+- `docs/tiles/GUIDE.md` goes from the installation to a map on screen, then to a whole theatre, with what to do when the tool stops. `docs/tiles/viewer.html` shows the tiles in a browser.
+- The messages of `capture/f10tiles.py` and `capture/f10capture.py` are in English, and each stop says what to do.
+- `capture/f10tiles.py` takes English names for its commands and options (`tile`, `--layer`, `--wait-s`…). The French names still work.
+- `capture/f10tiles.py --help` works before the configuration file exists.
+
 **The tools now read captures made with the game's own colours.**
 
 - `render/build_chart.py` recognises whether a capture has the colours of DCS or those of the ReShade preset used for the published charts, and reads runways, markings and buildings accordingly. With any other colours it stops and says so, instead of drawing a wrong chart. The published charts do not change.

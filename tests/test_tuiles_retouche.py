@@ -238,7 +238,7 @@ def _refus(out, capsys, *args, **kw):
         _retoucher(*args, **kw)
     assert e.value.code == 2
     assert _etat(out) == avant
-    assert capsys.readouterr().err.startswith('ARRET')
+    assert capsys.readouterr().err.startswith('ERROR')
 
 
 def test_refus_manifeste_base_absent(passes, capsys):
@@ -334,7 +334,7 @@ def test_lecture_arretee_avant_la_derniere_part(passes, capsys):
         tarfile.open(derniere, 'r|').next()
     assert _retoucher() == 0
     journal = capsys.readouterr().out
-    assert f'{len(man["parts"]) - 1} part(s) de la base lue(s) sur {len(man["parts"])}' in journal
+    assert f'{len(man["parts"]) - 1} of {len(man["parts"])} part(s) of the base read' in journal
     man_s, tuiles = _lire_sortie(out, 'alt-syria-base-fix')
     assert {k for k in tuiles if k[0] == Z} == {(Z, x, y) for x, y in OPAQUES}
     assert len(tuiles) == 4 + 3

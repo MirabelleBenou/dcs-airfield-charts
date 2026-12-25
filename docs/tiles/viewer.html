@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DCS F10 map tiles</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css"
+      integrity="sha512-Zcn6bjR/8RZbLEpLIeOwNtzREBAJnUKESxces60Mpoj+2okopSAcSUIUOseddDm0cxnGQzxIR7vJgsLZbdLE3w==" crossorigin="anonymous">
+<style>html, body, #map { height: 100%; margin: 0; }</style>
+</head>
+<body>
+<div id="map"></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"
+        integrity="sha512-BwHfrr4c9kmRkLw6iXFdzcdWV/PGkVgiIyIWLLlTSXzWQzxuSg4DiQUCpauz/EWjgk5TYQqX/kvn9pG1NpYfqg==" crossorigin="anonymous"></script>
+<script>
+// Settings: change these for your own tiles. The values show the Al Dhafra example of GUIDE.md.
+const TILES = 'alt-persiangulf';      // folder of the tiles, next to this page
+const FORMAT = 'png';                 // 'png' (alt) or 'webp' (sat)
+const MIN_ZOOM = 8;                   // lowest zoom of the tiles
+const MAX_NATIVE_ZOOM = 15;           // highest zoom of the tiles
+const CENTER = [24.25, 54.55];        // latitude, longitude
+
+const map = L.map('map', { minZoom: MIN_ZOOM, maxZoom: MAX_NATIVE_ZOOM + 2 }).setView(CENTER, 12);
+L.tileLayer(`${TILES}/{z}/{x}/{y}.${FORMAT}`, {
+  minZoom: MIN_ZOOM,
+  maxNativeZoom: MAX_NATIVE_ZOOM,
+  maxZoom: MAX_NATIVE_ZOOM + 2,
+  attribution: 'Map imagery © Eagle Dynamics SA — captured from the DCS World F10 map. Non-commercial use only. ' +
+               'Not affiliated with or endorsed by Eagle Dynamics.'
+}).addTo(map);
+</script>
+</body>
+</html>

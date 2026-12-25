@@ -172,13 +172,13 @@ def test_grid_offset_value_and_shared(f10, monkeypatch):
 def test_missing_terrain_asks_cdp(f10, monkeypatch, tmp_path):
     from types import SimpleNamespace
     monkeypatch.setattr(f10, 'CFG', SimpleNamespace(terrains=tmp_path / 'absent', work_dir=tmp_path / 'work'))
-    with pytest.raises(f10.AskCdP, match='dossier introuvable'):
+    with pytest.raises(f10.AskCdP, match='folder not found'):
         f10.rn4_dir('Nowhere')
-    with pytest.raises(f10.AskCdP, match='dossier introuvable'):
+    with pytest.raises(f10.AskCdP, match='folder not found'):
         f10.find_rn4('Nowhere', 'Base')
-    with pytest.raises(f10.AskCdP, match=r'index\.json introuvable \(lancer d.abord : index Nowhere\)'):
+    with pytest.raises(f10.AskCdP, match=r'index\.json not found: run first: index Nowhere'):
         f10.load_index('Nowhere')
     d = tmp_path / 'absent' / 'Nowhere' / 'AirfieldsTaxiways'
     d.mkdir(parents=True)
-    with pytest.raises(f10.AskCdP, match=r'Base\.rn4 introuvable dans'):
+    with pytest.raises(f10.AskCdP, match=r'Base\.rn4 not found in'):
         f10.find_rn4('Nowhere', 'Base')

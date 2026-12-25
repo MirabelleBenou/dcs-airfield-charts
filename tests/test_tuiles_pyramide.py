@@ -276,7 +276,7 @@ def test_tuiler_sur_grille_incomplete_n_ecrit_rien(passe, capsys):
     capsys.readouterr()
     assert _tuiler(args('tuiler', 'Syria', zoom=15, rectangle=RECT), processus=1) == 4
     n = len(g['cases'])
-    assert f'INCOMPLET {n - 1}/{n}' in capsys.readouterr().out
+    assert f'INCOMPLETE {n - 1}/{n}' in capsys.readouterr().out
     assert not (z.dossier / 'tuiles').exists() and not (work / 'out' / 'tuiles').exists()
 
 

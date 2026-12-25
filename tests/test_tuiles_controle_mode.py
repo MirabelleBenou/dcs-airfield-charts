@@ -52,9 +52,9 @@ def test_fausse_deux_fois_puis_juste(cfg, monkeypatch):
     assert cal['mode_essais'] == [{'mode': 'sat', 'aplat': 0.4, 'saturation': 90.0, 'image': 'mode_lecture_1.png'},
                                   {'mode': 'sat', 'aplat': 0.3, 'saturation': 95.0, 'image': 'mode_lecture_2.png'}]
     assert len(dcs.prises) == 9                                                  # les relectures ne bougent pas la camera
-    assert 'mode : lecture 1/7 : sat (aplat 0.400) au lieu de alt' in journal
-    assert 'mode : lecture 2/7 : sat (aplat 0.300) au lieu de alt' in journal
-    assert 'mode : alt a la lecture 3/7' in journal
+    assert 'mode: reading 1/7: sat (flat share 0.400) instead of alt' in journal
+    assert 'mode: reading 2/7: sat (flat share 0.300) instead of alt' in journal
+    assert 'mode: alt at reading 3/7' in journal
 
 
 def test_toujours_fausse_refuse_apres_toutes_les_lectures(cfg, monkeypatch):
@@ -65,8 +65,8 @@ def test_toujours_fausse_refuse_apres_toutes_les_lectures(cfg, monkeypatch):
     L = ft.CONTROLE_MODE_LECTURES
     d = z.dossier / 'etalonnage_001'
     assert len(lus) == L == 7 and attentes == [ft.CONTROLE_MODE_ATTENTE_S] * (L - 1)
-    assert str(e.value) == ('Mode de la carte : sat (aplat 0.456, saturation 160.8) au lieu de alt (7 lectures sur 60 s) : '
-                            'poser le mode ALT dans la F10 puis relancer (l\'outil ne change jamais le mode) ; '
+    assert str(e.value) == ('the F10 map is in sat mode (flat share 0.456, saturation 160.8) instead of alt (7 readings over 60 s): '
+                            'select ALT at the top right of the F10 map, then run the command again (the tool never changes the mode); '
                             f'image {d / "mode.png"}, point HMed16')
     assert all((d / f'mode_lecture_{n}.png').is_file() for n in range(1, L)) and not (d / f'mode_lecture_{L}.png').exists()
     assert (d / 'mode.png').is_file() and len(dcs.prises) == 2

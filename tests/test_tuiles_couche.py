@@ -82,8 +82,8 @@ def test_couche_range_les_passages_et_donne_les_niveaux_natifs(quatre_passes, ca
     assert not list(out.glob('*.tmp'))
     lignes = [l for l in capsys.readouterr().out.splitlines() if l.strip()]
     assert len(lignes) == 4 + 1                                                                     # une ligne par passage, puis le bilan
-    assert [l.split(' : ')[0] for l in lignes[:4]] == ['large', 'syria', 'bati', 'aerodromes']
-    assert lignes[4] == f'4 passage(s) sous {out / "alt-syria.tuiles.json"}'
+    assert [l.split(': ')[0] for l in lignes[:4]] == ['large', 'syria', 'bati', 'aerodromes']
+    assert lignes[4] == f'4 pass(es) written to {out / "alt-syria.tuiles.json"}'
 
 
 def test_couche_une_passe_seule_et_ext_sat(cfg):
@@ -111,7 +111,7 @@ def test_couche_edition_mal_ecrite_refusee(quatre_passes, capsys, edition):
     avant = _etat(out)
     with pytest.raises(SystemExit) as e:
         _couche('large', edition=edition)
-    assert e.value.code == 2 and 'ARRET' in capsys.readouterr().err and _etat(out) == avant
+    assert e.value.code == 2 and 'ERROR' in capsys.readouterr().err and _etat(out) == avant
 
 
 @pytest.mark.parametrize('edition', ['20261129', '20261129-b', '20261129-z'])
@@ -135,7 +135,7 @@ def _refus(quatre_passes, capsys, passes, modifier=None, nom_attendu=None, raiso
     with pytest.raises(SystemExit) as e:
         _couche(*passes)
     err = capsys.readouterr().err
-    assert e.value.code == 2 and err.startswith('ARRET : ')
+    assert e.value.code == 2 and err.startswith('ERROR: ')
     if nom_attendu:
         assert nom_attendu in err
     if raison:
@@ -145,11 +145,11 @@ def _refus(quatre_passes, capsys, passes, modifier=None, nom_attendu=None, raiso
 
 
 def test_couche_refuse_une_zone_donnee_deux_fois(quatre_passes, capsys):
-    _refus(quatre_passes, capsys, ['large', 'syria', 'large'], nom_attendu='large', raison='deux fois')
+    _refus(quatre_passes, capsys, ['large', 'syria', 'large'], nom_attendu='large', raison='given twice')
 
 
 def test_couche_refuse_un_manifeste_absent(quatre_passes, capsys):
-    _refus(quatre_passes, capsys, ['large', 'syria'], lambda o: (o / 'alt-syria-syria.json').unlink(), 'syria', 'manifeste')
+    _refus(quatre_passes, capsys, ['large', 'syria'], lambda o: (o / 'alt-syria-syria.json').unlink(), 'syria', 'manifest')
 
 
 def test_couche_refuse_une_description_absente(quatre_passes, capsys):
@@ -158,7 +158,7 @@ def test_couche_refuse_une_description_absente(quatre_passes, capsys):
 
 def test_couche_refuse_un_manifeste_illisible(quatre_passes, capsys):
     _refus(quatre_passes, capsys, ['large', 'syria'], lambda o: (o / 'alt-syria-large.json').write_text('{pas du json', encoding='utf-8'),
-           'large', 'manifeste')
+           'large', 'manifest')
 
 
 def test_couche_refuse_une_description_illisible(quatre_passes, capsys):
@@ -184,12 +184,12 @@ def test_couche_refuse_un_manifeste_d_un_autre_theatre(quatre_passes, capsys):
 
 def test_couche_refuse_deux_passes_sur_un_meme_niveau(quatre_passes, capsys):
     _ecrire_passe_fausse(quatre_passes, 'large2', 13, _tpz(range(10, 14)), [32.0, 35.0, 37.0, 42.0])
-    _refus(quatre_passes, capsys, ['large', 'large2', 'syria'], None, 'large2', 'meme niveau')
+    _refus(quatre_passes, capsys, ['large', 'large2', 'syria'], None, 'large2', 'same level')
 
 
 def test_couche_refuse_une_passe_dont_le_plus_petit_zoom_ne_depasse_pas_le_precedent(quatre_passes, capsys):
     _ecrire_passe_fausse(quatre_passes, 'double', [15, 16], _tpz([15, 16]), [34.5, 35.5, 35.9, 37.1])
-    _refus(quatre_passes, capsys, ['bati', 'double'], None, 'bati', 'meme niveau')         # double (15-16) puis bati (16)
+    _refus(quatre_passes, capsys, ['bati', 'double'], None, 'bati', 'same level')         # double (15-16) puis bati (16)
 
 
 @pytest.mark.parametrize('premiere', [True, False])
@@ -202,7 +202,7 @@ def test_couche_refuse_un_niveau_sans_tuile(quatre_passes, capsys, premiere):
         if not premiere:
             del m['tiles_per_zoom']['14']
         p.write_text(json.dumps(m), encoding='utf-8')
-    _refus(quatre_passes, capsys, ['large', 'syria'], modifier, 'large' if premiere else 'syria', 'niveau 12' if premiere else 'niveau 14')
+    _refus(quatre_passes, capsys, ['large', 'syria'], modifier, 'large' if premiere else 'syria', 'level 12' if premiere else 'level 14')
 
 
 # ------------------------------------------------------------------ `couche` : des passes reunies par `+`
@@ -234,7 +234,7 @@ def test_couche_reunit_deux_passes_en_un_passage(avec_bati2, capsys):
     assert p['bounds'] == [[34.6, 36.7], [34.8001, 36.9001]]
     assert p['zones'] == ZONES_BATI + ZONES_BATI2
     lignes = capsys.readouterr().out.splitlines()
-    assert 'bati : niveaux 16 a 16, bounds [[34.6, 36.7], [34.8001, 36.9001]], 4 zone(s)' in lignes[2]
+    assert 'bati: levels 16 to 16, bounds [[34.6, 36.7], [34.8001, 36.9001]], 4 zone(s)' in lignes[2]
 
 
 def test_couche_passes_reunies_dans_l_ordre_donne(avec_bati2):
@@ -255,26 +255,26 @@ def test_couche_reunit_trois_passes(avec_bati2):
 
 def test_couche_refuse_de_reunir_des_zooms_differents(avec_bati2, capsys):
     _refus(avec_bati2, capsys, ['large', 'syria+bati'],
-           raison='passe bati : zooms cibles [16] differents de ceux de syria ([15]) : deux passes reunies ont les memes')
+           raison='pass bati: target zooms [16] differ from those of syria ([15]): joined passes must have the same ones')
 
 
 def test_couche_refuse_de_reunir_une_passe_sans_zones(quatre_passes, capsys):
     _ecrire_passe_fausse(quatre_passes, 'large2', 13, _tpz(range(8, 14)), [32.0, 35.0, 37.0, 42.0])
-    _refus(quatre_passes, capsys, ['large+large2'], raison='passe large : sans zones, elle ne peut pas etre reunie')
+    _refus(quatre_passes, capsys, ['large+large2'], raison='pass large: it has no zones, so it cannot be joined')
 
 
 @pytest.mark.parametrize('element', ['bati+', '+bati', 'bati++bati2'])
 def test_couche_refuse_un_nom_vide(avec_bati2, capsys, element):
-    _refus(avec_bati2, capsys, ['syria', element], raison=f"--passes '{element}' : [A-Za-z0-9_-]+ attendu")
+    _refus(avec_bati2, capsys, ['syria', element], raison=f"--passes '{element}': only letters, digits, _ and - are allowed")
 
 
 @pytest.mark.parametrize('passes', [['bati+bati'], ['bati', 'bati+bati2']])
 def test_couche_refuse_un_doublon_dans_des_passes_reunies(avec_bati2, capsys, passes):
-    _refus(avec_bati2, capsys, passes, raison='zone donnee deux fois : bati')
+    _refus(avec_bati2, capsys, passes, raison='zone given twice: bati')
 
 
 def test_couche_refuse_le_meme_niveau_sans_plus(avec_bati2, capsys):
-    _refus(avec_bati2, capsys, ['bati', 'bati2'], None, 'bati2', 'meme niveau')
+    _refus(avec_bati2, capsys, ['bati', 'bati2'], None, 'bati2', 'same level')
 
 
 def test_couche_refuse_un_niveau_absent_d_une_des_passes_reunies(avec_bati2, capsys):
@@ -282,7 +282,7 @@ def test_couche_refuse_un_niveau_absent_d_une_des_passes_reunies(avec_bati2, cap
         p, m = _manifeste_de(o, 'bati2')
         m['tiles_per_zoom'] = {}
         p.write_text(json.dumps(m), encoding='utf-8')
-    _refus(avec_bati2, capsys, ['syria', 'bati+bati2'], modifier, 'bati', 'niveau 16')
+    _refus(avec_bati2, capsys, ['syria', 'bati+bati2'], modifier, 'bati', 'level 16')
 
 
 # ------------------------------------------------------------------ les fonctions pures de render/tiles.py
@@ -427,7 +427,7 @@ def test_zones_aerodromes_refuse_s_il_ne_reste_aucune_base(deux_bases, capsys):
     (racine / 'BaseSans' / 'mosaic.png').unlink()
     with pytest.raises(SystemExit) as e:
         ft.main(['f10tiles.py', 'zones-aerodromes', 'Syria', 'BaseSans'])
-    assert e.value.code == 2 and 'ARRET' in capsys.readouterr().err
+    assert e.value.code == 2 and 'ERROR' in capsys.readouterr().err
     assert not (work / 'out' / 'tuiles' / 'zones-aerodromes-syria.geojson').exists()
     with pytest.raises(SystemExit) as e:                                   # un dossier de theatre introuvable
         ft.main(['f10tiles.py', 'zones-aerodromes', 'Caucasus'])
@@ -498,7 +498,7 @@ def test_etalonner_un_monde_sat_refuse_une_passe_alt(cfg, monkeypatch):
     with pytest.raises(f10capture.AskCdP) as e:
         ft._etalonner(z, g)
     msg = str(e.value)
-    assert msg.startswith('Mode de la carte : sat (aplat ') and 'au lieu de alt' in msg and 'poser le mode ALT' in msg
+    assert msg.startswith('the F10 map is in sat mode (flat share ') and 'instead of alt' in msg and 'select ALT' in msg
     assert msg.endswith(f'; image {z.dossier / "etalonnage_001" / "mode.png"}, point HMed16')
     assert 'mode.png' in msg and 'HMed16' in msg
     assert (z.dossier / 'etalonnage_001' / 'mode.png').is_file() and len(dcs.prises) == 2       # decalage et point de controle, aucune prise de l'etalonnage
@@ -512,7 +512,7 @@ def test_etalonner_une_prise_non_stable_au_point_de_controle_est_illisible(cfg, 
     z, g = _passe_planifiee()
     with pytest.raises(f10capture.AskCdP) as e:
         ft._etalonner(z, g)
-    assert str(e.value).startswith('Mode de la carte illisible : image non stable au point de controle (HMed16)')
+    assert str(e.value).startswith('cannot read the map mode: the image at the check point (HMed16) is still changing')
     assert len(dcs.prises) == 2 and not (z.dossier / 'etalonnage_001' / 'mode.png').exists()
 
 
@@ -535,7 +535,7 @@ def test_etalonner_deux_fois_de_suite_apres_un_refus_du_mode(cfg, monkeypatch):
     dcs = FauxDcs(Monde('bruit'), ECRAN_MOYEN).installer(monkeypatch)
     z, g = _passe_planifiee()
     monkeypatch.setattr(T, 'mode_de_image', lambda img: ('sat', 0.1, 50.0))                 # la carte est en Sat, la passe est Alt
-    with pytest.raises(f10capture.AskCdP, match='au lieu de alt'):
+    with pytest.raises(f10capture.AskCdP, match='instead of alt'):
         ft._etalonner(z, g)
     p = ft.point_controle_mode('Syria', 0.0, 0.0)
     assert dcs.cam == (p['x'], p['z'], p['alt_m']) and len(dcs.prises) == 2                  # la camera est restee au point de controle
@@ -572,7 +572,7 @@ def test_etalonner_la_prise_de_decalage_est_ignoree(cfg, monkeypatch):
 
 def test_couche_refuse_un_nom_de_passe_hors_de_la_regle_de_nom(quatre_passes, capsys):
     for nom in ('../large', 'a b', 'large.json'):
-        _refus(quatre_passes, capsys, ['large', nom], None, nom, 'attendu')
+        _refus(quatre_passes, capsys, ['large', nom], None, nom, 'allowed')
 
 
 # ------------------------------------------------------------------ regle 12 ter : l'etalonnage apres la prise du mode (vrai `calibrate`)
@@ -672,7 +672,7 @@ def test_etalonner_sans_le_second_decalage_l_etalonnage_echoue(cfg, monkeypatch)
     monkeypatch.setattr(f10capture, 'move_and_stabilize', sans_second_decalage)
     ax, az = ft._terrain_aerodrome_nomme('Syria', 'HMed16')
     z, g = _passe_planifiee('alt', 'Syria', _rectangle_autour('Syria', ax, az))
-    with pytest.raises(f10capture.AskCdP, match='non stable'):
+    with pytest.raises(f10capture.AskCdP, match='not stable'):
         ft._etalonner(z, g)
 
 
@@ -682,7 +682,7 @@ def test_couche_refuse_un_min_natif_au_dela_du_max(quatre_passes, capsys):
         p, m = _manifeste_de(o, 'large')
         m['tiles_per_zoom'] = {'14': 3, '15': 3}
         p.write_text(json.dumps(m), encoding='utf-8')
-    _refus(quatre_passes, capsys, ['large', 'syria'], modifier, 'large', 'depasse son zoom cible')
+    _refus(quatre_passes, capsys, ['large', 'syria'], modifier, 'large', 'is above its target zoom')
 
 
 @pytest.mark.parametrize('zones', [{}, '', 0])
@@ -691,7 +691,7 @@ def test_couche_refuse_des_zones_mal_typees(quatre_passes, capsys, zones):
         p, m = _manifeste_de(o, 'bati')
         m['zones'] = zones
         p.write_text(json.dumps(m), encoding='utf-8')
-    _refus(quatre_passes, capsys, ['large', 'syria', 'bati'], modifier, 'bati', 'zones du manifeste illisibles')
+    _refus(quatre_passes, capsys, ['large', 'syria', 'bati'], modifier, 'bati', 'unreadable zones in the manifest')
 
 
 def test_couche_une_liste_de_zones_vide_est_pas_de_zones(quatre_passes):
