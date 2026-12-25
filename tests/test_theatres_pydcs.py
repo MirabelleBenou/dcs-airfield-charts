@@ -133,7 +133,7 @@ def test_runtime_never_imports_pydcs():
 def test_f10tiles_plan_on_persian_gulf(cfg, capsys):
     cfg()
     assert ft.executer(args('plan', 'PersianGulf', zoom=13, rectangle='25.20,55.25,25.24,55.30')) == 0
-    assert 'theatre persiangulf, couche alt, zoom 13' in capsys.readouterr().out
+    assert 'theatre persiangulf, layer alt, zoom 13' in capsys.readouterr().out
     x, z = geo.Projection.for_theatre('PersianGulf').to_xz(24.248, 54.548)
     assert ft._terrain_aerodrome_proche('PersianGulf', x, z)[0] == 'Al Dhafra AFB'
 
@@ -152,7 +152,7 @@ def test_f10tiles_refuses_an_unknown_theatre(cfg, capsys):
     with pytest.raises(SystemExit) as e:
         ft.executer(args('plan', 'PersianGul', zoom=13, rectangle='25.20,55.25,25.24,55.30'))
     assert e.value.code == 2
-    assert capsys.readouterr().err == f'ARRET : {phrase("PersianGul")}\n'
+    assert capsys.readouterr().err == f'ERROR: {phrase("PersianGul")}\n'
 
 
 def test_build_chart_refuses_an_unknown_theatre(tmp_path):

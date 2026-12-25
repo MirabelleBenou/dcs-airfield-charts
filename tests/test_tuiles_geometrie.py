@@ -294,8 +294,8 @@ def _plan(cfg_, samples, capsys, theatre, nom_emprise, zoom=15):
     sortie = capsys.readouterr().out
     vals = {}
     for ligne in sortie.splitlines():
-        for cle in ('altitude commandee', 'images', f'tuiles du zoom {zoom}'):
-            if ligne.startswith(cle + ' :'):
+        for cle in ('commanded altitude', 'images', f'tiles at zoom {zoom}'):
+            if ligne.startswith(cle + ':'):
                 vals[cle] = ligne.split(':', 1)[1].split()[0]
     return sortie, vals
 
@@ -304,8 +304,8 @@ def _plan(cfg_, samples, capsys, theatre, nom_emprise, zoom=15):
                                                            ('GermanyColdWar', 'germanycw.geojson', 6425.0, 1032264, 19455)])
 def test_tu9_plan_zoom_15_sur_les_emprises(cfg, samples, capsys, theatre, nom, alt, tuiles, images):
     sortie, v = _plan(cfg, samples, capsys, theatre, nom)
-    assert float(v['altitude commandee']) == pytest.approx(alt, abs=0.1), sortie
-    assert int(v['tuiles du zoom 15']) == tuiles, sortie
+    assert float(v['commanded altitude']) == pytest.approx(alt, abs=0.1), sortie
+    assert int(v['tiles at zoom 15']) == tuiles, sortie
     assert int(v['images']) == images, sortie
     _, w = ft.f10capture.CFG.work_dir, None
     grille = json.loads(next((ft.f10capture.CFG.work_dir / 'tuiles_brut').glob('*/grille.json')).read_text())

@@ -503,7 +503,7 @@ def test_zone_uniforme_prise_au_calme_sans_changement(cfg, monkeypatch, capsys):
     assert n >= 2 and len(lignes) == n
     assert all(l['unchanged'] is True and l['first_change_s'] is None for l in lignes)
     assert all(ft.CALME_S <= l['delay_s'] < ft.CALME_S + 0.5 for l in lignes)
-    assert not any('NON STABLE' in l for l in sortie)
+    assert not any('NOT STABLE' in l for l in sortie)
     assert sortie[-1] == f'COMPLETE {n}/{n}' and sortie[-2] == f'unchanged {n}'
     assert len(list(z.dossier.glob('r*_c*.png'))) == n
 

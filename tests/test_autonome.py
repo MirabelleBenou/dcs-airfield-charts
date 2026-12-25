@@ -1007,7 +1007,7 @@ def test_c5_configuration_illisible_trace_a_cote_de_la_file(monde, tmp_path_fact
     p.write_text(json.dumps(dict(file_exemple(), config=str(d / 'absente.json'))))
     assert nuit.cmd_jouer(str(p), monde.deps(), io.StringIO()) == 2
     erreur, lua, fin = lire_trace(d)
-    assert 'configuration illisible' in erreur and 'introuvable' in erreur and erreur.count('\n') == 1
+    assert 'configuration illisible' in erreur and 'not found' in erreur and erreur.count('\n') == 1
     assert (lua, fin) == ('return false', 'rester') and monde.appels == []
     assert 'configuration illisible' in capsys.readouterr().err
 
