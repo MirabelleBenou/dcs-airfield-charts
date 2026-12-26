@@ -189,27 +189,6 @@ Map imagery © Eagle Dynamics SA — captured from the DCS World F10 map. Non-co
 
 Dependencies: Python 3.12+ and `pip install -r requirements.txt`. The game facts (airfield, runway headings, parking slots, tower frequencies) are read in the DCS mission editor and kept in `render/data/game/`; the navaids are read from `<dcs_install>/Mods/terrains/<Theatre>/beacons.lua`. [CairoSVG](https://cairosvg.org/) needs the Cairo library: on Linux and macOS it comes with the system packages; on Windows, see [below](#cairo-and-the-fonts-on-windows).
 
-### Cairo and the fonts on Windows
-
-`pip` does not install the Cairo library. Do this once:
-
-1. Download the 64-bit installer (`gtk3-runtime-…-ts-win64.exe`) from the [GTK runtime releases](https://github.com/tschoonj/GTK-for-Windows-Runtime-Environment-Installer/releases) and run it. If it offers to add GTK to the `PATH`, accept.
-2. Open a **new** terminal and check:
-
-   ```
-   python -c "import cairosvg; print('Cairo found')"
-   ```
-
-3. If Python still does not find Cairo, give it the folder that holds `libcairo-2.dll`, then open a new terminal and check again. With the default folder:
-
-   ```
-   setx CAIROCFFI_DLL_DIRECTORIES "C:\Program Files\GTK3-Runtime Win64\bin"
-   ```
-
-4. Install the four Barlow Condensed fonts: in `render/fonts/`, select the `.ttf` files, right-click, *Install*. Without them, the charts are drawn with another font.
-
-You can also run the renderer under WSL, where Cairo comes with the system packages and the fonts need no installation.
-
 Theatres rendered so far: **Syria**, **GermanyColdWar** and **Caucasus** (Syria and GermanyColdWar captured in full, Caucasus with 21 airbases; the theatre name stays `GermanyColdWar` everywhere, and the chart header reads GERMANY COLD WAR).
 
 ```
@@ -281,6 +260,27 @@ It writes one `<theatre>.json` per theatre read in the game (three files: Caucas
 Tests: `python -m pytest` (see the table above for the tests that need samples).
 
 Credits and licences: [pydcs](https://github.com/pydcs/dcs) (LGPL) for the projection parameters and, until they are read in the game, the parking stands and navaids of the theatres not yet installed; [OurAirports](https://github.com/davidmegginson/ourairports-data) (public domain) for the ICAO codes in `downloads/navaids/`; [ppigrf](https://github.com/IAGA-VMOD/ppigrf) for the IGRF-14 geomagnetic field; ICAO codes © OpenStreetMap contributors, [ODbL 1.0](https://www.openstreetmap.org/copyright), attribution printed on the charts that use them; [Barlow Condensed](https://github.com/jpt/barlow) (SIL Open Font License 1.1, `render/fonts/OFL.txt`); [CairoSVG](https://cairosvg.org/) (LGPL) and [pypdf](https://github.com/py-pdf/pypdf) for the exports. Squadron Ready Room insignia: original artwork of the project; lettering from Oswald (SIL Open Font License 1.1), converted to outlines ([licence](render/data/marque/OFL-Oswald.txt)). The website uses the Barlow Condensed and Oswald fonts (SIL Open Font License 1.1).
+
+### Cairo and the fonts on Windows
+
+`pip` does not install the Cairo library. Do this once:
+
+1. Download the 64-bit installer (`gtk3-runtime-…-ts-win64.exe`) from the [GTK runtime releases](https://github.com/tschoonj/GTK-for-Windows-Runtime-Environment-Installer/releases) and run it. If it offers to add GTK to the `PATH`, accept.
+2. Open a **new** terminal and check:
+
+   ```
+   python -c "import cairosvg; print('Cairo found')"
+   ```
+
+3. If Python still does not find Cairo, give it the folder that holds `libcairo-2.dll`, then open a new terminal and check again. With the default folder:
+
+   ```
+   setx CAIROCFFI_DLL_DIRECTORIES "C:\Program Files\GTK3-Runtime Win64\bin"
+   ```
+
+4. Install the four Barlow Condensed fonts: in `render/fonts/`, select the `.ttf` files, right-click, *Install*. Without them, the charts are drawn with another font.
+
+You can also run the renderer under WSL, where Cairo comes with the system packages and the fonts need no installation.
 
 ## Approach charts
 

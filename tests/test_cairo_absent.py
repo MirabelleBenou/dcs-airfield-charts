@@ -139,3 +139,10 @@ def test_readme_has_the_section_the_message_points_to():
     anchor = re.sub(r'[^\w\- ]', '', title.lower()).replace(' ', '-')     # l'ancre que GitHub donne a un titre
     assert TEXTS['win32'].endswith('#' + anchor)
     assert len(list((ROOT / 'render' / 'fonts').glob('*.ttf'))) == 4
+
+
+def test_readme_section_closes_rendering_charts():
+    readme = (ROOT / 'README.md').read_text(encoding='utf-8')
+    rendering = readme.split('\n## Rendering charts\n', 1)[1]
+    after = rendering.split('\n### Cairo and the fonts on Windows\n', 1)[1]
+    assert re.search(r'^##(?:#)? .*$', after, re.M).group() == '## Approach charts'
