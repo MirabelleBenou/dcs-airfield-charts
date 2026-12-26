@@ -15,6 +15,12 @@ for p in (ROOT, ROOT / 'capture'):
     if str(p) not in sys.path:
         sys.path.insert(0, str(p))
 
+from render import export  # noqa: E402  (apres les ajouts a sys.path)
+
+# Avant tout test : les polices ne sont prises en compte que si elles sont posees avant le premier texte que Cairo dessine
+# dans le processus ; sinon toutes les pages suivantes sortent dans une police de repli.
+export.ensure_fonts()
+
 ENV = 'DCS_CHARTS_SAMPLES'
 
 
