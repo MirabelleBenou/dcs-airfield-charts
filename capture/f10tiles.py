@@ -16,8 +16,9 @@ Usage (python -I capture/f10tiles.py ...):
                 -> the land found in the zoom 13 tiles of an `alt` pass, as GeoJSON rectangles to give as the --extent of the
                    detailed passes (default: <work_dir>/out/tuiles/land-zones-<theatre>.geojson; does not touch DCS)
   town-zones <Theatre> --pass <zone> [--min-km2 <s>] [--output <geojson>]
-                -> the towns found in the zoom 13 tiles of an `alt` pass, as GeoJSON rectangles to give as the --extent of a
-                   zoom 16 pass (default: <work_dir>/out/tuiles/town-zones-<theatre>.geojson; does not touch DCS)
+                -> the towns found in the zoom 13 tiles of an `alt` pass (zoom 13 or more), as GeoJSON rectangles to give as
+                   the --extent of a zoom 16 pass
+                   (default: <work_dir>/out/tuiles/town-zones-<theatre>.geojson; does not touch DCS)
   layer     <Theatre> --layer alt|sat --edition <YYYYMMDD> --passes <zone>[+<zone> ...] [<zone> ...]
                 -> <work_dir>/out/tuiles/<layer>-<theatre>.tuiles.json: the layer made of several passes, from the widest to the
                    finest; <zone>+<zone> joins passes of the same zooms into one (does not touch DCS)
@@ -177,7 +178,7 @@ def _parser():
     theatre(sp)
     sp.add_argument('--pass', dest='passe', required=True, metavar='ZONE', help='zone name of the wide pass (layer alt)')
     sp.add_argument('--output', dest='sortie', default=None, metavar='GEOJSON', help='GeoJSON file to write')
-    sp = commande('town-zones', 'write the towns of a zoom 13 pass as GeoJSON; does not touch DCS')
+    sp = commande('town-zones', 'write the towns of an alt pass (zoom 13 or more) as GeoJSON; does not touch DCS')
     theatre(sp)
     sp.add_argument('--pass', dest='passe', required=True, metavar='ZONE', help='zone name of the wide pass (layer alt)')
     sp.add_argument('--min-km2', dest='min_km2', type=float, default=1.0, metavar='S',
@@ -1008,12 +1009,17 @@ def _flux_tuiles(parts, prefixe, ext, zoom):
                     yield (int(r[1]), int(r[2])), tf.extractfile(m).read()
 
 
-def _passe_large(cle, zone):
-    """(dossier out/tuiles, parts) de la passe large `alt` au zoom ZOOM_TERRE ; refus (code 2) sinon."""
+def _passe_alt(cle, zone):
+    """(dossier out/tuiles, manifeste verifie) de la passe `alt` de la zone ; refus (code 2) sinon."""
     if not re.fullmatch(r'[A-Za-z0-9_-]+', zone):
         _refus(f'zone {zone!r}: only letters, digits, _ and - are allowed')
     out = f10capture.CFG.work_dir / 'out' / 'tuiles'
-    man = _manifeste_retouche(out, 'alt', cle, zone, 'pass')
+    return out, _manifeste_retouche(out, 'alt', cle, zone, 'pass')
+
+
+def _passe_large(cle, zone):
+    """(dossier out/tuiles, parts) de la passe large `alt` au zoom ZOOM_TERRE ; refus (code 2) sinon."""
+    out, man = _passe_alt(cle, zone)
     if man['zoom'] != ZOOM_TERRE:
         _refus(f'pass {zone}: its target zoom is {man["zoom"]}, but {ZOOM_TERRE} is expected: capture the wide pass at zoom '
                f'{ZOOM_TERRE}')
@@ -1063,7 +1069,12 @@ def cmd_town_zones(a):
     cle, zone = _theatre_cle(a.theatre), a.passe
     if not (math.isfinite(a.min_km2) and a.min_km2 > 0):
         _refus('--min-km2: a number above 0 is expected')
-    out, parts = _passe_large(cle, zone)
+    out, man = _passe_alt(cle, zone)
+    if man['zoom'] < ZOOM_TERRE:
+        _refus(f'pass {zone}: its target zoom is {man["zoom"]}, but {ZOOM_TERRE} or more is expected')
+    if man['zoom'] > ZOOM_TERRE and not man['tpz'].get(ZOOM_TERRE):
+        _refus(f'pass {zone}: it has no tiles of zoom {ZOOM_TERRE}: make its tiles again with --min-zoom {ZOOM_TERRE} or lower')
+    parts = man['parts']
 
     def tuiles():
         return _flux_tuiles(parts, f'alt-{cle}', T.EXTENSIONS['alt'], ZOOM_TERRE)
