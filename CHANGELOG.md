@@ -35,6 +35,7 @@ Each version is a GitHub release, tagged `AC-V<major>.<minor>.<patch>`. A new ve
 - On the theatres whose airfields come from pydcs, a runway with markings is preferred to a longer taxiway, and a runway without any marking gives a warning.
 - A `beacons.lua` that repeats the ILS beacons as ICLS beacons no longer hides the ILS.
 - `capture/f10tiles.py` tries up to five airfields when the ground is too plain to measure the camera scale (flat desert on the Alt map), then goes on with the predicted scale and a warning.
+- `capture/f10capture.py` no longer fails on an airfield surrounded by plain ground (flat desert or sea on the Alt map): a picture that does not change for 3 seconds is kept.
 - Building detection needs much less memory on large airfields.
 
 **Nine more theatres for the tools: Afghanistan, Falklands, Kola, Mariana Islands, Nevada, Normandy, Persian Gulf, Sinai and The Channel.**

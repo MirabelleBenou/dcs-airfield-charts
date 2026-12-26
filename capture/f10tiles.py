@@ -82,7 +82,7 @@ EDITION_RE = re.compile(r'[0-9]{8}(-[b-z])?')
 
 TIMEOUT_RELANCE_S = 30.0        # plafond de la relance d'une case non stable
 DIAG_ECART_S = 1.0              # ecart entre les deux images de diagnostic d'une case qui reste non stable
-CALME_S = 3.0                   # secondes d'ecran immobile apres la commande : case uniforme prise telle quelle
+CALME_S = f10capture.CALME_S    # secondes d'ecran immobile apres la commande : case uniforme prise telle quelle
 _horloge = time.monotonic       # remplacee par les tests
 
 

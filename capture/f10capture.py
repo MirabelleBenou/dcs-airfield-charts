@@ -49,6 +49,7 @@ STAB_FRAC = 0.005      # 0,5 % des pixels
 PIX_THR = 8            # seuil par pixel (sur 255)
 POLL_S = 0.1
 TIMEOUT_S = 10.0
+CALME_S = 3.0          # ecran inchange depuis la commande (sol uni, mer) : image gardee apres ce delai
 KEEPALIVE_S = 2.0      # le hook relache la camera apres 5 s sans requete
 EST_PER_CAPTURE_S = 1.03
 MIN_RN4_BYTES = 5 * 1024
@@ -833,7 +834,7 @@ def calibrate(zone, alt, mpp_pred, odir, label, prog=None):
     def shot(x, z):
         if prog:
             prog.step()
-        r = move_and_stabilize(x, z, alt)
+        r = move_and_stabilize(x, z, alt, calme_s=CALME_S)
         if not r[3]:
             raise CalibrationFailed(f'image not stable after {r[1]:.1f} s (x {x:.0f}, z {z:.0f})')
         return crop(r[0])
@@ -930,7 +931,7 @@ def capture_base(theatre, base, strict=False, prog=None, margin=None):
             else:
                 set_status(f'CAPTURE {rn4.stem} {len(tiles) + 1}/{n_total}')
             n_inc = len(_fg_incidents)
-            img, delay, n, ok, cmd = move_and_stabilize(xx, zz, alt)
+            img, delay, n, ok, cmd = move_and_stabilize(xx, zz, alt, calme_s=CALME_S)
             if strict and not ok:
                 raise EntryFailure('capture', f'image {name} not stable after {delay:.1f} s (limit {TIMEOUT_S:.0f} s)')
             tile = crop(img)
