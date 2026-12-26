@@ -104,6 +104,8 @@ PAIRES = [
     (['aerodromes', 'Syria', 'Konya', 'Adana'], ['airfields', 'Syria', 'Konya', 'Adana']),
     (['zones-aerodromes', 'Syria', 'Konya', '--sortie', 's.geojson'], ['airfield-zones', 'Syria', 'Konya', '--output', 's.geojson']),
     (['land-zones', 'Syria', '--pass', 'a', '--output', 's.geojson'], ['land-zones', 'Syria', '--pass', 'a', '--output', 's.geojson']),
+    (['town-zones', 'Syria', '--pass', 'a', '--min-km2', '2', '--output', 's.geojson'],
+     ['town-zones', 'Syria', '--pass', 'a', '--min-km2', '2', '--output', 's.geojson']),
     (['couche', 'Syria', '--couche', 'sat', '--edition', '20300101', '--passes', 'a', 'b+c'],
      ['layer', 'Syria', '--layer', 'sat', '--edition', '20300101', '--passes', 'a', 'b+c']),
     (['retoucher', 'Syria', '--couche', 'alt', '--base', 'a', '--retouche', 'b', '--zoom-min', '9'],

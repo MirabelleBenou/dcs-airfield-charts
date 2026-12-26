@@ -15,6 +15,9 @@ Usage (python -I capture/f10tiles.py ...):
   land-zones <Theatre> --pass <zone> [--output <geojson>]
                 -> the land found in the zoom 13 tiles of an `alt` pass, as GeoJSON rectangles to give as the --extent of the
                    detailed passes (default: <work_dir>/out/tuiles/land-zones-<theatre>.geojson; does not touch DCS)
+  town-zones <Theatre> --pass <zone> [--min-km2 <s>] [--output <geojson>]
+                -> the towns found in the zoom 13 tiles of an `alt` pass, as GeoJSON rectangles to give as the --extent of a
+                   zoom 16 pass (default: <work_dir>/out/tuiles/town-zones-<theatre>.geojson; does not touch DCS)
   layer     <Theatre> --layer alt|sat --edition <YYYYMMDD> --passes <zone>[+<zone> ...] [<zone> ...]
                 -> <work_dir>/out/tuiles/<layer>-<theatre>.tuiles.json: the layer made of several passes, from the widest to the
                    finest; <zone>+<zone> joins passes of the same zooms into one (does not touch DCS)
@@ -70,7 +73,8 @@ CONTROLE_DISQUE_CASES = 200
 ZOOM_MIN_DEFAUT = 8
 ZOOMS = (8, 18)
 ZOOMS_AERODROMES = (17, 18)
-ZOOM_TERRE = 13                                # zoom de la passe large ou `land-zones` cherche la terre
+ZOOM_TERRE = 13                                # zoom de la passe large ou `land-zones` cherche la terre et `town-zones` les villes
+ZOOM_BLOCS_VILLES = ZOOM_TERRE + 1             # zoom des tuiles que suivent les zones de `town-zones`
 TAILLE_PART_O = T.TAILLE_PART_DEFAUT
 CODE_ARGUMENTS, CODE_QUESTION, CODE_INCOMPLET = 2, 3, 4
 POINTS_CONTROLE_MODE = {'syria': 'HMed16'}     # cle du theatre -> aerodrome du jeu dont le coin nord-ouest de la zone d'etalonnage sert au mode
@@ -172,6 +176,12 @@ def _parser():
     sp = commande('land-zones', 'write the land of a zoom 13 pass as GeoJSON; does not touch DCS')
     theatre(sp)
     sp.add_argument('--pass', dest='passe', required=True, metavar='ZONE', help='zone name of the wide pass (layer alt)')
+    sp.add_argument('--output', dest='sortie', default=None, metavar='GEOJSON', help='GeoJSON file to write')
+    sp = commande('town-zones', 'write the towns of a zoom 13 pass as GeoJSON; does not touch DCS')
+    theatre(sp)
+    sp.add_argument('--pass', dest='passe', required=True, metavar='ZONE', help='zone name of the wide pass (layer alt)')
+    sp.add_argument('--min-km2', dest='min_km2', type=float, default=1.0, metavar='S',
+                    help='keep the towns with at least this many square kilometres of buildings (default 1)')
     sp.add_argument('--output', dest='sortie', default=None, metavar='GEOJSON', help='GeoJSON file to write')
     sp = commande('layer', 'describe a layer made of several passes; does not touch DCS', 'couche')
     theatre(sp)
@@ -998,8 +1008,8 @@ def _flux_tuiles(parts, prefixe, ext, zoom):
                     yield (int(r[1]), int(r[2])), tf.extractfile(m).read()
 
 
-def cmd_land_zones(a):
-    cle, zone = _theatre_cle(a.theatre), a.passe
+def _passe_large(cle, zone):
+    """(dossier out/tuiles, parts) de la passe large `alt` au zoom ZOOM_TERRE ; refus (code 2) sinon."""
     if not re.fullmatch(r'[A-Za-z0-9_-]+', zone):
         _refus(f'zone {zone!r}: only letters, digits, _ and - are allowed')
     out = f10capture.CFG.work_dir / 'out' / 'tuiles'
@@ -1007,9 +1017,28 @@ def cmd_land_zones(a):
     if man['zoom'] != ZOOM_TERRE:
         _refus(f'pass {zone}: its target zoom is {man["zoom"]}, but {ZOOM_TERRE} is expected: capture the wide pass at zoom '
                f'{ZOOM_TERRE}')
+    return out, man['parts']
+
+
+def _ecrire_zones(sortie, nom, zoom, blocs):
+    """Les tuiles `blocs` du zoom `zoom` en rectangles, ecrits en GeoJSON (`<nom> 1`, `<nom> 2`...) ; retourne leur nombre."""
+    doc = {'type': 'FeatureCollection', 'features': []}
+    for i, rect in enumerate(T.rectangles_de_blocs(blocs), 1):
+        o, s, e, nord = T.boite_rectangle(zoom, *rect)
+        doc['features'].append({'type': 'Feature', 'properties': {'nom': f'{nom} {i}'},
+                                'geometry': {'type': 'Polygon',
+                                             'coordinates': [[[o, s], [e, s], [e, nord], [o, nord], [o, s]]]}})
+    sortie.parent.mkdir(parents=True, exist_ok=True)
+    _ecrire_json(sortie, doc)
+    return len(doc['features'])
+
+
+def cmd_land_zones(a):
+    cle, zone = _theatre_cle(a.theatre), a.passe
+    out, parts = _passe_large(cle, zone)
     presentes, cases, eau = set(), [], False
     n = T.TILE // T.CASE_TERRE_PX
-    for (x, y), data in _flux_tuiles(man['parts'], f'alt-{cle}', T.EXTENSIONS['alt'], ZOOM_TERRE):
+    for (x, y), data in _flux_tuiles(parts, f'alt-{cle}', T.EXTENSIONS['alt'], ZOOM_TERRE):
         presentes.add((x, y))
         terre, mouille = T.cases_terre(T.decoder_tuile(data))
         eau = eau or mouille
@@ -1017,21 +1046,55 @@ def cmd_land_zones(a):
     blocs = T.blocs_terre(presentes, cases)
     if not blocs:
         _refus(f'pass {zone}: no land found')
-    doc = {'type': 'FeatureCollection', 'features': []}
-    for i, rect in enumerate(T.rectangles_de_blocs(blocs), 1):
-        o, s, e, nord = T.boite_rectangle(ZOOM_TERRE, *rect)
-        doc['features'].append({'type': 'Feature', 'properties': {'nom': f'land {i}'},
-                                'geometry': {'type': 'Polygon',
-                                             'coordinates': [[[o, s], [e, s], [e, nord], [o, nord], [o, s]]]}})
     sortie = Path(a.sortie) if a.sortie else out / f'land-zones-{cle}.geojson'
-    sortie.parent.mkdir(parents=True, exist_ok=True)
-    _ecrire_json(sortie, doc)
+    n_zones = _ecrire_zones(sortie, 'land', ZOOM_TERRE, blocs)
     part = round(100 * (len(presentes) - len(blocs)) / len(presentes))
     _log(f'land in {len(blocs)} of {len(presentes)} tiles of zoom {ZOOM_TERRE} ({part}% left out as open water)')
-    _log(f'{len(doc["features"])} zones written to {sortie}')
+    _log(f'{n_zones} zones written to {sortie}')
     if not eau:
         _log('note: no open water found, so nothing is left out. If this area has sea, turn off ReShade and colour filters, '
              'then capture the pass again')
+    return 0
+
+
+# ------------------------------------------------------------------ town-zones
+
+def cmd_town_zones(a):
+    cle, zone = _theatre_cle(a.theatre), a.passe
+    if not (math.isfinite(a.min_km2) and a.min_km2 > 0):
+        _refus('--min-km2: a number above 0 is expected')
+    out, parts = _passe_large(cle, zone)
+
+    def tuiles():
+        return _flux_tuiles(parts, f'alt-{cle}', T.EXTENSIONS['alt'], ZOOM_TERRE)
+
+    presentes, oranges, comptes = set(), set(), {}           # premiere lecture : la couleur des villes
+    for xy, data in tuiles():
+        presentes.add(xy)
+        codes, nombres = T.couleurs_famille(T.decoder_tuile(data))
+        if len(codes):
+            oranges.add(xy)
+        for c, k in zip(codes.tolist(), nombres.tolist()):
+            comptes[c] = comptes.get(c, 0) + k
+    couleur = T.couleur_des_villes(comptes)
+    cases = [np.empty((3, 0), np.int64)]                     # seconde lecture : les cases baties (cx, cy, pixels)
+    if couleur is not None:
+        n = T.TILE // T.CASE_VILLE_PX
+        for (x, y), data in tuiles():
+            if (x, y) in oranges:
+                nombres = T.cases_ville(T.decoder_tuile(data), couleur)
+                lig, col = np.nonzero(nombres)
+                cases.append(np.stack([x * n + col, y * n + lig, nombres[lig, col]]))
+    etendues, n_villes, gardes, total = T.villes(*np.concatenate(cases, axis=1), a.min_km2, ZOOM_TERRE)
+    if not n_villes:
+        _refus(f'pass {zone}: no town of {a.min_km2:g} km2 or more found. Some maps do not draw their towns in orange (the '
+               f'Mariana Islands): choose the areas yourself')
+    blocs = T.boucher_trous(T.blocs_ville(etendues, presentes), presentes)
+    sortie = Path(a.sortie) if a.sortie else out / f'town-zones-{cle}.geojson'
+    n_zones = _ecrire_zones(sortie, 'towns', ZOOM_BLOCS_VILLES, blocs)
+    _log(f'town colour {",".join(map(str, couleur))}: {n_villes} towns of {a.min_km2:g} km2 or more '
+         f'({round(100 * gardes / total)}% of the built-up area)')
+    _log(f'{n_zones} zones written to {sortie}')
     return 0
 
 
@@ -1294,7 +1357,7 @@ def cmd_retoucher(a):
 def main(argv):
     a = analyser(argv[1:])
     return {'plan': cmd_plan, 'capture': cmd_capture, 'tuiler': cmd_tuiler, 'aerodromes': cmd_aerodromes,
-            'zones-aerodromes': cmd_zones_aerodromes, 'land-zones': cmd_land_zones,
+            'zones-aerodromes': cmd_zones_aerodromes, 'land-zones': cmd_land_zones, 'town-zones': cmd_town_zones,
             'couche': cmd_couche,
             'retoucher': cmd_retoucher}[a.commande](a)
 

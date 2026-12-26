@@ -45,6 +45,9 @@ EXTENSIONS = {'alt': 'png', 'sat': 'webp'}
 CASE_TERRE_PX = 64                     # cote d'une case de la recherche de terre (une case d'une tuile z13 = une tuile z15)
 PIXELS_TERRE_MIN = 4                   # pixels de terre a partir desquels une case est de la terre
 RETRAIT_DEG = 0.0003                   # retrait des zones de terre a l'interieur des bords de leurs tuiles
+CASE_VILLE_PX = 8                      # cote d'une case de la recherche des villes (32 x 32 cases par tuile z13)
+PIXELS_VILLE_MIN = 8                   # pixels de bati, sur 64, a partir desquels une case est batie
+TOLERANCE_VILLE = (14, 14, 20)         # ecart de R, V, B admis autour de la couleur des villes, bornes comprises
 
 MENTION = ('Map imagery © Eagle Dynamics SA — captured from the DCS World F10 map. Non-commercial use only. '
            'Not affiliated with or endorsed by Eagle Dynamics.')
@@ -479,6 +482,87 @@ def boite_rectangle(zoom, tx0, ty0, tx1, ty1, retrait=RETRAIT_DEG):
     ouest, _, _, nord = boite_tuile(zoom, tx0, ty0)
     _, sud, est, _ = boite_tuile(zoom, tx1, ty1)
     return (round(ouest + retrait, 4), round(sud + retrait, 4), round(est - retrait, 4), round(nord - retrait, 4))
+
+
+# ------------------------------------------------------------------ les villes (couche alt)
+
+def famille_ville(rgba):
+    """Pixels opaques d'une tuile RGBA dont la teinte peut etre celle du bati : booleens (256, 256)."""
+    r, g, b = (rgba[:, :, i].astype(np.int32) for i in range(3))
+    d = r - b
+    return ((rgba[:, :, 3] == 255) & (r >= 191) & (r >= g) & (g > b) & (100 * d >= 60 * r)
+            & (28 * d <= 60 * (g - b)) & (60 * (g - b) <= 42 * d))
+
+
+def couleurs_famille(rgba):
+    """(codes, nombres) des couleurs exactes de la famille dans une tuile ; code = R << 16 | V << 8 | B."""
+    px = rgba[famille_ville(rgba)].astype(np.int32)
+    return np.unique(px[:, 0] << 16 | px[:, 1] << 8 | px[:, 2], return_counts=True)
+
+
+def couleur_des_villes(comptes):
+    """(R, V, B) la plus frequente de `comptes` ({code: nombre}), a egalite la plus petite ; None si `comptes` est vide."""
+    if not comptes:
+        return None
+    code = min(comptes, key=lambda c: (-comptes[c], c))
+    return code >> 16, code >> 8 & 255, code & 255
+
+
+def cases_ville(rgba, couleur):
+    """Pixels de bati de chaque case d'une tuile : entiers (32, 32) [ligne, colonne], 0 pour une case qui n'est pas batie."""
+    ecart = np.abs(rgba[:, :, :3].astype(np.int16) - np.array(couleur, np.int16))
+    bati = (rgba[:, :, 3] == 255) & (ecart <= np.array(TOLERANCE_VILLE)).all(axis=2)
+    n = TILE // CASE_VILLE_PX
+    nombres = bati.reshape(n, CASE_VILLE_PX, n, CASE_VILLE_PX).sum(axis=(1, 3))
+    return np.where(nombres >= PIXELS_VILLE_MIN, nombres, 0)
+
+
+def villes(cx, cy, pixels, min_km2, zoom):
+    """Les villes d'au moins `min_km2` km2 de bati. cx, cy : les cases baties, comptees en cases sur le monde entier ;
+    pixels : leurs pixels de bati ; zoom : celui des tuiles lues. Retourne (etendues, nombre de villes gardees, km2 gardes,
+    km2 de toutes les cases baties) ; `etendues` : tableau (n, 2) des cases etendues (cx, cy) des villes gardees."""
+    cx, cy, pixels = (np.asarray(v, np.int64) for v in (cx, cy, pixels))
+    if not len(cx):
+        return np.empty((0, 2), np.int64), 0, 0.0, 0.0
+    x0, y0 = cx.min() - 1, cy.min() - 1                       # une case de marge pour l'extension aux voisines
+    toile = np.zeros((cy.max() - y0 + 2, cx.max() - x0 + 2), np.uint8)
+    toile[cy - y0, cx - x0] = 1
+    toile = cv2.dilate(toile, np.ones((3, 3), np.uint8))
+    n, etiquettes = cv2.connectedComponentsWithStats(toile, connectivity=8)[:2]
+    lat, _ = latlon_de_monde_px(cx * CASE_VILLE_PX, (cy + 0.5) * CASE_VILLE_PX, zoom)
+    km2 = pixels * (M_PAR_PX_Z0 / 2 ** zoom * np.cos(np.radians(lat))) ** 2 / 1e6
+    surfaces = np.bincount(etiquettes[cy - y0, cx - x0], weights=km2, minlength=n)
+    gardee = surfaces >= min_km2
+    gardee[0] = False                                         # l'etiquette 0 est le fond
+    lignes, colonnes = np.nonzero(gardee[etiquettes])
+    etendues = np.stack([colonnes + x0, lignes + y0], axis=1)
+    return etendues, int(gardee.sum()), float(surfaces[gardee].sum()), float(km2.sum())
+
+
+def blocs_ville(etendues, presentes):
+    """Les tuiles du zoom suivant qui contiennent une case de `etendues` et dont la tuile lue est dans `presentes`."""
+    n = TILE // CASE_VILLE_PX // 2
+    blocs = {(int(x), int(y)) for x, y in np.unique(np.asarray(etendues) // n, axis=0)}
+    return {(x, y) for x, y in blocs if (x // 2, y // 2) in presentes}
+
+
+def boucher_trous(blocs, presentes):
+    """`blocs` plus les trous : les groupes d'une ou deux tuiles hors des blocs, voisines par les cotes, entoures de blocs,
+    dont les tuiles lues (un zoom plus haut) sont toutes dans `presentes`."""
+    def voisines(t):
+        return [(t[0] + dx, t[1] + dy) for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1))]
+
+    pleins = set(blocs)
+    for depart in {v for b in blocs for v in voisines(b)} - blocs:
+        groupe, a_voir = {depart}, [depart]
+        while a_voir and len(groupe) <= 2:
+            for v in voisines(a_voir.pop()):
+                if v not in blocs and v not in groupe:
+                    groupe.add(v)
+                    a_voir.append(v)
+        if len(groupe) <= 2 and all((x // 2, y // 2) in presentes for x, y in groupe):
+            pleins |= groupe
+    return pleins
 
 
 # ------------------------------------------------------------------ la pyramide et le codage

@@ -235,6 +235,15 @@ python capture\f10tiles.py plan PersianGulf --layer alt --zoom 15 --extent C:\dc
 
 Use the same arguments for `capture` and `tile`. For the Persian Gulf at zoom 15, on a 1920 x 1080 screen, this makes about 21,600 pictures instead of 30,400. For a map of small islands, it leaves out almost everything. Large lakes are left out too.
 
+**Find the towns.** `town-zones` reads the same zoom 13 pass in `alt`. It finds the colour of the towns by itself and writes the areas to capture at zoom 16:
+
+```
+python capture\f10tiles.py town-zones PersianGulf --pass gulf
+python capture\f10tiles.py plan PersianGulf --layer alt --zoom 16 --extent C:\dcs-tiles\out\tuiles\town-zones-persiangulf.geojson --name towns
+```
+
+Use the same arguments for `capture` and `tile`, in `alt` or in `sat`. It keeps the towns with at least 1 km² of buildings. `--min-km2 2` keeps fewer towns, `--min-km2 0.5` keeps more. For the Persian Gulf at zoom 16, on a 1920 x 1080 screen, this makes about 2,700 pictures instead of 120,000. On some maps, long beaches have the same colour as the towns, and are kept too.
+
 Measured times:
 
 - `alt`: about 1 second per picture, and 3 seconds more over open sea.
@@ -276,8 +285,9 @@ The tool prints `STOPPED:` and the reason, and writes the reason in `C:\dcs-tile
 | `ERROR: unknown theatre ...` | Misspelt theatre name | Use a name from the list it prints |
 | `ERROR: ... grille.json not found: run plan or capture first, with the same arguments` | `tile` does not match any capture | Use the arguments of the capture |
 | `ERROR: the existing grid ... differs from the arguments (...)` | Same name, other arguments or another screen | Use another `--name`, or delete the folder of the pass |
-| `ERROR: pass <zone>: its target zoom is <z>, but 13 is expected: capture the wide pass at zoom 13` | `land-zones` was given another pass | Give it the wide pass, at zoom 13 |
+| `ERROR: pass <zone>: its target zoom is <z>, but 13 is expected: capture the wide pass at zoom 13` | `land-zones` or `town-zones` was given another pass | Give it the wide pass, at zoom 13 |
 | `ERROR: pass <zone>: no land found` | The pass holds only open water | Check the area of the pass |
+| `ERROR: pass <zone>: no town of <s> km2 or more found. ...` | The towns are not orange on this map, or are smaller | Lower `--min-km2`, or choose the areas yourself |
 | `Configuration file not found: ...` | No `capture\config.json` | Step 3.3 |
 | `Configuration file ...: terrains folder not found: ...` | `dcs_install` is wrong | Correct it |
 
