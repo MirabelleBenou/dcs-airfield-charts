@@ -50,7 +50,7 @@ def test_declared_runways_by_folder_then_pydcs_name_ignoring_case():
 
 
 def test_declared_runways_other_theatres_read_the_game_facts():
-    assert [r['Name'] for r in dcsdata.declared_runways('Syria', 'Konya', 'Konya')] == ['1', '19']
+    assert [r['Name'] for r in dcsdata.declared_runways('Syria', 'Konya', 'Konya')] == ['1', '1']
     assert dcsdata.declared_runways('Syria', 'Paphos')[0]['Name'] == '11'
     assert dcsdata.declared_runways('Caucasus', 'Anapa-Vityazevo')[0]['Name'] == '22'
     assert dcsdata.declared_runways('Nevada', 'Nellis') == []                      # theatre sans faits du jeu

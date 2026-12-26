@@ -37,18 +37,6 @@ def _numero(nom):
     return int(ch) if ch else None
 
 
-def nom_de_paire(runways, nom_geometrie, utilises):
-    """Nom de la paire de `runways` (par ex. '27-09') dont une extremite porte le numero de la geometrie ; une paire pas encore
-    prise est preferee ; sinon le `name` de la geometrie. Renvoie (nom, paire_trouvee)."""
-    n = _numero(nom_geometrie)
-    cand = [r for r in runways if n is not None and n in (_numero(r.get('start')), _numero(r.get('end')))]
-    if not cand:
-        return str(nom_geometrie), False
-    libres = [r for r in cand if r['name'] not in utilises]
-    r = (libres or cand)[0]
-    return r['name'], True
-
-
 def charger(chemin):
     d = json.loads(Path(chemin).read_text(encoding='utf-8'))
     if d.get('format') != 'dcs-airfields-v1' or d.get('theatre') != 'Syria':
@@ -58,21 +46,19 @@ def charger(chemin):
 
 def pistes(jeu, proj):
     """-> liste de dicts {aerodrome, piste, longueur_m, largeur_m, anneau: [(lon, lat) x 5], centre_xz}. Une par entree de
-    `runway_geometry`, sans filtre."""
+    `runway_geometry`, sans filtre. La geometrie k est la piste `runways[k]`, qui lui donne son nom."""
     out = []
     for a in jeu['airdromes']:
-        utilises = set()
-        for g in a.get('runway_geometry', []):
-            nom, ok = nom_de_paire(a.get('runways', []), g['name'], utilises)
-            if ok:
-                utilises.add(nom)
+        geometries, runways = a.get('runway_geometry', []), a.get('runways', [])
+        if len(geometries) != len(runways):
+            raise ValueError(f'{a["name"]} : {len(geometries)} geometries de piste pour {len(runways)} pistes')
+        for g, r in zip(geometries, runways):
             _, _, coins = rectangle_xz(g['x'], g['z'], g['course'], g['length'], g['width'])
             ll = [proj.to_latlon(c[0], c[1]) for c in coins]
             anneau = [(lon, lat) for lat, lon in ll]
             anneau.append(anneau[0])
-            out.append({'aerodrome': a['name'], 'piste': nom, 'longueur_m': round(float(g['length']), 2),
-                        'largeur_m': round(float(g['width']), 2), 'anneau': anneau, 'centre_xz': (g['x'], g['z']),
-                        'paire_trouvee': ok})
+            out.append({'aerodrome': a['name'], 'piste': r['name'], 'longueur_m': round(float(g['length']), 2),
+                        'largeur_m': round(float(g['width']), 2), 'anneau': anneau, 'centre_xz': (g['x'], g['z'])})
     return out
 
 

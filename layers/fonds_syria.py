@@ -173,7 +173,7 @@ def pistes_et_aerodromes(jeu_json, navaids, geo, sortie, log):
     rows = J.lignes_aerodromes(jeu, proj, codes)
     J.ecrire_aerodromes(sortie / 'aerodromes.csv', rows)
     log(f'pistes : {len(pst)} ; aerodromes : {len(rows)} ; OACI {bilan}')
-    return jeu, len(pst), len(rows), bilan, sum(1 for p in pst if not p['paire_trouvee'])
+    return jeu, len(pst), len(rows), bilan
 
 
 def commit_du_depot(racine, jeu):
@@ -258,14 +258,14 @@ def main(argv=None):
     bilan_tuiles = json.loads(Path(a.bilan).read_text(encoding='utf-8'))
     couleurs = couches_du_sup5(a.sup5, a.gn4, a.towns, a.geo, sortie, log)
     grille, pixels, comptes = vegetation_et_eau(a.tuiles, a.bloc, sortie, log, a.geo)
-    jeu, np_, na, bilan_oaci, hors = pistes_et_aerodromes(a.jeu, a.navaids, a.geo, sortie, log)
+    jeu, np_, na, bilan_oaci = pistes_et_aerodromes(a.jeu, a.navaids, a.geo, sortie, log)
     if commit_du_depot(RACINE, a.jeu) != commit:
         raise SystemExit('le depot a change pendant le traitement : le manifeste n\'est pas ecrit')
     m = manifeste(a, sortie, edition, jeu, couleurs, comptes, bilan_tuiles, a.geo, commit)
     for f in m['fichiers']:
         log(f"{f['nom']:28s} {f['octets'] / 2 ** 20:8.2f} Mio  {f['elements']:7d} elements")
     log(f'duree {time.time() - t0:.0f} s')
-    log(f'pixels par classe : {pixels} ; pistes sans paire trouvee : {hors}')
+    log(f'pixels par classe : {pixels}')
 
 
 if __name__ == '__main__':

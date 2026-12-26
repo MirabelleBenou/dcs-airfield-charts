@@ -12,6 +12,11 @@ Each version is a GitHub release, tagged `AC-V<major>.<minor>.<patch>`. A new ve
 
 ## Unreleased
 
+**Airfields with several runways: every runway has its own name and length in the game facts.**
+
+- On the 29 airfields of Syria and Cold War Germany with two runways or more, the game gives some runways the name and the length of another one. `tools/import_gamedata.py --taxiways` corrects them with the runway thresholds of the game's taxiway files, and `render/data/game/` is up to date. The published charts do not change yet: the junction marks (H1, H2…) of Beirut, Ben Gurion, Nevatim and Kastrup will change the next time they are drawn.
+- DCS map layers of Syria: 24 runways have their real length, and 17 of them their right name.
+
 **The map tile tool speaks English, and has a step-by-step guide.**
 
 - `docs/tiles/GUIDE.md` goes from the installation to a map on screen, then to a whole theatre, with what to do when the tool stops. `docs/tiles/viewer.html` shows the tiles in a browser.

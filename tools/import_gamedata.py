@@ -1,6 +1,6 @@
 """Importe les faits du jeu releves dans l'editeur de mission de DCS par une sonde (bibliotheque standard seulement).
 
-    python -I tools/import_gamedata.py airfields --theatre <Theatre> --out <fichier> <reponses...>
+    python -I tools/import_gamedata.py airfields --theatre <Theatre> --out <fichier> [--taxiways <dossier>] <reponses...>
     python -I tools/import_gamedata.py aircraft --out <fichier> <reponse>
 
 Une reponse de l'editeur : une ligne d'en-tete `-- env gui, <date>`, puis la valeur rendue par la sonde, une chaine Lua au format `%q`
@@ -14,12 +14,18 @@ Une reponse de mission (`airfields` seulement, donnee apres celles de l'editeur,
 `R;<rang>;<champs>` (`Name`, `course`, `length`, `position.x`, `position.y`, `position.z`, `width`), `P;...` (ignoree).
 Chaque aerodrome recoit alors `runway_geometry`, juste apres `runways`.
 
+A un aerodrome de plusieurs pistes, le jeu donne a la geometrie k la position et le cap de `runways[k]` mais le nom d'un autre
+bout et la longueur de `runways[k // 2]` : `--taxiways <dossier des .rn5>` (exige des qu'un aerodrome a plusieurs geometries)
+rend a chacune le numero du `start` de sa piste et sa longueur, controlee ou mesuree entre les noeuds `rwy_point_*` (les seuils).
+
 Sorties : `dcs-airfields-v1` (aerodromes, pistes, radios de tour, balises, parkings d'un theatre) et
 `dcs-aircraft-game-v1` (gabarits des appareils). Sortie deterministe ; rien n'est ecrit si une reponse est refusee
 (`ARRET : <raison>` sur la sortie d'erreur, code 1).
 """
 import argparse
+import importlib.util
 import json
+import math
 import os
 import re
 import sys
@@ -41,6 +47,12 @@ BANDS = ((30_000_000, 'hf_hz'), (88_000_000, 'vhf_low_hz'), (200_000_000, 'vhf_h
 ATC_KEYS = ('vhf_low_hz', 'vhf_high_hz', 'uhf_hz', 'hf_hz')
 STAND_FIELDS = ('name', 'crossroad_index', 'x', 'y', 'params.FOR_HELICOPTERS', 'params.FOR_AIRPLANES', 'params.LENGTH',
                 'params.WIDTH')
+
+# correction des pistes d'un aerodrome de plusieurs pistes (les .rn5 du jeu), en metres
+THRESHOLD_AXIS_M = 2.0       # ecart maximal d'un seuil a l'axe de la geometrie
+THRESHOLD_CENTRE_M = 0.5     # ecart maximal, le long de l'axe, du milieu des seuils au centre de la geometrie
+KNOWN_LENGTH_M = 0.5         # ecart maximal entre une longueur connue du jeu et la distance des seuils
+SAME_PAIR_M = 0.01           # deux paires de longueurs egales a cette tolerance pres n'en font qu'une
 
 _INT = re.compile(r'^-?\d+$')
 _FLOAT = re.compile(r'^-?(\d+\.?\d*|\.\d+)([eE][-+]?\d+)?$')
@@ -350,9 +362,79 @@ def mission_geometry(theatre, files, editor_names, notes):
     return {brk[rank][1]: by_rank.get(rank, []) for rank in brk if brk[rank][1] in editor_names}
 
 
-def airfields_data(theatre, files, notes=None):
+# ------------------------------------------------------------------ plusieurs pistes (.rn5)
+
+def _rn5_module():
+    """capture/rn5.py (bibliotheque standard seulement), charge par son chemin : `python -I` n'ajoute aucun dossier."""
+    spec = importlib.util.spec_from_file_location('rn5', Path(__file__).resolve().parent.parent / 'capture' / 'rn5.py')
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def read_thresholds(folder):
+    """Les noeuds `rwy_point_*` de chaque .rn5 du dossier : [(fichier, [(x, z, nom du bout)])] ; un nom `2#05R` donne `05R`."""
+    rn5 = _rn5_module()
+    paths = sorted(Path(folder).glob('*.rn5'))
+    if not paths:
+        raise GameDataError(f'{folder} : aucun fichier .rn5')
+    out = []
+    for path in paths:
+        try:
+            graph = rn5.read(path)
+        except (rn5.Rn5Error, OSError) as e:
+            raise GameDataError(f'.rn5 illisible : {path.name} ({e})')
+        out.append((path.name, [(n.x, n.z, re.sub(r'^\d+#', '', n.name)) for n in graph.nodes
+                                if n.type.startswith('rwy_point_')]))
+    return out
+
+
+def _pair_lengths(geometry, ends, thresholds):
+    """Distances des paires de seuils d'une geometrie : deux noeuds d'un meme fichier, sur l'axe, un de chaque cote du centre,
+    centres sur lui, nommes comme les deux bouts `ends` de la piste."""
+    h = -geometry['course']
+    ux, uz = math.cos(h), math.sin(h)
+    lengths = []
+    for _, nodes in thresholds:
+        before, after = [], []
+        for x, z, name in nodes:
+            dx, dz = x - geometry['x'], z - geometry['z']
+            along = dx * ux + dz * uz
+            if name in ends and abs(dx * uz - dz * ux) < THRESHOLD_AXIS_M and along != 0:
+                (before if along < 0 else after).append((along, x, z, name))
+        lengths += [math.hypot(b[1] - a[1], b[2] - a[2]) for a in before for b in after
+                    if sorted((a[3], b[3])) == sorted(ends) and abs((a[0] + b[0]) / 2) < THRESHOLD_CENTRE_M]
+    return lengths
+
+
+def fix_runways(airfield, runways, geometry, thresholds):
+    """Les geometries d'un aerodrome de plusieurs pistes, chacune avec le `name` et la `length` de sa piste `runways[k]`."""
+    n = len(geometry)
+    if n != len(runways):
+        raise GameDataError(f'{airfield} : {n} geometries de piste pour {len(runways)} pistes de l\'editeur')
+    out = []
+    for k, (g, runway) in enumerate(zip(geometry, runways)):
+        where = f'{airfield}, piste {runway["name"]}'
+        lengths = _pair_lengths(g, (runway['start'], runway['end']), thresholds)
+        if not lengths:
+            raise GameDataError(f'{where} : aucune paire de seuils dans les .rn5')
+        if max(lengths) - min(lengths) > SAME_PAIR_M:
+            found = ', '.join(f'{v:.3f}' for v in sorted(lengths))
+            raise GameDataError(f'{where} : plusieurs paires de seuils de longueurs differentes ({found} m)')
+        if 2 * k < n:
+            length = geometry[2 * k]['length']
+            if abs(length - lengths[0]) > KNOWN_LENGTH_M:
+                raise GameDataError(f'{where} : longueur du jeu {length} m, seuils a {lengths[0]:.3f} m')
+        else:
+            length = round(lengths[0], 3)
+        out.append({**g, 'name': str(int(re.match(r'\d+', runway['start']).group())), 'length': length})
+    return out
+
+
+def airfields_data(theatre, files, notes=None, taxiways=None):
     """Dictionnaire `dcs-airfields-v1` des reponses d'un theatre (editeur, puis mission : classees par leur en-tete).
-    `notes` (liste) recoit les lignes d'information a ecrire avant le bilan."""
+    `notes` (liste) recoit les lignes d'information a ecrire avant le bilan. `taxiways` : le dossier des .rn5 du theatre,
+    pour les aerodromes de plusieurs pistes."""
     if theatre not in THEATRES:
         raise GameDataError(f'theatre {theatre!r} hors de {", ".join(THEATRES)}')
     gui, mission = [], []
@@ -404,6 +486,7 @@ def airfields_data(theatre, files, notes=None):
             raise GameDataError(f'{where} : frequences sans aerodrome A (id {aid})')
     geometry = (mission_geometry(theatre, mission, {aid: h['name'] for aid, h in heads.items()},
                                  notes if notes is not None else []) if mission else None)
+    thresholds = None if taxiways is None else read_thresholds(taxiways)
     airdromes = []
     for aid in sorted(heads):
         h = heads[aid]
@@ -412,6 +495,10 @@ def airfields_data(theatre, files, notes=None):
         a = {'id': aid, 'name': h['name'], 'x': h['x'], 'z': h['z'], 'atc': _atc(f, where), 'runways': h['runways']}
         if geometry is not None:
             a['runway_geometry'] = geometry.get(aid, [])
+            if len(a['runway_geometry']) > 1:
+                if thresholds is None:
+                    raise GameDataError(f'{h["name"]} : plusieurs geometries de piste, --taxiways est exige')
+                a['runway_geometry'] = fix_runways(h['name'], h['runways'], a['runway_geometry'], thresholds)
         airdromes.append({**a, 'beacons': h['beacons'], 'stands': st})
     return {'format': FORMAT_AIRFIELDS, 'theatre': theatre, 'dcs_version': version,
             'source': f'DCS World {version} mission editor (Eagle Dynamics): airfields, runways, tower radios, beacons '
@@ -504,6 +591,7 @@ def main(argv=None):
     a = sub.add_parser('airfields', help='aerodromes d\'un theatre (dcs-airfields-v1)')
     a.add_argument('--theatre', required=True, help=', '.join(THEATRES))
     a.add_argument('--out', required=True, help='fichier ecrit (dossier cree s\'il manque)')
+    a.add_argument('--taxiways', help='dossier des .rn5 du theatre (AirfieldsTaxiways) : aerodromes de plusieurs pistes')
     a.add_argument('responses', nargs='+', help='reponses de la sonde (les tranches) : celles de l\'editeur, puis celles de la mission')
     c = sub.add_parser('aircraft', help='gabarits des appareils (dcs-aircraft-game-v1)')
     c.add_argument('--out', required=True, help='fichier ecrit (dossier cree s\'il manque)')
@@ -512,7 +600,7 @@ def main(argv=None):
     try:
         if args.cmd == 'airfields':
             notes = []
-            data = airfields_data(args.theatre, args.responses, notes)
+            data = airfields_data(args.theatre, args.responses, notes, args.taxiways)
             text = airfields_text(data)
             line = (f'{args.theatre}: {len(data["airdromes"])} airdromes, '
                     f'{sum(len(x["stands"]) for x in data["airdromes"])} stands')

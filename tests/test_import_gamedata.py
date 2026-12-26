@@ -2,6 +2,8 @@
 le chargeur render/gamedata.py sur les fichiers du jeu commites."""
 import importlib.util
 import json
+import math
+import struct
 from pathlib import Path
 
 import pytest
@@ -509,8 +511,7 @@ def nom(rows, n=2, th='Syria'):
 
 
 def test_mission_nominal(tmp_path, capsys):
-    argv = mi(tmp_path, nom([b_line(1, 1, 'Abu'), run_line(1, '09'), run_line(1, '27', 4.5, 2000, 10, 20.25),
-                             b_line(2, 2, 'Damas'), 'P;1;TO_AC=false;Term_Index=3']))
+    argv = mi(tmp_path, nom([b_line(1, 1, 'Abu'), run_line(1, '09'), b_line(2, 2, 'Damas'), 'P;1;TO_AC=false;Term_Index=3']))
     out = tmp_path / 'sub' / 'Syria.json'
     code, so, err = run(argv[:1] + ['--out', str(out)] + argv[1:], capsys)
     assert code == 0 and err == ''
@@ -520,8 +521,7 @@ def test_mission_nominal(tmp_path, capsys):
     assert list(d['airdromes'][0]) == ['id', 'name', 'x', 'z', 'atc', 'runways', 'runway_geometry', 'beacons', 'stands']
     a1, a2 = d['airdromes']
     assert a1['runway_geometry'] == [
-        {'name': '09', 'x': -338495.5, 'z': -1486, 'course': 2.5, 'length': 3000.5, 'width': 60},
-        {'name': '27', 'x': 10, 'z': 20.25, 'course': 4.5, 'length': 2000, 'width': 60}]
+        {'name': '09', 'x': -338495.5, 'z': -1486, 'course': 2.5, 'length': 3000.5, 'width': 60}]
     assert list(a1['runway_geometry'][0]) == ['name', 'x', 'z', 'course', 'length', 'width']
     assert a2['runway_geometry'] == []
     assert b'"runways":[{"id":1,"name":"09-27","start":"09","end":"27"}],"runway_geometry":[{"name":"09"' in raw
@@ -628,3 +628,155 @@ def test_mission_theatre_germany_maps_to_germanycoldwar(tmp_path, capsys):
               theatre='GermanyColdWar')
     code, so, _ = run(argv[:1] + ['--out', str(tmp_path / 'g.json')] + argv[1:], capsys)
     assert code == 0 and so == 'GermanyColdWar: 2 airdromes, 0 stands, 1 with runway geometry\n'
+
+
+# ------------------------------------------------------------------ aerodromes de plusieurs pistes (.rn5 fabriques ici)
+
+def rn5_bytes(nodes):
+    """Un .rn5 sans troncon, dont les noeuds sont [(type, nom, x, z)] (constructeur de tests/test_rn5.py)."""
+    def s(text):
+        return struct.pack('<I', len(text)) + text.encode('latin-1')
+    types = sorted({t for t, _, _, _ in nodes})
+    data = b'\0' * 32 + s('t5::rn5file') + struct.pack('<I', 0) + struct.pack('<I', 0)
+    data += struct.pack('<I', len(types)) + b''.join(s(t) for t in types) + struct.pack('<I', 0)
+    data += struct.pack('<I', len(nodes))
+    for i, (kind, name, x, z) in enumerate(nodes):
+        pose = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, x, 0.0, z, 1]
+        data += struct.pack('<I', 0) + struct.pack('<3I', i, types.index(kind), 0) + struct.pack('<16d', *pose)
+        data += b'\0' * 128 + s(name) + struct.pack('<I', 0)
+    return data
+
+
+COURSE = -0.5
+AXIS = (math.cos(-COURSE), math.sin(-COURSE))
+
+
+def at(centre, along, across=0.0):
+    """Point (x, z) a `along` metres sur l'axe et `across` metres a cote, depuis le centre d'une piste."""
+    return (centre[0] + AXIS[0] * along - AXIS[1] * across, centre[1] + AXIS[1] * along + AXIS[0] * across)
+
+
+FIRST, SECOND = (1000.0, 2000.0), at((1000.0, 2000.0), 100.0, 300.0)       # deux pistes paralleles
+LONG, SHORT = 3000.0, 2000.1234
+
+
+def thresholds(centre, length, start, end, prefix=''):
+    return [('rwy_point_a', prefix + start, *at(centre, -length / 2)),
+            ('rwy_point_b', prefix + end, *at(centre, length / 2, 1.5))]
+
+
+def parallels():
+    return thresholds(FIRST, LONG, '05L', '23R') + thresholds(SECOND, SHORT, '05R', '23L', '2#') + [
+        ('taxi_point', '05R', *at(SECOND, -1500))]
+
+
+TWO_RUNWAYS = (';runways.0.end=23R;runways.0.id=1;runways.0.name=05L-23R;runways.0.start=05L;'
+               'runways.1.end=23L;runways.1.id=2;runways.1.name=05R-23L;runways.1.start=05R')
+
+
+def parallel_argv(tmp_path, graphs=None, lengths=(LONG, LONG), geometries=2):
+    """L'import d'un aerodrome de deux pistes paralleles, avec les noms et la longueur que le jeu donne, et d'un aerodrome
+    d'une piste ; `graphs` : {fichier .rn5: noeuds ou octets}."""
+    ed = response(tmp_path, 'e.txt', [V, 'N;2', 'A;1;display_name=Twin;reference_point.x=1;reference_point.y=2' + TWO_RUNWAYS,
+                                      airdrome(2, 'Solo')])
+    rows = [run_line(1, name, COURSE, length, *centre)
+            for name, length, centre in zip(('23', '9'), lengths, (FIRST, SECOND))][:geometries]
+    m = mission_response(tmp_path, 'm.txt', nom([b_line(1, 1, 'Twin')] + rows + [b_line(2, 2, 'Solo'), run_line(2, '9')]))
+    folder = tmp_path / 'rn5'
+    folder.mkdir(exist_ok=True)
+    for name, content in ({'Twin.rn5': parallels()} if graphs is None else graphs).items():
+        (folder / name).write_bytes(content if isinstance(content, bytes) else rn5_bytes(content))
+    return ['airfields', '--theatre', 'Syria', '--taxiways', str(folder), str(ed), str(m)]
+
+
+def imported(tmp_path, capsys, argv):
+    out = tmp_path / 'o.json'
+    code, _, err = run(argv[:1] + ['--out', str(out)] + argv[1:], capsys)
+    assert code == 0, err
+    return json.loads(out.read_text(encoding='utf-8'))['airdromes']
+
+
+def test_parallel_runways_get_their_own_name_and_length(tmp_path, capsys):
+    twin, solo = imported(tmp_path, capsys, parallel_argv(tmp_path))
+    first, second = twin['runway_geometry']
+    assert (first['name'], first['length']) == ('5', LONG)                   # longueur du jeu, telle quelle
+    assert (second['name'], second['length']) == ('5', round(math.hypot(SHORT, 1.5), 3))     # mesuree entre les seuils
+    assert list(second) == ['name', 'x', 'z', 'course', 'length', 'width']
+    assert (second['x'], second['z'], second['course'], second['width']) == (*SECOND, COURSE, 60)
+    assert solo['runway_geometry'][0]['name'] == '9'
+
+
+def test_equal_pairs_from_two_files_are_one(tmp_path, capsys):
+    argv = parallel_argv(tmp_path, {'A.rn5': parallels(), 'B.rn5': parallels()})
+    assert len(imported(tmp_path, capsys, argv)[0]['runway_geometry']) == 2
+
+
+def test_single_runway_airfield_is_the_same_with_or_without_taxiways(tmp_path, capsys):
+    ed = editor(tmp_path)
+    m = mission_response(tmp_path, 'm.txt', nom([b_line(1, 1, 'Abu'), run_line(1, '23'), b_line(2, 2, 'Damas')]))
+    folder = tmp_path / 'rn5'
+    folder.mkdir()
+    (folder / 'X.rn5').write_bytes(rn5_bytes(parallels()))
+    a, b = tmp_path / 'a.json', tmp_path / 'b.json'
+    assert run(['airfields', '--theatre', 'Syria', '--out', str(a), ed, str(m)], capsys)[0] == 0
+    assert run(['airfields', '--theatre', 'Syria', '--out', str(b), '--taxiways', str(folder), ed, str(m)], capsys)[0] == 0
+    assert a.read_bytes() == b.read_bytes()
+
+
+def test_refuses_several_runways_without_taxiways(tmp_path, capsys):
+    argv = parallel_argv(tmp_path)
+    i = argv.index('--taxiways')
+    refused(tmp_path, capsys, argv[:i] + argv[i + 2:], 'Twin : plusieurs geometries de piste')
+
+
+def test_refuses_another_number_of_geometries_than_of_runways(tmp_path, capsys):
+    ed = response(tmp_path, 'e.txt', [V, 'N;2', airdrome(1, 'Abu'), airdrome(2, 'Damas')])
+    m = mission_response(tmp_path, 'm.txt', nom([b_line(1, 1, 'Abu'), run_line(1), run_line(1), b_line(2, 2, 'Damas')]))
+    folder = tmp_path / 'rn5'
+    folder.mkdir()
+    (folder / 'X.rn5').write_bytes(rn5_bytes(parallels()))
+    refused(tmp_path, capsys, ['airfields', '--theatre', 'Syria', '--taxiways', str(folder), str(ed), str(m)],
+            'Abu : 2 geometries de piste pour 1 pistes')
+
+
+NO_PAIR = {
+    'another name': thresholds(FIRST, LONG, '05L', '23R') + thresholds(SECOND, SHORT, '05L', '23L'),
+    'off the axis': thresholds(FIRST, LONG, '05L', '23R') + thresholds(at(SECOND, 0, 2.5), SHORT, '05R', '23L'),
+    'off centre': thresholds(FIRST, LONG, '05L', '23R') + thresholds(at(SECOND, 1.0), SHORT, '05R', '23L'),
+    'same side': thresholds(FIRST, LONG, '05L', '23R') + [('rwy_point_a', '05R', *at(SECOND, 900)),
+                                                          ('rwy_point_b', '23L', *at(SECOND, 1000))],
+    'another type': thresholds(FIRST, LONG, '05L', '23R') + [('taxi_point', n, x, z)
+                                                             for _, n, x, z in thresholds(SECOND, SHORT, '05R', '23L')],
+}
+
+
+@pytest.mark.parametrize('nodes', NO_PAIR.values(), ids=NO_PAIR.keys())
+def test_refuses_a_runway_without_threshold_pair(tmp_path, capsys, nodes):
+    refused(tmp_path, capsys, parallel_argv(tmp_path, {'Twin.rn5': nodes}), 'Twin, piste 05R-23L : aucune paire de seuils')
+
+
+def test_refuses_pairs_of_different_lengths(tmp_path, capsys):
+    other = thresholds(FIRST, LONG, '05L', '23R') + thresholds(SECOND, SHORT + 0.2, '05R', '23L')
+    argv = parallel_argv(tmp_path, {'A.rn5': parallels(), 'B.rn5': other})
+    refused(tmp_path, capsys, argv, 'Twin, piste 05R-23L : plusieurs paires de seuils de longueurs differentes')
+
+
+def test_refuses_a_known_length_away_from_the_thresholds(tmp_path, capsys):
+    refused(tmp_path, capsys, parallel_argv(tmp_path, lengths=(LONG + 0.6, LONG)), 'Twin, piste 05L-23R : longueur du jeu')
+
+
+def test_refuses_an_unreadable_rn5(tmp_path, capsys):
+    refused(tmp_path, capsys, parallel_argv(tmp_path, {'Bad.rn5': b'nothing'}), 'Bad.rn5')
+
+
+def test_refuses_a_folder_without_rn5(tmp_path, capsys):
+    refused(tmp_path, capsys, parallel_argv(tmp_path, {}), f'{tmp_path / "rn5"} : aucun fichier .rn5')
+
+
+@pytest.mark.parametrize('theatre', ig.THEATRES)
+def test_delivered_files_name_every_runway_of_a_multi_runway_airfield(theatre):
+    data = json.loads((ROOT / 'render' / 'data' / 'game' / f'{theatre}.json').read_text(encoding='utf-8'))
+    for a in data['airdromes']:
+        geometry = a.get('runway_geometry', [])
+        if len(geometry) > 1:
+            assert [g['name'] for g in geometry] == [str(int(r['start'].rstrip('LRC'))) for r in a['runways']], a['name']

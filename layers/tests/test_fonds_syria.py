@@ -157,12 +157,18 @@ class TestPistes(unittest.TestCase):
         cz = sum(k[1] for k in coins) / 4
         self.assertLess(math.dist((cx, cz), (x, z)), 1e-6)
 
-    def test_nom_de_paire(self):
+    def test_la_geometrie_k_prend_le_nom_de_la_piste_k(self):
+        class Proj:
+            def to_latlon(self, x, z):
+                return x, z
+
+        g = {'name': '5', 'x': 0.0, 'z': 0.0, 'course': 0.0, 'length': 1000.0, 'width': 40.0}
         paires = [{'name': '05L-23R', 'start': '05L', 'end': '23R'}, {'name': '05R-23L', 'start': '05R', 'end': '23L'}]
-        n1, ok1 = J.nom_de_paire(paires, '5', set())
-        n2, ok2 = J.nom_de_paire(paires, '23', {n1})
-        self.assertEqual((n1, n2), ('05L-23R', '05R-23L'))
-        self.assertEqual(J.nom_de_paire(paires, '99', set()), ('99', False))
+        a = {'name': 'A', 'runways': paires, 'runway_geometry': [dict(g), dict(g, z=300.0)]}
+        self.assertEqual([p['piste'] for p in J.pistes({'airdromes': [a]}, Proj())], ['05L-23R', '05R-23L'])
+        a['runway_geometry'].pop()
+        with self.assertRaisesRegex(ValueError, '^A : '):
+            J.pistes({'airdromes': [a]}, Proj())
 
     def test_oaci_un_code_par_aerodrome_un_aerodrome_par_code(self):
         import json, tempfile
