@@ -824,7 +824,7 @@ class CalibrationFailed(Exception):
         self.result = result
 
 
-def calibrate(zone, alt, mpp_pred, odir, label, prog=None):
+def calibrate(zone, alt, mpp_pred, odir, label, prog=None, calme_s=None):
     """Etalonnage (addendum 2) : coins NO puis SE de la zone ; a chaque coin capture, +200 m en x, +200 m en z.
     Retourne dict (mesures, moyenne, alignement). Leve CalibrationFailed si une regle de l'addendum est enfreinte
     ou si une image n'est pas stable."""
@@ -834,7 +834,7 @@ def calibrate(zone, alt, mpp_pred, odir, label, prog=None):
     def shot(x, z):
         if prog:
             prog.step()
-        r = move_and_stabilize(x, z, alt, calme_s=CALME_S)
+        r = move_and_stabilize(x, z, alt, calme_s=calme_s)
         if not r[3]:
             raise CalibrationFailed(f'image not stable after {r[1]:.1f} s (x {x:.0f}, z {z:.0f})')
         return crop(r[0])
@@ -905,7 +905,7 @@ def capture_base(theatre, base, strict=False, prog=None, margin=None):
     cal, fallback, fallback_meas = None, None, None
     if kind == 'airbase':
         try:
-            cal = calibrate(zone, alt, mpp_pred, odir, rn4.stem, prog)
+            cal = calibrate(zone, alt, mpp_pred, odir, rn4.stem, prog, calme_s=CALME_S)
         except CalibrationFailed as f:
             fallback, fallback_meas = str(f), f.result
             print(f"  CALIBRATION FAILED -> falling back to the predicted scale {mpp_pred:.5f} m/px: {fallback}")
@@ -920,7 +920,7 @@ def capture_base(theatre, base, strict=False, prog=None, margin=None):
     fh, fw = g['footprint_m']
     n_total = g['nrow'] * g['ncol']
     print(f"  extent {ext['size_m'][0]:.0f}x{ext['size_m'][1]:.0f} m, grid {g['nrow']}x{g['ncol']} = {n_total} captures")
-    tiles, times = [], []
+    tiles, times, changed = [], [], False
     T0 = time.perf_counter()
     for i, xx in enumerate(g['xs']):
         for j, zz in enumerate(g['zs']):
@@ -931,9 +931,11 @@ def capture_base(theatre, base, strict=False, prog=None, margin=None):
             else:
                 set_status(f'CAPTURE {rn4.stem} {len(tiles) + 1}/{n_total}')
             n_inc = len(_fg_incidents)
+            derniere_prise['unchanged'] = False
             img, delay, n, ok, cmd = move_and_stabilize(xx, zz, alt, calme_s=CALME_S)
             if strict and not ok:
                 raise EntryFailure('capture', f'image {name} not stable after {delay:.1f} s (limit {TIMEOUT_S:.0f} s)')
+            changed = changed or not derniere_prise['unchanged']
             tile = crop(img)
             save_png(tile, odir / 'tiles' / f'{name}.png')
             times.append(time.perf_counter() - tt)
@@ -944,6 +946,11 @@ def capture_base(theatre, base, strict=False, prog=None, margin=None):
                           'timestamp': datetime.now().isoformat(timespec='milliseconds')})
             print(' ', name, f'{times[-1]:.2f}s', 'stable' if ok else 'NOT STABLE')
     total = time.perf_counter() - T0
+    if not changed:      # ecran fige (carte F10 fermee ou couverte) : ce n'est pas du terrain uni
+        message = 'the screen never changed during the capture: check that the F10 map is open and that nothing covers it'
+        if strict:
+            raise EntryFailure('capture', message)
+        raise SystemExit(message)
     (odir / 'tiles.json').write_text(json.dumps(tiles, indent=1), encoding='utf-8')
     W, H, x_top, z_left = build_mosaic(tiles, fw, fh, odir, MPP)
     cover = corrected_coverage({'x_min': x_top - H * MPP, 'x_max': x_top, 'z_min': z_left, 'z_max': z_left + W * MPP},

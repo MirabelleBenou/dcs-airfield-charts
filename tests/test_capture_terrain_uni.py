@@ -2,6 +2,7 @@
 
 Le vrai `_move_and_stabilize` tourne avec une camera (`hook_xz`), une photo d'ecran (`grab`) et une horloge factices :
 aucune attente reelle."""
+import ast
 import json
 import struct
 import types
@@ -72,7 +73,8 @@ def monde(f10, tmp_path, monkeypatch):
                         ('usable_px', lambda: (1000, 700)), ('screen_size', lambda: (1090, 736)),
                         ('build_mosaic', lambda tiles, fw, fh, odir, mpp: (10, 10, 0.0, 0.0)),
                         ('set_status', lambda s: None), ('ensure_dcs_front', lambda *a: None),
-                        ('dcs_in_front', lambda: True), ('_last', None), ('_last_send', 0.0)):
+                        ('dcs_in_front', lambda: True), ('_last', None), ('_last_send', 0.0),
+                        ('derniere_prise', {'unchanged': False, 'first_change_s': None})):
         monkeypatch.setattr(f10, nom, valeur)
     m.rn4, m.sortie = rn4, tmp_path / 'work' / 'out' / 'fake' / 'Zeta'
     return m
@@ -96,7 +98,10 @@ def test_neighbouring_plain_views_are_kept_after_the_calm_delay(f10, monde):
 
 
 def test_calibration_on_plain_corners_falls_back_on_the_predicted_scale(f10, monde):
-    monde.rn4(400)
+    monde.rn4(400)                                  # du relief au centre, les coins unis
+    xc, zc = X0 + 600.0, Z0 + 400.0
+    monde.vue = lambda x, z, depuis_s, n: (_texture(int(abs(x) + 7 * abs(z)))
+                                           if abs(x - xc) < 500 and abs(z - zc) < 450 else UNI)
     bj = f10.capture_base('Fake', 'Zeta', strict=True)
     assert bj['calibrated'] is False and bj['calib_fallback'].startswith('no shift measured')
     assert bj['m_per_px'] == bj['m_per_px_predicted']
@@ -136,3 +141,64 @@ def test_change_arriving_after_2_5_s_is_waited_for(f10, monde):
 
 def test_both_tools_share_the_calm_delay(f10):
     assert f10tiles.CALME_S == f10.CALME_S == 3.0
+
+
+MESSAGE = ('the screen never changed during the capture: check that the F10 map is open and that nothing covers it')
+
+
+def _rien_d_ecrit(monde):
+    return not any((monde.sortie / nom).exists() for nom in ('tiles.json', 'base.json', 'mosaic.png'))
+
+
+@pytest.fixture
+def mosaiques(f10, monde, monkeypatch):
+    faites = []
+    monkeypatch.setattr(f10, 'build_mosaic', lambda *a: (faites.append(1), (10, 10, 0.0, 0.0))[1])
+    return faites
+
+
+@pytest.mark.parametrize('points', [100, 400])      # helistation ; aerodrome (etalonnage puis grille)
+def test_frozen_screen_fails_the_entry_before_writing(f10, monde, mosaiques, points):
+    monde.rn4(points)
+    with pytest.raises(f10.EntryFailure) as exc:
+        f10.capture_base('Fake', 'Zeta', strict=True)
+    assert str(exc.value) == MESSAGE and exc.value.step == 'capture'
+    assert _rien_d_ecrit(monde) and mosaiques == []
+
+
+@pytest.mark.parametrize('points', [100, 400])
+def test_frozen_screen_stops_the_capture_command_before_writing(f10, monde, mosaiques, points):
+    monde.rn4(points)
+    with pytest.raises(SystemExit) as exc:
+        f10.capture_base('Fake', 'Zeta')
+    assert str(exc.value) == MESSAGE
+    assert _rien_d_ecrit(monde) and mosaiques == []
+
+
+def test_frozen_single_image_grid_fails_too(f10, monde, monkeypatch):
+    monde.rn4(100)
+    monkeypatch.setattr(f10, 'usable_px', lambda: (5000, 5000))
+    with pytest.raises(f10.EntryFailure, match='the screen never changed'):
+        f10.capture_base('Fake', 'Zeta', strict=True)
+    assert len(list((monde.sortie / 'tiles').glob('*.png'))) == 1 and _rien_d_ecrit(monde)
+
+
+def test_a_single_changed_image_is_enough(f10, monde, mosaiques):
+    monde.rn4(100)
+    monde.avant = _texture(1)                       # seule la premiere image de la grille change
+    bj = f10.capture_base('Fake', 'Zeta', strict=True)
+    tiles = _lire(monde, 'tiles.json')
+    assert bj['n_captures'] == len(tiles) > 1 and (monde.sortie / 'base.json').is_file() and mosaiques == [1]
+    assert tiles[0]['stabilization_s'] < 1.0 and all(t['stabilization_s'] >= 3.0 for t in tiles[1:])
+
+
+def test_calibrate_without_calm_delay_still_needs_a_change(f10, monde, tmp_path):
+    zone = {'x_min': 0.0, 'x_max': 1000.0, 'z_min': 0.0, 'z_max': 1000.0}
+    with pytest.raises(f10.CalibrationFailed, match='image not stable'):
+        f10.calibrate(zone, 3000.0, 1.0, tmp_path / 'calib', 'Zeta')
+
+
+def test_tile_tool_calls_calibrate_without_calm_delay():
+    arbre = ast.parse(open(f10tiles.__file__, encoding='utf-8').read())
+    appels = [n for n in ast.walk(arbre) if isinstance(n, ast.Call) and getattr(n.func, 'attr', None) == 'calibrate']
+    assert appels and all(len(a.args) <= 6 and 'calme_s' not in [k.arg for k in a.keywords] for a in appels)

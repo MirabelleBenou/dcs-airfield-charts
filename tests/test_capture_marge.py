@@ -131,7 +131,7 @@ def fake_world(f10, tmp_path, monkeypatch):
         return 10, 10, x_top, z_left
 
     monkeypatch.setattr(f10, 'move_and_stabilize',
-                        lambda x, z, alt, expect_change=True: (np.zeros((4, 4, 3), np.uint8), 0.1, 2, True, (x, z, alt)))
+                        lambda x, z, alt, expect_change=True, calme_s=None: (np.zeros((4, 4, 3), np.uint8), 0.1, 2, True, (x, z, alt)))
     monkeypatch.setattr(f10, 'crop', lambda img: img)
     monkeypatch.setattr(f10, 'save_png', lambda img, path: (Path(path).parent.mkdir(parents=True, exist_ok=True),
                                                             Path(path).write_bytes(b'png')))
@@ -147,7 +147,7 @@ def fake_world(f10, tmp_path, monkeypatch):
 def fake_capture(f10, fake_world, monkeypatch):
     zones = []
 
-    def calibrate(zone, alt, mpp_pred, odir, label, prog=None):
+    def calibrate(zone, alt, mpp_pred, odir, label, prog=None, calme_s=None):
         zones.append(zone)
         Path(odir).mkdir(parents=True, exist_ok=True)
         (Path(odir) / 'calib.json').write_text('{}', encoding='utf-8')

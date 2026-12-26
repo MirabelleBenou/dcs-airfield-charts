@@ -180,7 +180,7 @@ def fake_capture(f10, tmp_path, monkeypatch):
     work = tmp_path / 'work'
     monkeypatch.setattr(f10, 'CFG', SimpleNamespace(terrains=terrains, work_dir=work))
 
-    def calibrate(zone, alt, mpp_pred, odir, label, prog=None):
+    def calibrate(zone, alt, mpp_pred, odir, label, prog=None, calme_s=None):
         Path(odir).mkdir(parents=True, exist_ok=True)
         (Path(odir) / 'calib.json').write_text('{}', encoding='utf-8')
         return {'measures': [mpp_pred] * 6, 'mean': mpp_pred, 'max_spread_rel': 0.0, 'dev_vs_predicted_rel': 0.0,
@@ -192,7 +192,7 @@ def fake_capture(f10, tmp_path, monkeypatch):
 
     monkeypatch.setattr(f10, 'calibrate', calibrate)
     monkeypatch.setattr(f10, 'move_and_stabilize',
-                        lambda x, z, alt, expect_change=True: (np.zeros((4, 4, 3), np.uint8), 0.1, 2, True, (x, z, alt)))
+                        lambda x, z, alt, expect_change=True, calme_s=None: (np.zeros((4, 4, 3), np.uint8), 0.1, 2, True, (x, z, alt)))
     monkeypatch.setattr(f10, 'crop', lambda img: img)
     monkeypatch.setattr(f10, 'save_png', lambda img, path: (Path(path).parent.mkdir(parents=True, exist_ok=True),
                                                             Path(path).write_bytes(b'png')))
