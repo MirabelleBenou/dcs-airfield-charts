@@ -12,7 +12,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))      # python -I
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / 'capture'))
 
 import config as capture_config                                       # noqa: E402
-from render import directory                                          # noqa: E402
+from render import directory, export                                  # noqa: E402
 
 
 def parse_args(argv):
@@ -25,6 +25,11 @@ def parse_args(argv):
 def main(argv):
     cfg, rest = capture_config.load_config(argv)
     args = parse_args(rest[1:])
+    try:                                                  # Cairo absent : dit avant de creer un dossier
+        export.load_cairosvg()
+    except export.CairoMissing as e:
+        print(e, file=sys.stderr)
+        return 2
     theatre = args.theatre
     out_root = Path(args.out) if args.out else Path(cfg.work_dir) / 'charts'
     folder = out_root / theatre.lower()

@@ -267,8 +267,7 @@ class SvgPage:
                 if _local(g.tag) != 'defs' and g not in keep:
                     root.remove(g)
             data = ET.tostring(root, encoding='utf-8')
-            export.ensure_fonts()
-            import cairosvg
+            cairosvg = export.load_cairosvg()
             png = cairosvg.svg2png(bytestring=data, output_width=int(PAGE_W * INK_PX_PER_MM),
                                    output_height=int(PAGE_H * INK_PX_PER_MM))
             self._ink[layer] = np.asarray(Image.open(io.BytesIO(png)).convert('RGBA'))[:, :, 3]
@@ -1327,8 +1326,7 @@ def _compose(zips, edition, data):
 def render_pdf(svgs):
     """Une page A4 SVG -> PDF par CairoSVG (images re-encodees en JPEG), assemblees par pypdf ; metadonnees fixes."""
     from pypdf import PdfReader, PdfWriter
-    export.ensure_fonts()
-    import cairosvg
+    cairosvg = export.load_cairosvg()
     writer = PdfWriter()
     with tempfile.TemporaryDirectory() as td:
         for i, svg in enumerate(svgs):

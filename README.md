@@ -187,7 +187,28 @@ Map imagery © Eagle Dynamics SA — captured from the DCS World F10 map. Non-co
 
 ## Rendering charts
 
-Dependencies: Python 3.12+ and `pip install -r requirements.txt`. The game facts (airfield, runway headings, parking slots, tower frequencies) are read in the DCS mission editor and kept in `render/data/game/`; the navaids are read from `<dcs_install>/Mods/terrains/<Theatre>/beacons.lua`. [CairoSVG](https://cairosvg.org/) needs the Cairo library: on Linux and macOS it comes with the system packages; on Windows install the GTK runtime, or run the renderer under WSL.
+Dependencies: Python 3.12+ and `pip install -r requirements.txt`. The game facts (airfield, runway headings, parking slots, tower frequencies) are read in the DCS mission editor and kept in `render/data/game/`; the navaids are read from `<dcs_install>/Mods/terrains/<Theatre>/beacons.lua`. [CairoSVG](https://cairosvg.org/) needs the Cairo library: on Linux and macOS it comes with the system packages; on Windows, see [below](#cairo-and-the-fonts-on-windows).
+
+### Cairo and the fonts on Windows
+
+`pip` does not install the Cairo library. Do this once:
+
+1. Download the 64-bit installer (`gtk3-runtime-…-ts-win64.exe`) from the [GTK runtime releases](https://github.com/tschoonj/GTK-for-Windows-Runtime-Environment-Installer/releases) and run it. If it offers to add GTK to the `PATH`, accept.
+2. Open a **new** terminal and check:
+
+   ```
+   python -c "import cairosvg; print('Cairo found')"
+   ```
+
+3. If Python still does not find Cairo, give it the folder that holds `libcairo-2.dll`, then open a new terminal and check again. With the default folder:
+
+   ```
+   setx CAIROCFFI_DLL_DIRECTORIES "C:\Program Files\GTK3-Runtime Win64\bin"
+   ```
+
+4. Install the four Barlow Condensed fonts: in `render/fonts/`, select the `.ttf` files, right-click, *Install*. Without them, the charts are drawn with another font.
+
+You can also run the renderer under WSL, where Cairo comes with the system packages and the fonts need no installation.
 
 Theatres rendered so far: **Syria**, **GermanyColdWar** and **Caucasus** (Syria and GermanyColdWar captured in full, Caucasus with 21 airbases; the theatre name stays `GermanyColdWar` everywhere, and the chart header reads GERMANY COLD WAR).
 

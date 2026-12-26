@@ -2,6 +2,8 @@
 moteur et par `republish.py`, image du pied du repertoire des heliports."""
 from pathlib import Path
 
+from . import export
+
 MARQUE_DIR = Path(__file__).resolve().parent / 'data' / 'marque'
 PICTO_FILE = 'pictogramme-mono.svg'
 MARQUE_TAG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 360" width="360" height="360">'
@@ -34,7 +36,7 @@ def picture(side=35, directory=None):
     """Le pictogramme en image RGBA (`side` x `side` px), rendu par CairoSVG depuis le texte du fichier, balise d'origine."""
     import io
 
-    import cairosvg
     from PIL import Image
+    cairosvg = export.load_cairosvg()
     png = cairosvg.svg2png(bytestring=source(directory).encode('utf-8'), output_width=side, output_height=side)
     return Image.open(io.BytesIO(png)).convert('RGBA')

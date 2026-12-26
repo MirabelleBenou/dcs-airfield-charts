@@ -8,6 +8,11 @@ from .fonts import FONT_DIR
 
 PNG_SIZE = (1748, 2480)
 JPEG_QUALITY = 88
+CAIRO_HELP_URL = 'https://github.com/MirabelleBenou/dcs-airfield-charts#cairo-and-the-fonts-on-windows'
+
+
+class CairoMissing(Exception):
+    """La bibliotheque Cairo est introuvable ; le texte dit quoi installer sur ce systeme."""
 
 
 def ensure_fonts():
@@ -23,10 +28,25 @@ def ensure_fonts():
     os.environ['FONTCONFIG_FILE'] = str(conf)
 
 
+def load_cairosvg():
+    """La seule porte vers Cairo : pose les polices, importe `cairosvg` et le rend. `CairoMissing` si Cairo manque."""
+    ensure_fonts()
+    try:
+        import cairosvg
+    except OSError as e:
+        if sys.platform == 'win32':
+            how = ('Install the 64-bit GTK runtime, open a new terminal and run the command again.\n'
+                   f'Steps: {CAIRO_HELP_URL}')
+        else:
+            how = ("Install it with your system's packages (libcairo2 on Debian and Ubuntu, cairo with Homebrew) "
+                   'and run the command again.')
+        raise CairoMissing(f'The Cairo library was not found: the charts cannot be drawn.\n{how}') from e
+    return cairosvg
+
+
 def export_page(svg_text, base_path):
     """Ecrit <base>.svg, <base>.pdf, <base>.png."""
-    ensure_fonts()
-    import cairosvg
+    cairosvg = load_cairosvg()
     base_path = Path(base_path)
     base_path.parent.mkdir(parents=True, exist_ok=True)
     svg_path = base_path.with_suffix('.svg')

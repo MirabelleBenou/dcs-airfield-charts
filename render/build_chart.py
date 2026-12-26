@@ -37,6 +37,11 @@ def main(argv):
     except dcsdata.DataError as e:
         print(e, file=sys.stderr)
         return 2
+    try:                                                  # Cairo absent : dit avant toute lecture de capture
+        export.load_cairosvg()
+    except export.CairoMissing as e:
+        print(e, file=sys.stderr)
+        return 2
     year = args.annee if args.annee is not None else cfg.annee
     osm_dir = cfg.osm_dir
     out_root = Path(args.out) if args.out else Path(cfg.work_dir) / 'charts'

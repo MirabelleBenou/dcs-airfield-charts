@@ -47,6 +47,11 @@ Each version is a GitHub release, tagged `AC-V<major>.<minor>.<patch>`. A new ve
 
 - In `couche`, passes joined by `+` (`--passes large syria towns+towns2 airfields`) are described as a single pass: it takes the name of the first one, the areas of all of them, and the bounds that hold them all. They must have the same target zoom, and each must be made of areas. The tiles of a joined pass go in the same folder as those of the first. Two passes on the same zoom without `+` are still refused.
 
+**Rendering charts on Windows: how to install Cairo and the fonts.**
+
+- The README gives the steps, with the link to the installer.
+- `render/build_chart.py` and `render/build_directory.py` check for the Cairo library before they start, and say what to install when it is missing.
+
 ## AC-V1.18.0 — 18 December 2026
 
 **DCS map layers: the tool that turns the F10 map files of a theatre into map layers is published (`layers/`).**
