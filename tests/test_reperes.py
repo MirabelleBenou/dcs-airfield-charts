@@ -990,6 +990,58 @@ def test_removed_exits_keep_their_trace_and_the_log_says_why():
     assert [s['statut'] for s in inv.doc['sorties']] == ['retiree_AR3', 'retiree_RS2'] and all(s['statut'] not in reperes.STATUTS for s in inv.doc['sorties'])
 
 
+# RP1 : une sortie `rn5_seule` de 09/27 en (-40, 600), sur une voie, et une autre piste a `ecart` m d'elle
+def contre_une_piste(ecart, bord_long=False, statut='rn5_seule', rects=((-60.0, -22.5, 540.0, 660.0),), **kw):
+    """L'autre piste presente son bout (piste nord-sud, au sud du point) ou, avec `bord_long`, son bord long (piste est-ouest)."""
+    ex = [dict(sortie_de('S1', 'a', 600.0, 40.0, statut=statut, **kw), x=-40.0, z=600.0)]
+    inv = avec_voies(list(rects), ex)
+    if bord_long:
+        inv.rws[1] = piste('18/36', 90.0, x=-40.0 - ecart - 22.5, z=600.0, longueur=1000.0)
+    else:
+        inv.rws[1] = piste('18/36', 0.0, x=-40.0 - ecart - 500.0, z=600.0, longueur=1000.0)
+    return inv
+
+
+def test_a_rn5_only_exit_at_the_end_of_another_runway_is_removed_up_to_15_m_included():
+    assert reperes.retraits_de_inventaire(contre_une_piste(3.0)) == [('S1', 'RP1')]
+    assert reperes.retraits_de_inventaire(contre_une_piste(15.0)) == [('S1', 'RP1')]
+    assert reperes.retraits_de_inventaire(contre_une_piste(15.5)) == []
+
+
+def test_a_rn5_only_exit_against_the_long_side_of_another_runway_is_removed():
+    assert reperes.retraits_de_inventaire(contre_une_piste(3.0, bord_long=True)) == [('S1', 'RP1')]
+
+
+def test_the_rectangle_of_the_other_runway_is_the_measured_one():
+    inv = contre_une_piste(20.0)
+    inv.rws[1].s_ends = (-500.0, 517.0)                                                  # le bout mesure : a 3 m du point
+    assert reperes.retraits_de_inventaire(inv) == [('S1', 'RP1')]
+    inv = contre_une_piste(20.0, bord_long=True)
+    inv.rws[1].e = {+1: 22.5, -1: 39.5}                                                  # le bord mesure du cote du point (t < 0) : a 3 m
+    assert reperes.retraits_de_inventaire(inv) == [('S1', 'RP1')]
+
+
+def test_a_certain_exit_against_another_runway_is_kept():
+    assert reperes.retraits_de_inventaire(contre_une_piste(3.0, statut='certaine')) == []
+
+
+def test_a_rn5_only_exit_far_from_any_other_runway_is_kept():
+    assert retraits([VOIE, (-60.0, -22.5, 580.0, 620.0)], [sortie_de('S1', 'a', 600.0, 25.5, statut='rn5_seule')], {}) == []
+
+
+def test_an_exit_has_one_reason_rs2_before_rp1_before_ar3():
+    assert reperes.retraits_de_inventaire(contre_une_piste(3.0, rects=[PAD])) == [('S1', 'RS2')]        # aucun revetement a sa bouche
+    inv = contre_une_piste(3.0, profondeur=80.0)
+    inv.contacts = {'S1': 200.0}
+    assert reperes.retraits_de_inventaire(inv) == [('S1', 'RP1')]                                      # aussi une aire de retournement
+
+
+def test_an_exit_removed_at_a_runway_end_is_logged():
+    inv, lines = contre_une_piste(3.0), []
+    reperes.retirer(inv, reperes.retraits_de_inventaire(inv), lines.append)
+    assert lines == ['reperes : sortie S1 retiree (RP1)'] and inv.doc['sorties'][0]['statut'] == 'retiree_RP1'
+
+
 BRANCHE = (-150.0, -130.0, 100.0, 400.0)             # un embranchement large a 125 m des bouches : la voie n'est pas un lien (voir plus haut)
 
 

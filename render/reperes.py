@@ -9,8 +9,9 @@ Une meme voie garde un meme identifiant (R1247) : deux jonctions de pistes diffe
 embranchement (`liens_de_inventaire`) ; les liens se composent et les jonctions liees portent le meme nom.
 
 Tous les acces de l'inventaire n'en sont pas : une aire de retournement collee a la piste (`AR3_CONTACT_M`, `AR3_PROFONDEUR_M`), une sortie du jeu
-seul sans voie a sa bouche (`BOUCHE_M`) sont retirees (`retraits_de_inventaire`), et les deux bouches d'une voie courte qui ne fait que relier deux pistes
-sont liees en un seul acces (`doublons`) ; une courte liste faite a la main (`data/reperes_liaisons.json`) lie des sorties qu'aucune regle ne lie.
+seul sans voie a sa bouche (`BOUCHE_M`) ou contre une autre piste (`BOUCHE_M` : un bout de piste qui finit contre elle) sont retirees
+(`retraits_de_inventaire`), et les deux bouches d'une voie courte qui ne fait que relier deux pistes sont liees en un seul acces (`doublons`) ;
+une courte liste faite a la main (`data/reperes_liaisons.json`) lie des sorties qu'aucune regle ne lie.
 
 Chaque acces a une piste (R1250) porte sa propre etiquette (`Acces`) : un cote d'une jonction, ou la bretelle d'un lien entre deux pistes
 (un seul acces, deux points d'attente). L'acces donne la ligne que suit le placement (`ligne_du_groupe`) et ses points d'attente
@@ -448,10 +449,18 @@ def rn5_path(cfg, theatre, base):
     return None
 
 
+def _distance_au_rectangle(rw, x, z):
+    """La distance (m) du point (x, z) au rectangle mesure de la piste `rw` (bouts `s_ends`, bords `e`, sans marge) ; nulle dedans."""
+    s, t = rw.to_st(x, z)
+    return math.hypot(max(rw.s_ends[0] - s, 0.0, s - rw.s_ends[1]), max(-rw.e[-1] - t, 0.0, t - rw.e[+1]))
+
+
 def retraits_de_inventaire(inv, postes=()):
     """[(id, motif)] des sorties de l'inventaire qui ne sont pas des acces, calcule sur l'inventaire complet (avant tout retrait). `AR3` : une aire de
     retournement, une sortie qui touche la piste sur `AR3_CONTACT_M` au moins, dont la profondeur est de moins de `AR3_PROFONDEUR_M`, seule sortie de sa
-    composante de voies et sans poste du jeu dans la composante. `RS2` : une sortie `rn5_seule` sans cellule de voie a `BOUCHE_M` de son point."""
+    composante de voies et sans poste du jeu dans la composante. `RS2` : une sortie `rn5_seule` sans cellule de voie a `BOUCHE_M` de son point.
+    `RP1` : une sortie `rn5_seule` dont le point est a `BOUCHE_M` au plus du rectangle mesure d'une autre piste (le bout d'une piste qui finit contre
+    elle). Une sortie a un seul motif, dans l'ordre `RS2`, `RP1`, `AR3`."""
     utiles = [s for s in inv.doc['sorties'] if s['statut'] in STATUTS]
     if not utiles or getattr(inv, 'ctx', None) is None:
         return []
@@ -464,6 +473,9 @@ def retraits_de_inventaire(inv, postes=()):
         contact, profondeur = contacts.get(s['id']), s.get('profondeur_m')
         if s['statut'] == 'rn5_seule' and grandeurs[s['id']] is None:
             out.append((s['id'], 'RS2'))
+        elif s['statut'] == 'rn5_seule' and any(_distance_au_rectangle(rw, float(s['x']), float(s['z'])) <= BOUCHE_M
+                                                for rw in inv.rws if rw.name != s['piste']):
+            out.append((s['id'], 'RP1'))
         elif (grandeurs[s['id']] == (1, 0) and contact is not None and contact >= AR3_CONTACT_M
               and profondeur is not None and profondeur < AR3_PROFONDEUR_M):
             out.append((s['id'], 'AR3'))
