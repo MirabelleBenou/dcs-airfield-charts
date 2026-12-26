@@ -31,12 +31,6 @@ def rectangle_xz(x, z, course, longueur, largeur):
     return p0, p1, coins
 
 
-def _numero(nom):
-    """'05L' -> 5, '23' -> 23 ; None sans chiffre."""
-    ch = ''.join(c for c in str(nom) if c.isdigit())
-    return int(ch) if ch else None
-
-
 def charger(chemin):
     d = json.loads(Path(chemin).read_text(encoding='utf-8'))
     if d.get('format') != 'dcs-airfields-v1' or d.get('theatre') != 'Syria':

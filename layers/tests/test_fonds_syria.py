@@ -274,7 +274,7 @@ class TestCommitDuDepot(unittest.TestCase):
         with mock.patch.object(F, 'RACINE', self.racine), mock.patch.object(F, 'JEU_DEFAUT', self.jeu), \
                 mock.patch.object(F, 'couches_du_sup5', modifie), \
                 mock.patch.object(F, 'vegetation_et_eau', lambda *a, **k: (None, {}, {})), \
-                mock.patch.object(F, 'pistes_et_aerodromes', lambda *a, **k: ({'dcs_version': 'x'}, 0, 0, {}, 0)):
+                mock.patch.object(F, 'pistes_et_aerodromes', lambda *a, **k: ({'dcs_version': 'x'}, 0, 0, {})):
             with self.assertRaises(SystemExit):
                 F.main(self._argv(sortie))
         self.assertFalse((sortie / 'MANIFESTE.json').exists())
