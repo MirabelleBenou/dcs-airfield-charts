@@ -8,6 +8,8 @@ Airfield charts for DCS World, built from the game's own data.
 
 The goal is to share a complete set of charts for every airfield, as PDF and PNG, ready for print and for the DCS kneeboard.
 
+> ☕ **These charts are free and open source, and will stay that way.** If they help you, you can [support the project on Ko-fi](https://ko-fi.com/mirabellebenou), with nothing expected in return.
+
 ## Download the charts
 
 **Browse the charts online**: the [Airfield Charts website](https://mirabellebenou.github.io/dcs-airfield-charts/) — search an airfield or a heliport by name or ICAO code, see every page before you download it, and get its PDF and its LotAtc files.
