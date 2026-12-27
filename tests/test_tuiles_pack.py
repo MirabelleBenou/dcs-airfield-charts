@@ -118,6 +118,50 @@ def test_un_tile_interrompu_pendant_ses_blocs_laisse_sa_marque(cfg, monkeypatch,
     assert not (z.dossier / 'pyramide_tmp').exists()
 
 
+def _ancienne_marque(z):
+    """Un `pyramide_tmp` reste d'un `tile` arrete : une tuile de la premiere phase illisible, et un fichier."""
+    d = z.dossier / 'pyramide_tmp' / '11' / '9999'
+    d.mkdir(parents=True)
+    (d / '9999.npy').write_bytes(b'reste')
+    (z.dossier / 'pyramide_tmp' / 'reste.txt').write_bytes(b'reste')
+
+
+@pytest.mark.parametrize('pendant,ancienne', [('tuiles', False), ('tuiles', True), ('pyramide_tmp', True)])
+def test_un_tile_relance_arrete_pendant_les_suppressions_laisse_sa_marque(cfg, monkeypatch, capsys, pendant, ancienne):
+    cfg()
+    z = _passe()
+    _tuiler()
+    if ancienne:
+        _ancienne_marque(z)
+    reel = ft.shutil.rmtree
+
+    def rmtree(chemin, *a, **k):
+        if pendant == 'tuiles' and chemin == z.dossier / 'tuiles':
+            reel(chemin / '8')                             # une partie des tuiles, pas celles du zoom vise
+            raise KeyboardInterrupt
+        if pendant == 'pyramide_tmp' and chemin.parent == z.dossier / 'pyramide_tmp':
+            raise KeyboardInterrupt
+        reel(chemin, *a, **k)
+    with monkeypatch.context() as m:
+        m.setattr(ft.shutil, 'rmtree', rmtree)
+        with pytest.raises(KeyboardInterrupt):
+            _tuiler()
+    assert (z.dossier / 'pyramide_tmp').is_dir()
+    assert (z.dossier / 'tuiles' / '15').is_dir() == (pendant == 'tuiles')
+    _refuse(capsys, lambda: _lancer('pack'), INCOMPLET)
+
+
+def test_un_tile_complet_vide_une_ancienne_marque(cfg):
+    cfg()
+    z = _passe()
+    _tuiler()
+    attendu = _etat(z.dossier / 'tuiles')
+    _ancienne_marque(z)
+    _tuiler()
+    assert _etat(z.dossier / 'tuiles') == attendu
+    assert not (z.dossier / 'pyramide_tmp').exists()
+
+
 def _en_webp(z):
     for p in list((z.dossier / 'tuiles').glob('*/*/*.png')):
         with Image.open(p) as im:

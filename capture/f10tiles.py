@@ -835,6 +835,10 @@ def cmd_pack(a):
     z = Zone(a)
     grille_existante(z)
     dossier = z.dossier / 'tuiles'
+    incomplet = f'pass {z.nom}: its tiles are incomplete, tile was stopped before the end: run tile again'
+    # `tuiler` pose `pyramide_tmp` avant de supprimer la premiere tuile et ne l'enleve qu'une fois toutes ses phases finies
+    if (z.dossier / 'pyramide_tmp').exists():
+        _refus(incomplet)
     if not dossier.is_dir():
         _refus(f'tiles folder not found: {dossier}')
     out = f10capture.CFG.work_dir / 'out' / 'tuiles'
@@ -854,9 +858,8 @@ def cmd_pack(a):
     fichiers = T.lister_tuiles(dossier, z.couche, ext)
     if not fichiers:
         _refus(f'no .{ext} tiles found under {dossier}')
-    # `pyramide_tmp` n'est supprime par `tuiler` qu'une fois toutes ses phases finies
-    if (z.dossier / 'pyramide_tmp').exists() or not any(f[0] == z.zoom for f in fichiers):
-        _refus(f'pass {z.nom}: its tiles are incomplete, tile was stopped before the end: run tile again')
+    if not any(f[0] == z.zoom for f in fichiers):
+        _refus(incomplet)
     t0 = time.perf_counter()
     _log(f'packing .{ext} tiles from {dossier}...')
     parts = _empaqueter_passe(z, fichiers, out, ext)
@@ -895,9 +898,13 @@ def cmd_tuiler(a):
     T.verifier_taille_source(z.dossier, (uw, uh))
     base = T.tuiles_de_emprise(z.emprise, z.zoom)
     _verifier_disque_tuiler(z, len(base))
-    for d in (dossier, tmp):
-        _supprimer_dossier(d)
-    tmp.mkdir()                                  # la marque d'un `tuiler` arrete en route, que `pack` refuse
+    tmp.mkdir(exist_ok=True)                     # la marque d'un `tuiler` arrete en route (`pack` la refuse) : d'abord
+    _supprimer_dossier(dossier)
+    for p in list(tmp.iterdir()):                # vide, sans jamais supprimer la marque
+        if p.is_dir():
+            _supprimer_dossier(p)
+        else:
+            p.unlink()
     out.mkdir(parents=True, exist_ok=True)
     T.nettoyer_provisoires(out, z.nom_sortie)
     _log(f'{len(base)} tiles at zoom {z.zoom}, {total} images, pyramid down to zoom {zoom_min}, {n_proc} processes')
