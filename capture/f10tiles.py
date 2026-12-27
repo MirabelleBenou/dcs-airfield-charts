@@ -180,7 +180,9 @@ def _parser():
         theatre(sp)
         sp.add_argument('bases', nargs='*', metavar='BASE', help='airfields (default: all those with a chart capture)')
 
-    bases(commande('airfields', 'zoom 17 and 18 tiles from the chart captures', 'aerodromes'))
+    sp = commande('airfields', 'zoom 17 and 18 tiles from the chart captures', 'aerodromes')
+    bases(sp)
+    min_zoom(sp, f'lowest zoom to build up to {max(ZOOMS_AERODROMES)} (default {min(ZOOMS_AERODROMES)})')
     sp = commande('airfield-zones', 'write the airfield areas as GeoJSON; does not touch DCS', 'zones-aerodromes')
     bases(sp)
     sp.add_argument('--output', '--sortie', dest='sortie', default=None, metavar='GEOJSON', help='GeoJSON file to write')
@@ -1043,27 +1045,32 @@ def cmd_aerodromes(a):
     cle = _theatre_cle(a.theatre)
     bases = _bases_a_traiter(a.theatre, a.bases)
     proj = _projection(a.theatre)
+    z_max = max(ZOOMS_AERODROMES)
+    z_min = min(ZOOMS_AERODROMES) if a.zoom_min is None else a.zoom_min
+    if z_min > z_max:
+        _refus(f'--min-zoom {z_min} is greater than {z_max}')
+    zooms = list(range(z_min, z_max + 1))
     nom = f'alt-{cle}-aerodromes'
     dossier = f10capture.CFG.work_dir / 'tuiles_brut' / nom
     out = f10capture.CFG.work_dir / 'out' / 'tuiles'
-    raison = T.manifeste_refuse(out, nom, list(ZOOMS_AERODROMES))
+    raison = T.manifeste_refuse(out, nom, zooms)
     if raison:
         _refus(raison)
     racine = f10capture.out_theatre(a.theatre)
     gardees = bases_gardees(bases, racine, proj)
-    par_zoom, bounds, traitees = fabriquer_aerodromes(a.theatre, bases, racine, dossier, proj, gardees=gardees)
+    par_zoom, bounds, traitees = fabriquer_aerodromes(a.theatre, bases, racine, dossier, proj, zooms=zooms, gardees=gardees)
     out.mkdir(parents=True, exist_ok=True)
     T.nettoyer_provisoires(out, nom)
     fichiers = T.lister_tuiles(dossier, 'alt')
     parts = []
-    for zoom in ZOOMS_AERODROMES:
+    for zoom in zooms:
         parts += T.empaqueter([f for f in fichiers if f[0] == zoom], f'alt-{cle}', out, nom, zoom, TAILLE_PART_O, provisoire=True)
-    meta = {'layer': 'alt', 'theatre': cle, 'zone': 'aerodromes', 'zoom': list(ZOOMS_AERODROMES), 'format': 'png',
+    meta = {'layer': 'alt', 'theatre': cle, 'zone': 'aerodromes', 'zoom': zooms, 'format': 'png',
             'bases': traitees, 'zones': [bg['boite'] for bg in gardees]}
     T.ecrire_manifeste(out / f'{nom}.json.tmp', meta, parts, par_zoom)
-    T.ecrire_config(out / f'{nom}.config.json.tmp', 'alt', T.CLES_ROUTE_PLANNER.get(cle, a.theatre), min(ZOOMS_AERODROMES),
-                    max(ZOOMS_AERODROMES), bounds)
-    T.publier(out, nom, list(ZOOMS_AERODROMES), parts, [f'{nom}.json', f'{nom}.config.json'])
+    T.ecrire_config(out / f'{nom}.config.json.tmp', 'alt', T.CLES_ROUTE_PLANNER.get(cle, a.theatre), min(zooms),
+                    max(zooms), bounds)
+    T.publier(out, nom, zooms, parts, [f'{nom}.json', f'{nom}.config.json'])
     _log(f'{len(traitees)} airfields, {sum(par_zoom.values())} tiles, {len(parts)} part(s) under {out}')
     return 0
 
