@@ -27,7 +27,7 @@ Each version is a GitHub release, tagged `AC-V<major>.<minor>.<patch>`. A new ve
 - `capture` shows its progress and the time left when it runs in a command window.
 - `alt` captures are saved as lossless WebP, like `sat` captures: 24 to 40% smaller than PNG on our tests. PNG captures already taken are still used, and a pass can hold both. The `alt` tiles stay PNG. Contributed by Schilly ([Global Task Force Overlord](https://globaltaskforceoverlord.org/)).
 - `capture/f10tiles.py land-zones` leaves the open sea out of the detailed captures: it reads a wide pass, finds the land, and writes the areas to capture. At zoom 15, about 200 pictures instead of 4,600 for the Mariana Islands, on a 1920 x 1080 screen.
-- `capture/f10tiles.py town-zones` finds the towns of a theatre: it reads the zoom 13 tiles of an `alt` pass (zoom 13 or more), recognises their colour, and writes the areas to capture at zoom 16. For the Persian Gulf, about 2,400 pictures instead of 120,000, on a 1920 x 1080 screen. Idea: Schilly ([Global Task Force Overlord](https://globaltaskforceoverlord.org/)).
+- `capture/f10tiles.py town-zones` finds the towns of a theatre: it reads the zoom 13 tiles of an `alt` pass (zoom 13 or more), recognises their colour, and writes the areas to capture at zoom 16. For the Persian Gulf, about 2,400 pictures instead of 120,000, on a 1920 x 1080 screen. The plain ground that some maps draw outside their limits in the colour of the towns is left out. Idea: Schilly ([Global Task Force Overlord](https://globaltaskforceoverlord.org/)).
 - `tools/pack_pmtiles.py` packs a folder of tiles into a single `.pmtiles` file, which a web page can read directly on a simple file host. Contributed by Schilly ([Global Task Force Overlord](https://globaltaskforceoverlord.org/)).
 - `capture/f10tiles.py pmtiles` does it from the `.tar` archives of the passes, and converts the `alt` tiles to WebP: about a fifth of the size of the PNG tiles on our tests in Syria.
 - `capture/f10tiles.py pack` makes the `.tar` files of a pass again from its tiles, without running `tile` again. Contributed by Schilly ([Global Task Force Overlord](https://globaltaskforceoverlord.org/)).
@@ -51,7 +51,7 @@ Each version is a GitHub release, tagged `AC-V<major>.<minor>.<patch>`. A new ve
 
 **Map tiles: areas captured later can join a pass of the same zoom.**
 
-- In `couche`, passes joined by `+` (`--passes large syria towns+towns2 airfields`) are described as a single pass: it takes the name of the first one, the areas of all of them, and the bounds that hold them all. They must have the same target zoom, and each must be made of areas. The tiles of a joined pass go in the same folder as those of the first. Two passes on the same zoom without `+` are still refused.
+- `layer` and `pmtiles` take several passes of the same zoom, such as an airfield captured on its own next to the others: they are described as a single pass, with the name of the first one and the areas of all of them. Where they overlap, the first one given is used. Idea: Schilly ([Global Task Force Overlord](https://globaltaskforceoverlord.org/)).
 
 **Rendering charts on Windows: how to install Cairo and the fonts.**
 

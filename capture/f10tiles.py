@@ -22,9 +22,9 @@ Usage (python -I capture/f10tiles.py ...):
                 -> the towns found in the zoom 13 tiles of an `alt` pass (zoom 13 or more), as GeoJSON rectangles to give as
                    the --extent of a zoom 16 pass
                    (default: <work_dir>/out/tuiles/town-zones-<theatre>.geojson; does not touch DCS)
-  layer     <Theatre> --layer alt|sat --edition <YYYYMMDD> --passes <zone>[+<zone> ...] [<zone> ...]
+  layer     <Theatre> --layer alt|sat --edition <YYYYMMDD> --passes <zone> [<zone> ...]
                 -> <work_dir>/out/tuiles/<layer>-<theatre>.tuiles.json: the layer made of several passes, from the widest to the
-                   finest; <zone>+<zone> joins passes of the same zooms into one (does not touch DCS)
+                   finest; passes with the same highest zoom are joined into one (does not touch DCS)
   pmtiles   <Theatre> --layer alt|sat --passes <zone> [<zone> ...] [--format webp|png] [--output <file>] [--processes <n>]
                 -> <work_dir>/out/tuiles/<layer>-<theatre>.pmtiles: the passes of a layer in one PMTiles file, the `alt` tiles
                    converted to WebP unless --format png (does not touch DCS)
@@ -194,16 +194,16 @@ def _parser():
     sp.add_argument('--min-km2', dest='min_km2', type=float, default=1.0, metavar='S',
                     help='keep the towns with at least this many square kilometres of buildings (default 1)')
     sp.add_argument('--output', dest='sortie', default=None, metavar='GEOJSON', help='GeoJSON file to write')
+    aide_passes = 'zone names of the passes; those with the same highest zoom are joined, the first one given wins'
     sp = commande('layer', 'describe a layer made of several passes; does not touch DCS', 'couche')
     theatre(sp)
     couche(sp)
     sp.add_argument('--edition', required=True, help='edition of the layer: YYYYMMDD, or YYYYMMDD-b to -z')
-    sp.add_argument('--passes', required=True, nargs='+', metavar='ZONE',
-                    help='zone names of the passes; <zone>+<zone> joins passes into one')
+    sp.add_argument('--passes', required=True, nargs='+', metavar='ZONE', help=aide_passes)
     sp = commande('pmtiles', 'put the passes of a layer in one .pmtiles file; does not touch DCS')
     theatre(sp)
     couche(sp)
-    sp.add_argument('--passes', required=True, nargs='+', metavar='ZONE', help='zone names of the passes')
+    sp.add_argument('--passes', required=True, nargs='+', metavar='ZONE', help=aide_passes)
     sp.add_argument('--format', choices=('webp', 'png'), default='webp',
                     help='format of the tiles of the file (default webp; the sat tiles are already WebP)')
     sp.add_argument('--output', dest='sortie', default=None, metavar='FILE', help='.pmtiles file to write')
@@ -1174,6 +1174,8 @@ def cmd_town_zones(a):
         codes, nombres = T.couleurs_famille(T.decoder_tuile(data))
         if len(codes):
             oranges.add(xy)
+        if len(nombres) == 1 and nombres[0] == T.TILE ** 2:  # tuile d'un seul aplat : elle ne choisit pas la couleur
+            continue
         for c, k in zip(codes.tolist(), nombres.tolist()):
             comptes[c] = comptes.get(c, 0) + k
     couleur = T.couleur_des_villes(comptes)
@@ -1185,7 +1187,8 @@ def cmd_town_zones(a):
                 nombres = T.cases_ville(T.decoder_tuile(data), couleur)
                 lig, col = np.nonzero(nombres)
                 cases.append(np.stack([x * n + col, y * n + lig, nombres[lig, col]]))
-    etendues, n_villes, gardes, total = T.villes(*np.concatenate(cases, axis=1), a.min_km2, ZOOM_TERRE)
+    *cases_gardees, n_aplats = T.sans_aplats(*np.concatenate(cases, axis=1))
+    etendues, n_villes, gardes, total = T.villes(*cases_gardees, a.min_km2, ZOOM_TERRE)
     if not n_villes:
         _refus(f'pass {zone}: no town of {a.min_km2:g} km2 or more found. Some maps do not draw their towns in orange (the '
                f'Mariana Islands): choose the areas yourself')
@@ -1194,6 +1197,9 @@ def cmd_town_zones(a):
     n_zones = _ecrire_zones(sortie, 'towns', ZOOM_BLOCS_VILLES, blocs)
     _log(f'town colour {",".join(map(str, couleur))}: {n_villes} towns of {a.min_km2:g} km2 or more '
          f'({round(100 * gardes / total)}% of the built-up area)')
+    if n_aplats:
+        _log(f'left out: {n_aplats} plain area(s) of the town colour, too large and too even to be a town (off the map, or '
+             f'bare ground)')
     _log(f'{n_zones} zones written to {sortie}')
     return 0
 
@@ -1219,27 +1225,15 @@ def _boite_valide(v):
                                                        and math.isfinite(x) for x in v)
 
 
-def _reunir(passes):
-    """Un element de `--passes` : la passe seule telle quelle, ou les passes reunies par `+` en une seule, au nom de la premiere."""
-    if len(passes) == 1:
-        return passes[0]
-    tete = passes[0]
-    for p in passes[1:]:
-        if sorted(p['cibles']) != sorted(tete['cibles']):
-            _refus(f'pass {p["nom"]}: target zooms {sorted(p["cibles"])} differ from those of {tete["nom"]} '
-                   f'({sorted(tete["cibles"])}): joined passes must have the same ones')
-    for p in passes:
-        if not p['zones']:
-            _refus(f'pass {p["nom"]}: it has no zones, so it cannot be joined')
-    niveaux = set().union(*(p['tpz'] for p in passes))
-    sud, ouest, nord, est = zip(*(p['bounds'] for p in passes))
-    return {'nom': tete['nom'], 'cibles': tete['cibles'], 'tpz': {z: min(p['tpz'].get(z, 0) for p in passes) for z in niveaux},
-            'bounds': [min(sud), min(ouest), max(nord), max(est)], 'zones': [v for p in passes for v in p['zones']]}
+def _ligne_reunies(noms):
+    return f'same zoom, joined: {", ".join(noms)} (where they overlap, the first one is used)'
 
 
 def passages_de_couche(couche, cle, out, noms):
-    """Les passages de la couche, du plus large au plus fin, lus aux manifestes et descriptions de `noms` sous `out` (regle des
-    niveaux natifs : chaque zoom vient d'une seule passe). Refus (code 2) nommant la zone et la raison ; rien n'est ecrit."""
+    """(passages, membres) de la couche, du plus large au plus fin, lus aux manifestes et descriptions de `noms` sous `out`
+    (regle des niveaux natifs : chaque zoom vient d'un seul passage). Les passes de meme plus haut zoom vise font un passage ;
+    `membres` : les noms des passes de chacun, dans l'ordre donne. Refus (code 2) nommant la zone et la raison ; rien n'est
+    ecrit."""
     out = Path(out)
 
     def lire(nom):
@@ -1267,32 +1261,55 @@ def passages_de_couche(couche, cle, out, noms):
             _refus(f'pass {nom}: unreadable zones in the manifest')
         return {'nom': nom, 'cibles': zooms, 'tpz': tpz, 'bounds': bounds, 'zones': zones}
 
-    passes = [_reunir([lire(nom) for nom in element.split('+')]) for element in noms]
-    passes.sort(key=lambda p: min(p['cibles']))
-    passages, prec = [], None
-    for p in passes:
-        nom, mx = p['nom'], max(p['cibles'])
-        if prec is not None and min(p['cibles']) <= prec:
-            _refus(f'pass {nom}: its lowest target zoom {min(p["cibles"])} is not above level {prec} of the previous pass '
-                   f'(two passes on the same level)')
-        avec_tuiles = sorted(k for k, n in p['tpz'].items() if n >= 1)
+    groupes = {}                                    # plus haut zoom vise -> les passes, dans l'ordre donne
+    for element in noms:
+        reunies = [lire(nom) for nom in element.split('+')]
+        tete = reunies[0]
+        for p in reunies[1:]:
+            if max(p['cibles']) != max(tete['cibles']):
+                _refus(f'pass {p["nom"]}: its highest target zoom {max(p["cibles"])} differs from that of {tete["nom"]} '
+                       f'({max(tete["cibles"])}): passes joined by + must have the same one')
+        for p in reunies:
+            groupes.setdefault(max(p['cibles']), []).append(p)
+    passages, membres, prec = [], [], None
+    for mx, groupe in sorted(groupes.items()):
+        nom = groupe[0]['nom']
+        for p in groupe:
+            if prec is not None and min(p['cibles']) <= prec:
+                _refus(f'pass {p["nom"]}: its lowest target zoom {min(p["cibles"])} is not above level {prec} of the previous '
+                       f'pass (two passes on the same level)')
         if prec is None:
-            if not avec_tuiles:
-                _refus(f'pass {nom}: no tile in tiles_per_zoom')
-            mn = avec_tuiles[0]
+            bas = []
+            for p in groupe:
+                avec_tuiles = [k for k, n in p['tpz'].items() if n >= 1]
+                if not avec_tuiles:
+                    _refus(f'pass {p["nom"]}: no tile in tiles_per_zoom')
+                bas.append(min(avec_tuiles))
+                if bas[-1] != bas[0]:
+                    _refus(f'pass {p["nom"]}: its lowest zoom with tiles is {bas[-1]}, but {bas[0]} for {nom}: run tile again '
+                           f'with the same --min-zoom')
+            mn = bas[0]
         else:
             mn = prec + 1
         if mn > mx:
             _refus(f'pass {nom}: its first level with tiles ({mn}) is above its target zoom {mx}')
-        for niveau in range(mn, mx + 1):
-            if p['tpz'].get(niveau, 0) < 1:
-                _refus(f'pass {nom}: level {niveau} (from {mn} to {mx}) has no tile in tiles_per_zoom')
-        passage = {'nom': nom, 'minNativeZoom': mn, 'maxNativeZoom': mx, 'bounds': T.arrondi_exterieur(*p['bounds'])}
-        if p['zones']:
-            passage['zones'] = [T.arrondi_exterieur(*v) for v in p['zones']]
+        for p in groupe:
+            for niveau in range(mn, mx + 1):
+                if p['tpz'].get(niveau, 0) < 1:
+                    _refus(f'pass {p["nom"]}: level {niveau} (from {mn} to {mx}) has no tile in tiles_per_zoom')
+        sud, ouest, nord, est = zip(*(p['bounds'] for p in groupe))
+        passage = {'nom': nom, 'minNativeZoom': mn, 'maxNativeZoom': mx,
+                   'bounds': T.arrondi_exterieur(min(sud), min(ouest), max(nord), max(est))}
+        if len(groupe) == 1:
+            zones = groupe[0]['zones']
+        else:                                       # une passe sans zones compte pour une zone, ses bounds
+            zones = [v for p in groupe for v in (p['zones'] or [p['bounds']])]
+        if zones:
+            passage['zones'] = [T.arrondi_exterieur(*v) for v in zones]
         passages.append(passage)
+        membres.append([p['nom'] for p in groupe])
         prec = mx
-    return passages
+    return passages, membres
 
 
 def _verifier_noms_passes(elements):
@@ -1312,16 +1329,18 @@ def cmd_couche(a):
         _refus(f'--edition {a.edition!r}: YYYYMMDD or YYYYMMDD-<letter b to z> expected')
     _verifier_noms_passes(a.passes)
     out = f10capture.CFG.work_dir / 'out' / 'tuiles'
-    passages = passages_de_couche(a.couche, cle, out, a.passes)
+    passages, membres = passages_de_couche(a.couche, cle, out, a.passes)
     doc = {'format': 'dcs-tiles-layer-v1', 'couche': a.couche, 'theatre': cle, 'edition': a.edition,
            'ext': T.EXTENSIONS[a.couche], 'passages': passages}
     chemin = out / f'{a.couche}-{cle}.tuiles.json'
     tmp = chemin.with_name(chemin.name + '.tmp')
     tmp.write_text(json.dumps(doc, indent=1, ensure_ascii=False), encoding='utf-8')
     os.replace(tmp, chemin)
-    for p in passages:
+    for p, noms in zip(passages, membres):
         zones = f', {len(p["zones"])} zone(s)' if 'zones' in p else ''
         _log(f'{p["nom"]}: levels {p["minNativeZoom"]} to {p["maxNativeZoom"]}, bounds {p["bounds"]}{zones}')
+        if len(noms) > 1:
+            _log(_ligne_reunies(noms))
     _log(f'{len(passages)} pass(es) written to {chemin}')
     return 0
 
@@ -1329,52 +1348,62 @@ def cmd_couche(a):
 # ------------------------------------------------------------------ pmtiles
 
 def _tuiles_des_passages(passages, manifestes, prefixe, ext):
-    """((z, x, y), octets) des niveaux de chaque passage, lus en flux dans les archives de sa passe, et elles seules. Apres
-    chaque passe, le compte de chaque niveau est celui de son manifeste, sinon refus (code 2)."""
+    """((z, x, y), octets) des niveaux de chaque passage, lus en flux dans les archives de ses passes, et elles seules ;
+    `manifestes` : par passage, les (nom, manifeste) de ses passes dans l'ordre donne. Une tuile deja prise dans une passe
+    d'avant du meme passage est sautee. Apres chaque passe, le compte de chaque niveau (sautees comprises) est celui de son
+    manifeste, sinon refus (code 2)."""
     motif = re.compile(re.escape(prefixe) + r'/(\d+)/(\d+)/(\d+)\.' + re.escape(ext))
-    total = sum(m['tpz'][z] for p, m in zip(passages, manifestes)
+    total = sum(m['tpz'][z] for p, passes in zip(passages, manifestes) for _, m in passes
                 for z in range(p['minNativeZoom'], p['maxNativeZoom'] + 1))
     n, t0 = 0, _horloge()
     annonce = t0
-    for p, man in zip(passages, manifestes):
-        nom, mn, mx = p['nom'], p['minNativeZoom'], p['maxNativeZoom']
-        comptes = dict.fromkeys(range(mn, mx + 1), 0)
-        for chemin in man['parts']:
-            with tarfile.open(chemin, 'r|') as tf:
-                for m in tf:
-                    r = motif.fullmatch(m.name) if m.isfile() else None
-                    if r is None or int(r[1]) not in comptes:
-                        continue
-                    z, x, y = (int(v) for v in r.groups())
-                    comptes[z] += 1
-                    n += 1
-                    yield (z, x, y), tf.extractfile(m).read()
-                    maintenant = _horloge()
-                    if maintenant - annonce >= 60:
-                        annonce = maintenant
-                        _log(f'{n} of {total} tiles, {(maintenant - t0) / 60:.0f} min')
-        for z, k in comptes.items():
-            if k != man['tpz'][z]:
-                _refus(f'pass {nom}: {k} tile(s) read at zoom {z}, but the manifest says {man["tpz"][z]}: make its tiles again')
-        _log(f'{nom}: levels {mn} to {mx}, {sum(comptes.values())} tile(s)')
+    for p, passes in zip(passages, manifestes):
+        mn, mx = p['minNativeZoom'], p['maxNativeZoom']
+        prises = {} if len(passes) > 1 else None             # un entier par tuile (un dict : moins lourd qu'un set)
+        for nom, man in passes:
+            comptes, sautees = dict.fromkeys(range(mn, mx + 1), 0), 0
+            for chemin in man['parts']:
+                with tarfile.open(chemin, 'r|') as tf:
+                    for m in tf:
+                        r = motif.fullmatch(m.name) if m.isfile() else None
+                        if r is None or int(r[1]) not in comptes:
+                            continue
+                        z, x, y = (int(v) for v in r.groups())
+                        comptes[z] += 1
+                        n += 1
+                        # unique par (z, x, y), y < 2^18 ; le produit disperse les bits bas, ceux que le dict regarde
+                        cle = (x * 1000003 + y) * 32 + z
+                        if prises is not None and cle in prises:
+                            sautees += 1
+                        else:
+                            if prises is not None:
+                                prises[cle] = None
+                            yield (z, x, y), tf.extractfile(m).read()
+                        maintenant = _horloge()
+                        if maintenant - annonce >= 60:
+                            annonce = maintenant
+                            _log(f'{n} of {total} tiles, {(maintenant - t0) / 60:.0f} min')
+            for z, k in comptes.items():
+                if k != man['tpz'][z]:
+                    _refus(f'pass {nom}: {k} tile(s) read at zoom {z}, but the manifest says {man["tpz"][z]}: make its tiles '
+                           f'again')
+            saut = f', {sautees} skipped (already in an earlier pass)' if sautees else ''
+            _log(f'{nom}: levels {mn} to {mx}, {sum(comptes.values())} tile(s){saut}')
 
 
 def cmd_pmtiles(a):
     cle, couche = _theatre_cle(a.theatre), a.couche
-    for element in a.passes:
-        if '+' in element:
-            _refus(f'--passes {element!r}: pmtiles does not take joined passes (+)')
     _verifier_noms_passes(a.passes)
     if couche == 'sat' and a.format == 'png':
         _refus('--format png: the sat tiles are already WebP')
     if a.processus is not None and a.processus < 1:
         _refus('--processes: an integer >= 1 is expected')
     out = f10capture.CFG.work_dir / 'out' / 'tuiles'
-    passages = passages_de_couche(couche, cle, out, a.passes)
-    manifestes = [_manifeste_retouche(out, couche, cle, p['nom'], 'pass', listes=True) for p in passages]
+    passages, membres = passages_de_couche(couche, cle, out, a.passes)
+    manifestes = [[(nom, _manifeste_retouche(out, couche, cle, nom, 'pass', listes=True)) for nom in noms] for noms in membres]
     sortie = Path(a.sortie) if a.sortie else out / f'{couche}-{cle}.pmtiles'
     convertir = archive_pmtiles.en_webp if couche == 'alt' and a.format == 'webp' else None
-    besoin = sum(c.stat().st_size for m in manifestes for c in m['parts']) * (1 if convertir else 2)
+    besoin = sum(c.stat().st_size for passes in manifestes for _, m in passes for c in m['parts']) * (1 if convertir else 2)
     libre = _espace_libre(next(d for d in sortie.resolve().parents if d.is_dir()))
     if libre < besoin:
         _refus(f'not enough disk space for the file: {libre / 1e9:.1f} GB free, {besoin / 1e9:.1f} GB needed')
@@ -1383,6 +1412,9 @@ def cmd_pmtiles(a):
     nord, est = (max(p['bounds'][1][i] for p in passages) for i in (0, 1))
     meta = {'name': f'{couche}-{cle}', 'format': a.format, 'type': 'baselayer', 'minzoom': str(mn), 'maxzoom': str(mx),
             'attribution': T.MENTION}
+    for noms in membres:
+        if len(noms) > 1:
+            _log(_ligne_reunies(noms))
     tuiles = _tuiles_des_passages(passages, manifestes, f'{couche}-{cle}', T.EXTENSIONS[couche])
     n, u, taille = archive_pmtiles.ecrire(sortie, tuiles, convertir, a.processus or processus_defaut(), a.format,
                                           (ouest, sud, est, nord), mn, mx, meta)

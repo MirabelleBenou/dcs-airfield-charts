@@ -183,13 +183,20 @@ def test_couche_refuse_un_manifeste_d_un_autre_theatre(quatre_passes, capsys):
 
 
 def test_couche_refuse_deux_passes_sur_un_meme_niveau(quatre_passes, capsys):
-    _ecrire_passe_fausse(quatre_passes, 'large2', 13, _tpz(range(10, 14)), [32.0, 35.0, 37.0, 42.0])
-    _refus(quatre_passes, capsys, ['large', 'large2', 'syria'], None, 'large2', 'same level')
+    _ecrire_passe_fausse(quatre_passes, 'large2', 13, _tpz(range(8, 14)), [32.0, 35.0, 37.0, 42.0])
+    assert _couche('large', 'large2', 'syria') == 0                                # same highest zoom: one pass
+    assert [p['nom'] for p in _passages(quatre_passes)] == ['large', 'syria']
+    _ecrire_passe_fausse(quatre_passes, 'double', [13, 14], _tpz([13, 14]), [32.0, 35.0, 37.0, 42.0])
+    capsys.readouterr()
+    _refus(quatre_passes, capsys, ['large', 'double'], None, 'double', 'same level')
 
 
 def test_couche_refuse_une_passe_dont_le_plus_petit_zoom_ne_depasse_pas_le_precedent(quatre_passes, capsys):
-    _ecrire_passe_fausse(quatre_passes, 'double', [15, 16], _tpz([15, 16]), [34.5, 35.5, 35.9, 37.1])
-    _refus(quatre_passes, capsys, ['bati', 'double'], None, 'bati', 'same level')         # double (15-16) puis bati (16)
+    _ecrire_passe_fausse(quatre_passes, 'double', [15, 16], _tpz([16]), [34.5, 35.5, 35.9, 37.1])
+    assert _couche('bati', 'double') == 0                                          # double (15-16) and bati (16): joined
+    assert [p['nom'] for p in _passages(quatre_passes)] == ['bati']
+    capsys.readouterr()
+    _refus(quatre_passes, capsys, ['syria', 'double'], None, 'double', 'same level')      # syria (15), then double (15-16)
 
 
 @pytest.mark.parametrize('premiere', [True, False])
@@ -254,13 +261,25 @@ def test_couche_reunit_trois_passes(avec_bati2):
 
 
 def test_couche_refuse_de_reunir_des_zooms_differents(avec_bati2, capsys):
+    _ecrire_passe_fausse(avec_bati2, 'double', [15, 16], _tpz([16]), [34.5, 35.5, 35.9, 37.1])
+    assert _couche('bati+double') == 0                     # different target zooms, same highest one
+    capsys.readouterr()
     _refus(avec_bati2, capsys, ['large', 'syria+bati'],
-           raison='pass bati: target zooms [16] differ from those of syria ([15]): joined passes must have the same ones')
+           raison='ERROR: pass bati: its highest target zoom 16 differs from that of syria (15): passes joined by + must have '
+                  'the same one\n')
 
 
 def test_couche_refuse_de_reunir_une_passe_sans_zones(quatre_passes, capsys):
+    """Passes without zones join (each counts as one area, its bounds); not wide passes of different lowest zooms."""
     _ecrire_passe_fausse(quatre_passes, 'large2', 13, _tpz(range(8, 14)), [32.0, 35.0, 37.0, 42.0])
-    _refus(quatre_passes, capsys, ['large+large2'], raison='pass large: it has no zones, so it cannot be joined')
+    assert _couche('large+large2') == 0
+    assert _passages(quatre_passes)[0]['zones'] == [[[32.1, 35.0], [37.5001, 42.5]], [[32.0, 35.0], [37.0, 42.0]]]
+    _ecrire_passe_fausse(quatre_passes, 'large3', 13, _tpz(range(10, 14)), [32.0, 35.0, 37.0, 42.0])
+    capsys.readouterr()
+    for passes in (['large+large3'], ['large', 'large3']):
+        _refus(quatre_passes, capsys, passes,
+               raison='ERROR: pass large3: its lowest zoom with tiles is 10, but 8 for large: run tile again with the same '
+                      '--min-zoom\n')
 
 
 @pytest.mark.parametrize('element', ['bati+', '+bati', 'bati++bati2'])
@@ -274,7 +293,11 @@ def test_couche_refuse_un_doublon_dans_des_passes_reunies(avec_bati2, capsys, pa
 
 
 def test_couche_refuse_le_meme_niveau_sans_plus(avec_bati2, capsys):
-    _refus(avec_bati2, capsys, ['bati', 'bati2'], None, 'bati2', 'same level')
+    assert _couche('bati', 'bati2') == 0                                           # without +: joined too
+    assert _passages(avec_bati2)[0]['zones'] == ZONES_BATI + ZONES_BATI2
+    _ecrire_passe_fausse(avec_bati2, 'double', [16, 17], _tpz([16, 17]), [34.5, 35.5, 35.9, 37.1])
+    capsys.readouterr()
+    _refus(avec_bati2, capsys, ['bati2', 'double'], None, 'double', 'same level')
 
 
 def test_couche_refuse_un_niveau_absent_d_une_des_passes_reunies(avec_bati2, capsys):
@@ -282,7 +305,49 @@ def test_couche_refuse_un_niveau_absent_d_une_des_passes_reunies(avec_bati2, cap
         p, m = _manifeste_de(o, 'bati2')
         m['tiles_per_zoom'] = {}
         p.write_text(json.dumps(m), encoding='utf-8')
-    _refus(avec_bati2, capsys, ['syria', 'bati+bati2'], modifier, 'bati', 'level 16')
+    _refus(avec_bati2, capsys, ['syria', 'bati+bati2'], modifier,
+           raison='ERROR: pass bati2: level 16 (from 16 to 16) has no tile in tiles_per_zoom\n')
+
+
+# ------------------------------------------------------------------ `couche` : des passes de meme plus haut zoom
+
+
+@pytest.fixture
+def cas_reel(cfg):
+    """large, bati z16, une passe z18 sans zones (tuiles z16 a z18), aerodromes [17, 18] a deux zones."""
+    cfg()
+    out = f10capture.CFG.work_dir / 'out' / 'tuiles'
+    _ecrire_passe_fausse(out, 'wide', 13, _tpz(range(8, 14)), [32.0, 35.0, 37.0, 42.0])
+    _ecrire_passe_fausse(out, 'towns', 16, _tpz(range(14, 17)), [34.5, 35.5, 35.9, 37.1])
+    _ecrire_passe_fausse(out, 'khasab', 18, _tpz(range(16, 19)), [34.1, 36.1, 34.2, 36.2])
+    _ecrire_passe_fausse(out, 'aerodromes', [17, 18], _tpz([17, 18]), [35.0, 35.9, 36.0, 36.0],
+                         zones=[[35.0, 35.9, 35.01, 35.91], [35.99, 35.99, 36.0, 36.0]])
+    return out
+
+
+def test_couche_reunit_les_passes_de_meme_plus_haut_zoom(cas_reel, capsys):
+    khasab = [[34.1, 36.1], [34.2, 36.2]]
+    aero = [[[35.0, 35.9], [35.01, 35.91]], [[35.99, 35.99], [36.0, 36.0]]]
+    assert _couche('wide', 'towns', 'khasab', 'aerodromes') == 0
+    a = _passages(cas_reel)
+    assert [(p['nom'], p['minNativeZoom'], p['maxNativeZoom']) for p in a] == \
+        [('wide', 8, 13), ('towns', 14, 16), ('khasab', 17, 18)]
+    assert a[2]['zones'] == [khasab, *aero] and a[2]['bounds'] == [[34.1, 35.9], [36.0, 36.2]]
+    lignes = capsys.readouterr().out.splitlines()
+    assert lignes[2].startswith('khasab: levels 17 to 18, ')
+    assert lignes[3] == 'same zoom, joined: khasab, aerodromes (where they overlap, the first one is used)'
+    assert len(lignes) == 5
+    assert _couche('wide', 'towns', 'aerodromes', 'khasab') == 0
+    b = _passages(cas_reel)
+    assert b[:2] == a[:2] and b[2] == {**a[2], 'nom': 'aerodromes', 'zones': [*aero, khasab]}
+
+
+def test_couche_a_plus_b_vaut_a_b(cas_reel):
+    chemin = cas_reel / 'alt-syria.tuiles.json'
+    assert _couche('wide', 'towns', 'khasab', 'aerodromes') == 0
+    attendu = chemin.read_bytes()
+    assert _couche('wide', 'towns', 'khasab+aerodromes') == 0
+    assert chemin.read_bytes() == attendu
 
 
 # ------------------------------------------------------------------ les fonctions pures de render/tiles.py

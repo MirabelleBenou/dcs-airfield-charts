@@ -271,3 +271,63 @@ def test_refus_de_la_passe(passe, capsys):
     passe(_grille(2, 1))
     next(out.glob('alt-syria-wide_z13_*.tar')).unlink()
     assert 'ERROR: pass wide: part alt-syria-wide_z13_001.tar is missing' in _refuse(capsys)
+
+
+# ------------------------------------------------------------------ plain areas of the town colour
+
+PLEIN = _tuile((0, 256, 0, 256))
+TOWN = _tuile((16, 144, 16, 144))                       # 256 cells, more pixels than the edges of the plain area
+LEFT_OUT = ('left out: 1 plain area(s) of the town colour, too large and too even to be a town (off the map, or bare '
+            'ground)')
+
+
+def _plain(x0=4, y0=1):
+    """2 x 2 full tiles with a partly built edge on the east."""
+    plain = {(x0 + i, y0 + j): PLEIN for i in (0, 1) for j in (0, 1)}
+    plain.update({(x0 + 2, y0 + j): _tuile((0, 256, 0, 24)) for j in (0, 1)})
+    return plain
+
+
+def test_plain_area_left_out(passe, capsys):
+    passe(_grille(8, 4, {(1, 1): TOWN, **_plain()}))
+    assert _lancer() == 0
+    out = capsys.readouterr().out.splitlines()
+    assert out[0] == 'town colour 240,166,68: 1 towns of 1 km2 or more (100% of the built-up area)'
+    assert out[1] == LEFT_OUT and out[2] == f'1 zones written to {_sortie()}' and len(out) == 3
+    _verifier_tuiles(_sortie(), {(x, y) for x in (2, 3) for y in (2, 3)})
+
+
+def test_plain_area_of_another_shade_does_not_give_the_colour(passe, capsys):
+    autre = _tuile((0, 256, 0, 256), couleur=ORANGES[1])
+    passe(_grille(10, 6, {(1, 1): TOWN, **{(x, y): autre for x in range(4, 9) for y in range(6)}}))
+    assert _lancer() == 0
+    out = capsys.readouterr().out.splitlines()
+    assert out[0].startswith('town colour 240,166,68: 1 towns') and len(out) == 2
+    _verifier_tuiles(_sortie(), {(x, y) for x in (2, 3) for y in (2, 3)})
+
+
+@pytest.mark.parametrize('pleines', [[(4, 1)], [(4, 1), (5, 1)], [(4, 1), (5, 1), (4, 2)]], ids=['one', 'two', 'three in L'])
+def test_full_tiles_kept(passe, capsys, pleines):
+    passe(_grille(8, 4, {(1, 1): TOWN, **{xy: PLEIN for xy in pleines}}))
+    assert _lancer() == 0
+    out = capsys.readouterr().out.splitlines()
+    assert ': 2 towns of 1 km2 or more (100%' in out[0] and len(out) == 2
+    emprise, _ = T.charger_emprise(_sortie())
+    lues = {(int(x) - 2 * X0, int(y) - 2 * Y0) for x, y in T.tuiles_de_emprise(emprise, 14)}
+    assert {(2 * x, 2 * y) for x, y in pleines} <= lues
+
+
+@pytest.mark.parametrize('edges', [True, False])
+def test_plain_area_alone(passe, capsys, edges):
+    tuiles = _plain(1, 0) if edges else {(x, y): PLEIN for x in (1, 2) for y in (0, 1)}
+    passe(_grille(5, 2, tuiles))
+    assert _refuse(capsys) == AUCUNE.format('1')
+
+
+def test_no_grouping_without_a_full_square(monkeypatch):
+    monkeypatch.setattr(T, '_regrouper', lambda *a: pytest.fail('grouped'))
+    cx, cy = (v.ravel() for v in np.meshgrid(np.arange(96), np.arange(32)))     # three full tiles in a row
+    px = np.full(len(cx), 64)
+    assert T.sans_aplats(cx, cy, px)[3] == 0
+    vide = np.empty(0, np.int64)
+    assert T.sans_aplats(vide, vide, vide)[3] == 0

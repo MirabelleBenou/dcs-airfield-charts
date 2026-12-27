@@ -251,6 +251,57 @@ def test_avancement(passes, monkeypatch, capsys):
     assert lignes[:2] == ['3 of 71 tiles, 1 min', '6 of 71 tiles, 2 min']           # at most one line per 60 s
 
 
+# ------------------------------------------------------------------ passes of the same highest zoom
+
+@pytest.fixture
+def overlapping(cfg):
+    """`one` (no zones, z16 to z18) and `two` (the `aerodromes` kind, z17 and z18) overlap with different tiles."""
+    cfg()
+    towns = _bloc(16, 4800, 3200, 1)
+    one = {**_bloc(16, 9600, 6400, 1), **_bloc(17, 19200, 12800, 2, lambda *a: _png(1, 2, 3)),
+           **_bloc(18, 38400, 25600, 3, lambda *a: _png(4, 5, 6))}
+    two = {**_bloc(17, 19201, 12801, 2, lambda *a: _png(7, 8, 9)), **_bloc(18, 38402, 25602, 2, lambda *a: _png(10, 11, 12))}
+    out = _passe('towns', towns)
+    _passe('one', one, limite=5)
+    _passe('two', two, zoom=[17, 18])
+    return out, towns, one, two
+
+
+@pytest.mark.parametrize('first', ['one', 'two'])
+def test_first_pass_given_wins(overlapping, capsys, first):
+    out, towns, one, two = overlapping
+    second = 'two' if first == 'one' else 'one'
+    served = {'one': {k: v for k, v in one.items() if k[0] >= 17}, 'two': two}
+    assert _lancer('--format', 'png', zones=['towns', first, second]) == 0
+    _, tuiles = _lire(_fichier(out))                                  # _lire refuses two entries for one tile
+    assert tuiles == {**towns, **served[second], **served[first]}
+    shared = len(served['one'].keys() & served['two'].keys())
+    assert shared == 2                                               # one tile at z17, one at z18
+    lines = capsys.readouterr().out.splitlines()
+    assert lines[:4] == [f'same zoom, joined: {first}, {second} (where they overlap, the first one is used)',
+                         'towns: levels 16 to 16, 1 tile(s)',
+                         f'{first}: levels 17 to 18, {len(served[first])} tile(s)',
+                         f'{second}: levels 17 to 18, {len(served[second])} tile(s), {shared} skipped (already in an earlier '
+                         f'pass)']
+    assert lines[4].startswith(f'{len(tuiles)} tiles (')
+
+
+def test_skipped_tiles_are_not_read(overlapping, monkeypatch):
+    reel, lus = tarfile.TarFile.extractfile, []
+    monkeypatch.setattr(tarfile.TarFile, 'extractfile', lambda self, m: lus.append(m.name) or reel(self, m))
+    assert _lancer('--format', 'png', zones=['towns', 'one', 'two']) == 0
+    assert len(lus) == len(set(lus)) == len(_lire(_fichier(overlapping[0]))[1])
+
+
+def test_a_plus_b_is_a_b(overlapping, monkeypatch):
+    out = overlapping[0]
+    monkeypatch.setattr('time.time', lambda: 1000.0)                  # the directories hold a gzip time stamp
+    assert _lancer(zones=['towns', 'one', 'two']) == 0
+    attendu = _fichier(out).read_bytes()
+    assert _lancer(zones=['towns', 'one+two']) == 0
+    assert _fichier(out).read_bytes() == attendu
+
+
 # ------------------------------------------------------------------ the refusals
 
 def _refuse(capsys, out, message, *extra, **kw):
@@ -265,7 +316,8 @@ def _refuse(capsys, out, message, *extra, **kw):
 
 
 @pytest.mark.parametrize('zones,extra,message', [
-    (['wide', 'fine+aerodromes'], [], "--passes 'fine+aerodromes': pmtiles does not take joined passes (+)"),
+    (['wide', 'fine+aerodromes'], [], 'pass aerodromes: its highest target zoom 18 differs from that of fine (12): passes '
+                                      'joined by + must have the same one'),
     (['wide', 'a.b'], [], "--passes 'a.b': only letters, digits, _ and - are allowed (+ joins passes)"),
     (['wide', 'wide'], [], 'zone given twice: wide'),
     (['wide'], ['--processes', '0'], '--processes: an integer >= 1 is expected'),
@@ -280,9 +332,17 @@ def test_refus_format_png_en_sat(passes, capsys):
 
 def test_refus_de_passages_de_couche(passes, capsys):
     out = passes[0]
-    _passe('twin', _bloc(10, 600, 400, 1))
-    _refuse(capsys, out, 'pass twin: its lowest target zoom 10 is not above level 10 of the previous pass (two passes on the '
-                         'same level)', zones=['wide', 'twin'])
+    _passe('twin', {**_bloc(8, 150, 100, 1), **_bloc(10, 600, 400, 1), **_bloc(9, 300, 200, 1)})
+    assert _lancer(zones=['wide', 'twin']) == 0                       # same highest zoom: joined
+    capsys.readouterr()
+    _passe('short', _bloc(10, 600, 400, 1))
+    _refuse(capsys, out, 'pass short: its lowest zoom with tiles is 10, but 8 for wide: run tile again with the same '
+                         '--min-zoom', zones=['wide', 'short'])
+    _passe('double', {**_bloc(10, 600, 400, 1), **_bloc(11, 1200, 800, 1)}, zoom=[10, 11])
+    _refuse(capsys, out, 'pass double: its lowest target zoom 10 is not above level 10 of the previous pass (two passes on '
+                         'the same level)', zones=['wide', 'double'])
+    _passe('hole', _bloc(12, 2400, 1600, 1))
+    _refuse(capsys, out, 'pass hole: level 11 (from 11 to 12) has no tile in tiles_per_zoom', zones=['wide', 'fine', 'hole'])
 
 
 @pytest.mark.parametrize('abime', ['missing', 'size'])

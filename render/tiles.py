@@ -517,6 +517,33 @@ def cases_ville(rgba, couleur):
     return np.where(nombres >= PIXELS_VILLE_MIN, nombres, 0)
 
 
+def _regrouper(cx, cy):
+    """Les groupes de cases baties (etendues aux voisines) : (etiquettes, nombre d'etiquettes, x0, y0) ; l'etiquette de la case
+    (cx, cy) est `etiquettes[cy - y0, cx - x0]`, 0 est le fond."""
+    x0, y0 = cx.min() - 1, cy.min() - 1                       # une case de marge pour l'extension aux voisines
+    toile = np.zeros((cy.max() - y0 + 2, cx.max() - x0 + 2), np.uint8)
+    toile[cy - y0, cx - x0] = 1
+    toile = cv2.dilate(toile, np.ones((3, 3), np.uint8))
+    n, etiquettes = cv2.connectedComponentsWithStats(toile, connectivity=8)[:2]
+    return etiquettes, n, x0, y0
+
+
+def sans_aplats(cx, cy, pixels):
+    """(cx, cy, pixels, n) sans les n aplats : les groupes de `villes` qui contiennent un carre de 2 x 2 tuiles entierement
+    pleines (chaque case a tous ses pixels). Sans un tel carre, les cases sont rendues telles quelles, sans regroupement."""
+    cote = TILE // CASE_VILLE_PX                              # cases par tuile
+    pleines = pixels == CASE_VILLE_PX ** 2
+    tuiles, nombres = np.unique(np.stack([cx[pleines], cy[pleines]], axis=1) // cote, axis=0, return_counts=True)
+    pleines = {(x, y) for x, y in tuiles[nombres == cote ** 2].tolist()}
+    carres = [(x, y) for x, y in pleines if {(x + 1, y), (x, y + 1), (x + 1, y + 1)} <= pleines]
+    if not carres:
+        return cx, cy, pixels, 0
+    etiquettes, _, x0, y0 = _regrouper(cx, cy)
+    aplats = np.unique([etiquettes[y * cote - y0, x * cote - x0] for x, y in carres])
+    garde = ~np.isin(etiquettes[cy - y0, cx - x0], aplats)
+    return cx[garde], cy[garde], pixels[garde], len(aplats)
+
+
 def villes(cx, cy, pixels, min_km2, zoom):
     """Les villes d'au moins `min_km2` km2 de bati. cx, cy : les cases baties, comptees en cases sur le monde entier ;
     pixels : leurs pixels de bati ; zoom : celui des tuiles lues. Retourne (etendues, nombre de villes gardees, km2 gardes,
@@ -524,11 +551,7 @@ def villes(cx, cy, pixels, min_km2, zoom):
     cx, cy, pixels = (np.asarray(v, np.int64) for v in (cx, cy, pixels))
     if not len(cx):
         return np.empty((0, 2), np.int64), 0, 0.0, 0.0
-    x0, y0 = cx.min() - 1, cy.min() - 1                       # une case de marge pour l'extension aux voisines
-    toile = np.zeros((cy.max() - y0 + 2, cx.max() - x0 + 2), np.uint8)
-    toile[cy - y0, cx - x0] = 1
-    toile = cv2.dilate(toile, np.ones((3, 3), np.uint8))
-    n, etiquettes = cv2.connectedComponentsWithStats(toile, connectivity=8)[:2]
+    etiquettes, n, x0, y0 = _regrouper(cx, cy)
     lat, _ = latlon_de_monde_px(cx * CASE_VILLE_PX, (cy + 0.5) * CASE_VILLE_PX, zoom)
     km2 = pixels * (M_PAR_PX_Z0 / 2 ** zoom * np.cos(np.radians(lat))) ** 2 / 1e6
     surfaces = np.bincount(etiquettes[cy - y0, cx - x0], weights=km2, minlength=n)
