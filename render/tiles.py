@@ -761,16 +761,19 @@ def sha256_fichier(chemin):
 
 
 def empaqueter(tuiles, prefixe, dossier_sortie, nom, zoom_label, limite=TAILLE_PART_DEFAUT, licence=LICENCE_TUILES,
-               provisoire=False):
+               provisoire=False, on_progress=None):
     """Parts tar `<nom>_z<zoom_label>_<nnn>.tar` de `limite` octets au plus (une tuile n'est jamais coupee), chemins internes
     `<prefixe>/{z}/{x}/{y}.<ext>`, `LICENSE-TILES.txt` dans chaque part. tuiles : liste triee de (z, x, y, chemin).
     `provisoire` : les parts s'ecrivent sous `<part>.tmp` (leur nom rendu est le definitif) ; `publier` les met en place.
+    `on_progress` : callback optionnel `(done, total, part_num)`.
     Retourne [{'name', 'tiles', 'bytes', 'sha256'}]."""
     dossier_sortie = Path(dossier_sortie)
     dossier_sortie.mkdir(parents=True, exist_ok=True)
     lic = licence.encode('utf-8')
     parts = []
     tf, nom_part, n_tuiles, chemin_part = None, None, 0, None
+    total = len(tuiles)
+    step = max(1, total // 50) if total else 1
 
     def ouvrir():
         nonlocal tf, nom_part, n_tuiles, chemin_part
@@ -793,7 +796,7 @@ def empaqueter(tuiles, prefixe, dossier_sortie, nom, zoom_label, limite=TAILLE_P
         parts.append({'name': nom_part, 'tiles': n_tuiles, 'bytes': taille, 'sha256': sha256_fichier(chemin_part)})
         tf = None
 
-    for z, x, y, chemin in tuiles:
+    for idx, (z, x, y, chemin) in enumerate(tuiles, 1):
         taille = Path(chemin).stat().st_size
         if tf is not None and _fin(tf.offset + _cout(taille)) > limite:
             fermer()
@@ -806,6 +809,8 @@ def empaqueter(tuiles, prefixe, dossier_sortie, nom, zoom_label, limite=TAILLE_P
         with open(chemin, 'rb') as f:
             tf.addfile(info, f)
         n_tuiles += 1
+        if on_progress is not None and (idx == 1 or idx == total or idx % step == 0):
+            on_progress(idx, total, len(parts) + 1)
     if tf is not None:
         fermer()
     return parts

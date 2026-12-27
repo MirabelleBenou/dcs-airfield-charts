@@ -168,6 +168,10 @@ def _parser():
     min_zoom(sp, 'lowest zoom of the pyramid (default 8, or the target zoom if it is lower)')
     sp.add_argument('--processes', '--processus', dest='processus', type=int, default=None, metavar='N',
                     help='number of processes (default: cores minus two, at least one)')
+    sp = commande('pack', 'package already-built tiles into .tar archives, manifest and config; does not touch DCS')
+    zone(sp)
+    sp.add_argument('--format', choices=('webp', 'png'), default=None,
+                    help='tile extension to pack (default: auto-detect webp/png in the tiles folder)')
 
     def bases(sp):
         theatre(sp)
@@ -788,6 +792,95 @@ def _executer_blocs(taches, ctx_spec, n_proc, local):
     return res
 
 
+def _lister_tuiles_ext(dossier, ext):
+    """Les tuiles ecrites sous `dossier` avec l'extension `ext` (sans point) : liste triee de (z, x, y, chemin)."""
+    suffix = '.' + ext
+    out = []
+    for p in Path(dossier).glob('*/*/*' + suffix):
+        try:
+            out.append((int(p.parent.parent.name), int(p.parent.name), int(p.stem), p))
+        except ValueError:
+            continue
+    out.sort(key=lambda t: t[:3])
+    return out
+
+
+def _format_duree(s):
+    if s >= 3600:
+        return f'{s / 3600:.1f} h'
+    if s >= 60:
+        return f'{s / 60:.1f} min'
+    return f'{s:.0f} s'
+
+
+def _empaqueter_passe(z, dossier, out, ext=None):
+    """Empaquette les tuiles deja ecrites sous `dossier` en parts .tar + manifeste + config sous `out`."""
+    if ext is None:
+        ext = T.EXTENSIONS[z.couche]
+    _log(f'scanning .{ext} tiles under {dossier}...')
+    fichiers = _lister_tuiles_ext(dossier, ext)
+    if not fichiers:
+        _refus(f'no .{ext} tiles found under {dossier}')
+    par_zoom = {}
+    for zz, _, _, _ in fichiers:
+        par_zoom[zz] = par_zoom.get(zz, 0) + 1
+    _log('tiles per zoom: ' + ', '.join(f'z{k} {v}' for k, v in sorted(par_zoom.items())))
+    out.mkdir(parents=True, exist_ok=True)
+    T.nettoyer_provisoires(out, z.nom_sortie)
+    t_pack = time.perf_counter()
+
+    def progress(done, total, part_num):
+        dt = time.perf_counter() - t_pack
+        eta = dt * (total - done) / done if done else 0.0
+        pct = done / total * 100.0 if total else 100.0
+        plein = int(20 * done / total) if total else 20
+        barre = '#' * plein + '-' * (20 - plein)
+        _log(f'[{barre}] {done:,}/{total:,} ({pct:5.1f}%) | part {part_num} '
+             f'| elapsed {_format_duree(dt)} | ETA ~{_format_duree(eta)}')
+
+    parts = T.empaqueter(fichiers, f'{z.couche}-{z.cle}', out, z.nom_sortie, z.zoom, TAILLE_PART_O,
+                         provisoire=True, on_progress=progress)
+    lon_o, lat_s, lon_e, lat_n = z.emprise.bounds
+    meta = {'layer': z.couche, 'theatre': z.cle, 'zone': z.nom, 'zoom': z.zoom, 'format': ext}
+    if z.zones:
+        meta['zones'] = z.zones
+    T.ecrire_manifeste(out / f'{z.nom_sortie}.json.tmp', meta, parts, par_zoom)
+    doc_cfg = {'layer': z.couche, 'theatre': T.CLES_ROUTE_PLANNER.get(z.cle, z.theatre), 'format': ext,
+               'minZoom': int(min(par_zoom)), 'maxNativeZoom': int(max(par_zoom)),
+               'bounds': [float(b) for b in (lat_s, lon_o, lat_n, lon_e)], 'tileSize': T.TILE, 'attribution': T.MENTION}
+    (out / f'{z.nom_sortie}.config.json.tmp').write_text(json.dumps(doc_cfg, indent=1, ensure_ascii=False), encoding='utf-8')
+    T.publier(out, z.nom_sortie, [z.zoom], parts, [f'{z.nom_sortie}.json', f'{z.nom_sortie}.config.json'])
+    return fichiers, parts
+
+
+def cmd_pack(a):
+    z = Zone(a)
+    grille_existante(z)
+    dossier = z.dossier / 'tuiles'
+    if not dossier.is_dir():
+        _refus(f'tiles folder not found: {dossier}')
+    out = f10capture.CFG.work_dir / 'out' / 'tuiles'
+    raison = T.manifeste_refuse(out, z.nom_sortie, z.zoom)
+    if raison:
+        _refus(raison)
+    ext = a.format
+    if ext is None:
+        # Auto-detect the extension actually present under tuiles/
+        pref = T.EXTENSIONS[z.couche]
+        for cand in (pref, 'webp', 'png'):
+            if next(dossier.glob(f'*/*/*.{cand}'), None) is not None:
+                ext = cand
+                break
+        if ext is None:
+            _refus(f'no .webp or .png tiles found under {dossier}')
+    t0 = time.perf_counter()
+    _log(f'packing .{ext} tiles from {dossier}...')
+    fichiers, parts = _empaqueter_passe(z, dossier, out, ext=ext)
+    dt = time.perf_counter() - t0
+    _log(f'{len(fichiers)} tiles, {len(parts)} part(s) under {out}, {dt:.0f} s')
+    return 0
+
+
 def cmd_tuiler(a):
     z = Zone(a)
     zoom_min = a.zoom_min if a.zoom_min is not None else min(ZOOM_MIN_DEFAUT, z.zoom)
@@ -839,20 +932,7 @@ def cmd_tuiler(a):
             zh = zb - niveaux
             tuiles_phase = sorted((int(p.parent.name), int(p.stem)) for p in (tmp / str(zh)).glob('*/*.npy')) if (tmp / str(zh)).is_dir() else []
     _supprimer_dossier(tmp)
-    fichiers = T.lister_tuiles(dossier, z.couche)
-    par_zoom = {}
-    for zz, _, _, _ in fichiers:
-        par_zoom[zz] = par_zoom.get(zz, 0) + 1
-    _log('tiles per zoom: ' + ', '.join(f'z{k} {v}' for k, v in sorted(par_zoom.items())))
-    parts = T.empaqueter(fichiers, f'{z.couche}-{z.cle}', out, z.nom_sortie, z.zoom, TAILLE_PART_O, provisoire=True)
-    lon_o, lat_s, lon_e, lat_n = z.emprise.bounds
-    meta = {'layer': z.couche, 'theatre': z.cle, 'zone': z.nom, 'zoom': z.zoom, 'format': T.EXTENSIONS[z.couche]}
-    if z.zones:
-        meta['zones'] = z.zones
-    T.ecrire_manifeste(out / f'{z.nom_sortie}.json.tmp', meta, parts, par_zoom)
-    T.ecrire_config(out / f'{z.nom_sortie}.config.json.tmp', z.couche, T.CLES_ROUTE_PLANNER.get(z.cle, z.theatre),
-                    min(par_zoom), max(par_zoom), (lat_s, lon_o, lat_n, lon_e))
-    T.publier(out, z.nom_sortie, [z.zoom], parts, [f'{z.nom_sortie}.json', f'{z.nom_sortie}.config.json'])   # tout est ecrit : on remplace
+    fichiers, parts = _empaqueter_passe(z, dossier, out)
     dt = time.perf_counter() - t0
     if stats['rendues']:
         _log(f'time per tile and per core: reprojection {stats["ms_rendu"] / stats["rendues"]:.1f} ms '
@@ -1450,7 +1530,7 @@ def cmd_retoucher(a):
 
 def main(argv):
     a = analyser(argv[1:])
-    return {'plan': cmd_plan, 'capture': cmd_capture, 'tuiler': cmd_tuiler, 'aerodromes': cmd_aerodromes,
+    return {'plan': cmd_plan, 'capture': cmd_capture, 'tuiler': cmd_tuiler, 'pack': cmd_pack, 'aerodromes': cmd_aerodromes,
             'zones-aerodromes': cmd_zones_aerodromes, 'land-zones': cmd_land_zones, 'town-zones': cmd_town_zones,
             'couche': cmd_couche, 'pmtiles': cmd_pmtiles,
             'retoucher': cmd_retoucher}[a.commande](a)
