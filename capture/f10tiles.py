@@ -7,6 +7,9 @@ Usage (python -I capture/f10tiles.py ...):
                 -> the images of the grid (r<row>_c<column>.webp, captures.jsonl); resumes where it stopped, .png images count too
   tile      <same arguments> [--min-zoom <z>] [--processes <n>]
                 -> the tiles of the target zoom, the pyramid down to --min-zoom (default 8), the archives under <work_dir>/out/tuiles/
+  pack      <same arguments> [--format webp|png]
+                -> the tar parts, the manifest and the description again from the tiles that `tile` left under <pass>/tuiles/
+                   (does not touch DCS)
   airfields <Theatre> [<Base> ...]
                 -> the tiles of zooms 17 and 18 from the chart captures out/<theatre>/<Base>/, archives of `alt-<theatre>-aerodromes`
   airfield-zones <Theatre> [<Base> ...] [--output <geojson>]
@@ -530,8 +533,9 @@ def _etalonner(z, g):
         raise f10capture.AskCdP(
             f'the F10 map is in {_mode_affiche(mode)} mode (flat share {aplat:.3f}, saturation {sat:.1f}) instead of {z.couche}'
             f' ({L} readings over {(L - 1) * CONTROLE_MODE_ATTENTE_S:.0f} s): '
-            f'select {z.couche.upper()} at the top right of the F10 map, then run the command again (the tool never changes '
-            f'the mode); image {img_mode}, point {pt["airfield"]}')
+            f'select {z.couche.upper()} at the top right of the F10 map; if it is already selected, turn off ReShade, colour '
+            f'filters, sharpening and HDR; then run the command again (the tool never changes the mode); '
+            f'image {img_mode}, point {pt["airfield"]}')
     # Le point de controle est le coin nord-ouest de la zone d'etalonnage de son aerodrome : la premiere prise de `calibrate` y serait
     # (a quelques decimetres d'altitude pres au z15) et ne verrait aucun changement. Une seconde prise de decalage, toujours.
     decaler()
@@ -642,12 +646,16 @@ def _annoncer(z, total, reste):
 DUREES_AVANCEMENT = 200         # cases dont la duree moyenne donne le temps restant
 
 
+def _temps_restant(secondes):
+    s = int(secondes)
+    return f'{s // 3600} h {s % 3600 // 60} min' if s >= 3600 else f'{s // 60} min' if s >= 60 else 'under 1 min'
+
+
 def _ligne_avancement(presentes, total, durees, a_prendre):
     """La ligne d'avancement, 79 caracteres au plus ; barre, pourcentage et temps restant sont tronques, jamais arrondis."""
     recentes = durees[-DUREES_AVANCEMENT:]
     moy = sum(recentes) / len(recentes)
-    s = int(moy * a_prendre)
-    reste = f'{s // 3600} h {s % 3600 // 60} min' if s >= 3600 else f'{s // 60} min' if s >= 60 else 'under 1 min'
+    reste = _temps_restant(moy * a_prendre)
     barre = ('#' * (20 * presentes // total)).ljust(20, '-')
     dixiemes = 1000 * presentes // total
     return f'[{barre}] {presentes}/{total} {dixiemes / 10:5.1f}% | {moy:.1f} s each | {reste} left'[:79]
@@ -792,35 +800,8 @@ def _executer_blocs(taches, ctx_spec, n_proc, local):
     return res
 
 
-def _lister_tuiles_ext(dossier, ext):
-    """Les tuiles ecrites sous `dossier` avec l'extension `ext` (sans point) : liste triee de (z, x, y, chemin)."""
-    suffix = '.' + ext
-    out = []
-    for p in Path(dossier).glob('*/*/*' + suffix):
-        try:
-            out.append((int(p.parent.parent.name), int(p.parent.name), int(p.stem), p))
-        except ValueError:
-            continue
-    out.sort(key=lambda t: t[:3])
-    return out
-
-
-def _format_duree(s):
-    if s >= 3600:
-        return f'{s / 3600:.1f} h'
-    if s >= 60:
-        return f'{s / 60:.1f} min'
-    return f'{s:.0f} s'
-
-
-def _empaqueter_passe(z, dossier, out, ext=None):
-    """Empaquette les tuiles deja ecrites sous `dossier` en parts .tar + manifeste + config sous `out`."""
-    if ext is None:
-        ext = T.EXTENSIONS[z.couche]
-    _log(f'scanning .{ext} tiles under {dossier}...')
-    fichiers = _lister_tuiles_ext(dossier, ext)
-    if not fichiers:
-        _refus(f'no .{ext} tiles found under {dossier}')
+def _empaqueter_passe(z, fichiers, out, ext):
+    """Parts tar, manifeste et description sous `out`, a partir des tuiles `fichiers` (extension `ext`) ; retourne les parts."""
     par_zoom = {}
     for zz, _, _, _ in fichiers:
         par_zoom[zz] = par_zoom.get(zz, 0) + 1
@@ -829,28 +810,25 @@ def _empaqueter_passe(z, dossier, out, ext=None):
     T.nettoyer_provisoires(out, z.nom_sortie)
     t_pack = time.perf_counter()
 
-    def progress(done, total, part_num):
-        dt = time.perf_counter() - t_pack
-        eta = dt * (total - done) / done if done else 0.0
-        pct = done / total * 100.0 if total else 100.0
-        plein = int(20 * done / total) if total else 20
-        barre = '#' * plein + '-' * (20 - plein)
-        _log(f'[{barre}] {done:,}/{total:,} ({pct:5.1f}%) | part {part_num} '
-             f'| elapsed {_format_duree(dt)} | ETA ~{_format_duree(eta)}')
+    def avancer(faites, total, part):
+        reste = _temps_restant((time.perf_counter() - t_pack) * (total - faites) / faites)
+        barre = ('#' * (20 * faites // total)).ljust(20, '-')
+        _montrer_avancement(f'[{barre}] {faites}/{total} {1000 * faites // total / 10:5.1f}% | part {part} | {reste} left'[:79])
 
-    parts = T.empaqueter(fichiers, f'{z.couche}-{z.cle}', out, z.nom_sortie, z.zoom, TAILLE_PART_O,
-                         provisoire=True, on_progress=progress)
+    try:
+        parts = T.empaqueter(fichiers, f'{z.couche}-{z.cle}', out, z.nom_sortie, z.zoom, TAILLE_PART_O, provisoire=True,
+                             on_progress=avancer if sys.stdout.isatty() else None)
+    finally:
+        _finir_avancement()
     lon_o, lat_s, lon_e, lat_n = z.emprise.bounds
     meta = {'layer': z.couche, 'theatre': z.cle, 'zone': z.nom, 'zoom': z.zoom, 'format': ext}
     if z.zones:
         meta['zones'] = z.zones
     T.ecrire_manifeste(out / f'{z.nom_sortie}.json.tmp', meta, parts, par_zoom)
-    doc_cfg = {'layer': z.couche, 'theatre': T.CLES_ROUTE_PLANNER.get(z.cle, z.theatre), 'format': ext,
-               'minZoom': int(min(par_zoom)), 'maxNativeZoom': int(max(par_zoom)),
-               'bounds': [float(b) for b in (lat_s, lon_o, lat_n, lon_e)], 'tileSize': T.TILE, 'attribution': T.MENTION}
-    (out / f'{z.nom_sortie}.config.json.tmp').write_text(json.dumps(doc_cfg, indent=1, ensure_ascii=False), encoding='utf-8')
-    T.publier(out, z.nom_sortie, [z.zoom], parts, [f'{z.nom_sortie}.json', f'{z.nom_sortie}.config.json'])
-    return fichiers, parts
+    T.ecrire_config(out / f'{z.nom_sortie}.config.json.tmp', z.couche, T.CLES_ROUTE_PLANNER.get(z.cle, z.theatre),
+                    min(par_zoom), max(par_zoom), (lat_s, lon_o, lat_n, lon_e), ext)
+    T.publier(out, z.nom_sortie, [z.zoom], parts, [f'{z.nom_sortie}.json', f'{z.nom_sortie}.config.json'])   # tout est ecrit : on remplace
+    return parts
 
 
 def cmd_pack(a):
@@ -873,11 +851,21 @@ def cmd_pack(a):
                 break
         if ext is None:
             _refus(f'no .webp or .png tiles found under {dossier}')
+    fichiers = T.lister_tuiles(dossier, z.couche, ext)
+    if not fichiers:
+        _refus(f'no .{ext} tiles found under {dossier}')
+    # `pyramide_tmp` n'est supprime par `tuiler` qu'une fois toutes ses phases finies
+    if (z.dossier / 'pyramide_tmp').exists() or not any(f[0] == z.zoom for f in fichiers):
+        _refus(f'pass {z.nom}: its tiles are incomplete, tile was stopped before the end: run tile again')
     t0 = time.perf_counter()
     _log(f'packing .{ext} tiles from {dossier}...')
-    fichiers, parts = _empaqueter_passe(z, dossier, out, ext=ext)
+    parts = _empaqueter_passe(z, fichiers, out, ext)
     dt = time.perf_counter() - t0
     _log(f'{len(fichiers)} tiles, {len(parts)} part(s) under {out}, {dt:.0f} s')
+    attendue = T.EXTENSIONS[z.couche]
+    if ext != attendue:
+        _log(f'note: these tiles are .{ext}: layer, land-zones, town-zones, pmtiles and patch only read .{attendue} tiles in '
+             f'{z.couche}. To use them, run tile again')
     return 0
 
 
@@ -909,6 +897,7 @@ def cmd_tuiler(a):
     _verifier_disque_tuiler(z, len(base))
     for d in (dossier, tmp):
         _supprimer_dossier(d)
+    tmp.mkdir()                                  # la marque d'un `tuiler` arrete en route, que `pack` refuse
     out.mkdir(parents=True, exist_ok=True)
     T.nettoyer_provisoires(out, z.nom_sortie)
     _log(f'{len(base)} tiles at zoom {z.zoom}, {total} images, pyramid down to zoom {zoom_min}, {n_proc} processes')
@@ -932,7 +921,8 @@ def cmd_tuiler(a):
             zh = zb - niveaux
             tuiles_phase = sorted((int(p.parent.name), int(p.stem)) for p in (tmp / str(zh)).glob('*/*.npy')) if (tmp / str(zh)).is_dir() else []
     _supprimer_dossier(tmp)
-    fichiers, parts = _empaqueter_passe(z, dossier, out)
+    fichiers = T.lister_tuiles(dossier, z.couche)
+    parts = _empaqueter_passe(z, fichiers, out, T.EXTENSIONS[z.couche])
     dt = time.perf_counter() - t0
     if stats['rendues']:
         _log(f'time per tile and per core: reprojection {stats["ms_rendu"] / stats["rendues"]:.1f} ms '
@@ -1252,6 +1242,7 @@ def passages_de_couche(couche, cle, out, noms):
         if man.get('layer') != couche or man.get('theatre') != cle:
             _refus(f'pass {nom}: the manifest is for layer {man.get("layer")!r} of theatre {man.get("theatre")!r} '
                    f'(expected {couche!r}, {cle!r})')
+        _verifier_format(man, couche, 'pass', nom)
         zooms = man.get('zoom')
         zooms = [zooms] if _entier(zooms) else zooms
         if not isinstance(zooms, list) or not zooms or not all(_entier(v) for v in zooms):
@@ -1394,6 +1385,13 @@ def cmd_pmtiles(a):
 
 # ------------------------------------------------------------------ retoucher
 
+def _verifier_format(man, couche, quoi, zone):
+    """Refus (code 2) d'un manifeste dont les tuiles n'ont pas l'extension de la couche ; sans `format`, il passe."""
+    attendue = T.EXTENSIONS[couche]
+    if man.get('format', attendue) != attendue:
+        _refus(f'{quoi} {zone}: its tiles are .{man["format"]}, but .{attendue} is expected: run tile again')
+
+
 def _manifeste_retouche(out, couche, cle, zone, quoi, listes=False):
     """Le manifeste `<couche>-<cle>-<zone>.json` sous `out`, ses parts verifiees (existence et taille). Refus (code 2) sinon.
     `listes` : une liste de zooms cibles (passe `aerodromes`) est acceptee."""
@@ -1401,6 +1399,7 @@ def _manifeste_retouche(out, couche, cle, zone, quoi, listes=False):
     if doc.get('layer') != couche or doc.get('theatre') != cle:
         _refus(f'{quoi} {zone}: the manifest is for layer {doc.get("layer")!r} of theatre {doc.get("theatre")!r} '
                f'(expected {couche!r}, {cle!r})')
+    _verifier_format(doc, couche, quoi, zone)
     zoom = doc.get('zoom')
     if not (_entier(zoom) or listes and isinstance(zoom, list) and zoom and all(_entier(v) for v in zoom)):
         _refus(f'{quoi} {zone}: unreadable zoom in the manifest ({doc.get("zoom")!r})')

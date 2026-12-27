@@ -101,6 +101,7 @@ PAIRES = [
      ['capture', 'Syria', *ZONE_EN, '--max-duration-s', '60', '--wait-s', '4']),
     (['tuiler', 'Syria', *ZONE_FR, '--zoom-min', '9', '--processus', '2'],
      ['tile', 'Syria', *ZONE_EN, '--min-zoom', '9', '--processes', '2']),
+    (['pack', 'Syria', *ZONE_FR, '--format', 'png'], ['pack', 'Syria', *ZONE_EN, '--format', 'png']),
     (['aerodromes', 'Syria', 'Konya', 'Adana'], ['airfields', 'Syria', 'Konya', 'Adana']),
     (['zones-aerodromes', 'Syria', 'Konya', '--sortie', 's.geojson'], ['airfield-zones', 'Syria', 'Konya', '--output', 's.geojson']),
     (['land-zones', 'Syria', '--pass', 'a', '--output', 's.geojson'], ['land-zones', 'Syria', '--pass', 'a', '--output', 's.geojson']),

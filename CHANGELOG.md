@@ -30,6 +30,9 @@ Each version is a GitHub release, tagged `AC-V<major>.<minor>.<patch>`. A new ve
 - `capture/f10tiles.py town-zones` finds the towns of a theatre: it reads the zoom 13 tiles of an `alt` pass (zoom 13 or more), recognises their colour, and writes the areas to capture at zoom 16. For the Persian Gulf, about 2,400 pictures instead of 120,000, on a 1920 x 1080 screen. Idea: Schilly ([Global Task Force Overlord](https://globaltaskforceoverlord.org/)).
 - `tools/pack_pmtiles.py` packs a folder of tiles into a single `.pmtiles` file, which a web page can read directly on a simple file host. Contributed by Schilly ([Global Task Force Overlord](https://globaltaskforceoverlord.org/)).
 - `capture/f10tiles.py pmtiles` does it from the `.tar` archives of the passes, and converts the `alt` tiles to WebP: about a fifth of the size of the PNG tiles on our tests in Syria.
+- `capture/f10tiles.py pack` makes the `.tar` files of a pass again from its tiles, without running `tile` again. Contributed by Schilly ([Global Task Force Overlord](https://globaltaskforceoverlord.org/)).
+- `tile` shows its progress while it writes the `.tar` files, when it runs in a command window.
+- When `capture` reads the wrong map mode, its message now names what can cause it: ReShade, colour filters, sharpening, HDR.
 - In `docs/tiles/viewer.html`, `WIDE_ZOOM` shows the wide pass where the detailed passes have no tile.
 
 **The tools now read captures made with the game's own colours.**

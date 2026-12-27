@@ -816,9 +816,9 @@ def empaqueter(tuiles, prefixe, dossier_sortie, nom, zoom_label, limite=TAILLE_P
     return parts
 
 
-def lister_tuiles(dossier, couche):
-    """Les tuiles ecrites sous `dossier` : liste triee de (z, x, y, chemin)."""
-    ext = '.' + EXTENSIONS[couche]
+def lister_tuiles(dossier, couche, ext=None):
+    """Les tuiles ecrites sous `dossier` : liste triee de (z, x, y, chemin). `ext` (sans point) : autre que celle de la couche."""
+    ext = '.' + (ext or EXTENSIONS[couche])
     out = []
     for p in Path(dossier).glob('*/*/*' + ext):
         try:
@@ -839,9 +839,9 @@ def ecrire_manifeste(chemin, meta, parts, tuiles_par_zoom):
     return doc
 
 
-def ecrire_config(chemin, couche, theatre_cle, min_zoom, max_native_zoom, bounds):
+def ecrire_config(chemin, couche, theatre_cle, min_zoom, max_native_zoom, bounds, ext=None):
     """`<nom>.config.json` : la description de la couche pour le Route Planner. bounds : (sud, ouest, nord, est)."""
-    doc = {'layer': couche, 'theatre': theatre_cle, 'format': EXTENSIONS[couche], 'minZoom': int(min_zoom),
+    doc = {'layer': couche, 'theatre': theatre_cle, 'format': ext or EXTENSIONS[couche], 'minZoom': int(min_zoom),
            'maxNativeZoom': int(max_native_zoom), 'bounds': [float(b) for b in bounds], 'tileSize': TILE,
            'attribution': MENTION}
     Path(chemin).write_text(json.dumps(doc, indent=1, ensure_ascii=False), encoding='utf-8')

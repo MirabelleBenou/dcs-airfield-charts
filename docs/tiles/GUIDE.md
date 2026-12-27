@@ -173,6 +173,14 @@ The folder `C:\dcs-tiles\out\tuiles` now holds:
 - `alt-persiangulf-dhafra.json`: the list of the parts.
 - `alt-persiangulf-dhafra.config.json`: the description of the layer.
 
+If you delete these files by mistake, `pack` makes them again from the tiles, in the folder `tuiles` of the pass, without starting over:
+
+```
+python capture\f10tiles.py pack PersianGulf --layer alt --zoom 15 --rectangle "24.15,54.40,24.35,54.70" --name dhafra
+```
+
+It works too if `tile` was stopped while it was writing the `.tar` files. If `tile` was stopped earlier, `pack` refuses: run `tile` again.
+
 ## 6. Look at the map
 
 Unpack the archive into a new folder, copy the viewer page there, and start a small web server:
@@ -287,7 +295,7 @@ The tool prints `STOPPED:` and the reason, and writes the reason in `C:\dcs-tile
 | `DCS does not come to the front (3 failures in a row): close what covers it, click in the DCS window, then run the command again` | Something covers DCS | Close it, click in DCS |
 | `DCS loses the foreground during the capture (3 failures in a row): close what covers it and turn off notifications, then run the command again` | A window or notification came over DCS | Close it, turn notifications off |
 | `cannot read the map mode: the image at the check point (<airfield>) is still changing after <s> s; check that the F10 map is open, then run the command again` | The picture never settles | Open the F10 map |
-| `the F10 map is in <mode> mode (flat share <a>, saturation <s>) instead of <layer> (<L> readings over <s> s): select <LAYER> at the top right of the F10 map, then run the command again (the tool never changes the mode); image <path>, point <airfield>` | Wrong map mode, or altered colours (`unknown`) | Select the layer; check step 4; look at the image |
+| `the F10 map is in <mode> mode (flat share <a>, saturation <s>) instead of <layer> (<L> readings over <s> s): select <LAYER> at the top right of the F10 map; if it is already selected, turn off ReShade, colour filters, sharpening and HDR; then run the command again (the tool never changes the mode); image <path>, point <airfield>` | Wrong map mode, or something changes the picture (ReShade, a colour filter, sharpening, HDR): even a light grain makes ALT look like SAT | Select the layer; turn these off (step 4); look at the image |
 | `not enough disk space: <x> GB free, <y> GB needed (<n> images of <m> MB, plus <r> GB): free some space, then run the command again` | Disk too full to capture | Free space |
 | `not enough disk space to make the tiles: <x> GB free, <y> GB needed (<n> tiles at zoom <z>, the lower zooms, twice, plus <r> GB); nothing was deleted: free some space, then run the command again` | Disk too full for `tile` | Free space |
 | `...: check that the F10 map is open and nothing covers it, then run the command again` | The measure of the camera scale failed | Do what it says |
@@ -300,6 +308,8 @@ The tool prints `STOPPED:` and the reason, and writes the reason in `C:\dcs-tile
 | `ERROR: pass <zone>: it has no tiles of zoom 13: ...` | The tiles of this pass were made with a high `--min-zoom` | Run `tile` again without `--min-zoom` |
 | `ERROR: pass <zone>: no land found` | The pass holds only open water | Check the area of the pass |
 | `ERROR: pass <zone>: no town of <s> km2 or more found. ...` | The towns are not orange on this map, or are smaller | Lower `--min-km2`, or choose the areas yourself |
+| `ERROR: pass <zone>: its tiles are incomplete, tile was stopped before the end: run tile again` | `pack` was run after a `tile` that did not finish | Run `tile` again |
+| `ERROR: pass <zone>: its tiles are .webp, but .png is expected: run tile again` | The `alt` tiles were made as WebP by a modified tool | Run `tile` again |
 | `ERROR: --passes '...': pmtiles does not take joined passes (+)` | `pmtiles` was given passes joined with `+` | Give it single passes |
 | `ERROR: pass <zone>: <k> tile(s) read at zoom <z>, but the manifest says <m>: ...` | The `.tar` files and the `.json` file do not go together | Run `tile` again |
 | `ERROR: not enough disk space for the file: <x> GB free, <y> GB needed` | Disk too full for `pmtiles` | Free space, or give `--output` on another disk |

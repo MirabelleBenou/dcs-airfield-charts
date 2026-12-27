@@ -66,7 +66,8 @@ def test_toujours_fausse_refuse_apres_toutes_les_lectures(cfg, monkeypatch):
     d = z.dossier / 'etalonnage_001'
     assert len(lus) == L == 7 and attentes == [ft.CONTROLE_MODE_ATTENTE_S] * (L - 1)
     assert str(e.value) == ('the F10 map is in sat mode (flat share 0.456, saturation 160.8) instead of alt (7 readings over 60 s): '
-                            'select ALT at the top right of the F10 map, then run the command again (the tool never changes the mode); '
+                            'select ALT at the top right of the F10 map; if it is already selected, turn off ReShade, colour filters, '
+                            'sharpening and HDR; then run the command again (the tool never changes the mode); '
                             f'image {d / "mode.png"}, point HMed16')
     assert all((d / f'mode_lecture_{n}.png').is_file() for n in range(1, L)) and not (d / f'mode_lecture_{L}.png').exists()
     assert (d / 'mode.png').is_file() and len(dcs.prises) == 2
