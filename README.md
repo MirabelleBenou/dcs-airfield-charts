@@ -8,7 +8,7 @@ Airfield charts for DCS World, built from the game's own data.
 
 The goal is to share a complete set of charts for every airfield, as PDF and PNG, ready for print and for the DCS kneeboard.
 
-> ☕ **These charts are free and open source, and will stay that way.** If they help you, you can [support the project on Ko-fi](https://ko-fi.com/mirabellebenou).
+> ☕ **These charts are free and open source, and will stay that way.** If they help you, you can [support the project on Ko-fi](https://ko-fi.com/mirabellebenou). A big thank you for your support!
 
 ## Download the charts
 
