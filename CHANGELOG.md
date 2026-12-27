@@ -27,7 +27,9 @@ Each version is a GitHub release, tagged `AC-V<major>.<minor>.<patch>`. A new ve
 - `capture` shows its progress and the time left when it runs in a command window.
 - `alt` captures are saved as lossless WebP, like `sat` captures: 24 to 40% smaller than PNG on our tests. PNG captures already taken are still used, and a pass can hold both. The `alt` tiles stay PNG. Contributed by Schilly ([Global Task Force Overlord](https://globaltaskforceoverlord.org/)).
 - `capture/f10tiles.py land-zones` leaves the open sea out of the detailed captures: it reads a wide pass, finds the land, and writes the areas to capture. At zoom 15, about 200 pictures instead of 4,600 for the Mariana Islands, on a 1920 x 1080 screen.
-- `capture/f10tiles.py town-zones` finds the towns of a theatre: it reads the zoom 13 tiles of an `alt` pass (zoom 13 or more), recognises their colour, and writes the areas to capture at zoom 16. For the Persian Gulf, about 2,700 pictures instead of 120,000, on a 1920 x 1080 screen. Idea: Schilly ([Global Task Force Overlord](https://globaltaskforceoverlord.org/)).
+- `capture/f10tiles.py town-zones` finds the towns of a theatre: it reads the zoom 13 tiles of an `alt` pass (zoom 13 or more), recognises their colour, and writes the areas to capture at zoom 16. For the Persian Gulf, about 2,400 pictures instead of 120,000, on a 1920 x 1080 screen. Idea: Schilly ([Global Task Force Overlord](https://globaltaskforceoverlord.org/)).
+- `tools/pack_pmtiles.py` packs a folder of tiles into a single `.pmtiles` file, which a web page can read directly on a simple file host. Contributed by Schilly ([Global Task Force Overlord](https://globaltaskforceoverlord.org/)).
+- `capture/f10tiles.py pmtiles` does it from the `.tar` archives of the passes, and converts the `alt` tiles to WebP: about a fifth of the size of the PNG tiles on our tests in Syria.
 - In `docs/tiles/viewer.html`, `WIDE_ZOOM` shows the wide pass where the detailed passes have no tile.
 
 **The tools now read captures made with the game's own colours.**

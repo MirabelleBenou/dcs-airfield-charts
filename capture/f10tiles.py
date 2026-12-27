@@ -22,6 +22,9 @@ Usage (python -I capture/f10tiles.py ...):
   layer     <Theatre> --layer alt|sat --edition <YYYYMMDD> --passes <zone>[+<zone> ...] [<zone> ...]
                 -> <work_dir>/out/tuiles/<layer>-<theatre>.tuiles.json: the layer made of several passes, from the widest to the
                    finest; <zone>+<zone> joins passes of the same zooms into one (does not touch DCS)
+  pmtiles   <Theatre> --layer alt|sat --passes <zone> [<zone> ...] [--format webp|png] [--output <file>] [--processes <n>]
+                -> <work_dir>/out/tuiles/<layer>-<theatre>.pmtiles: the passes of a layer in one PMTiles file, the `alt` tiles
+                   converted to WebP unless --format png (does not touch DCS)
   patch     <Theatre> --layer alt|sat --base <zone> --patch <zone> [--min-zoom <z>]
                 -> <work_dir>/out/tuiles/<layer>-<theatre>-<base>-<patch>: the tiles that the patch pass covers entirely, and the
                    levels below them rebuilt; to extract over the base pass (does not touch DCS)
@@ -61,7 +64,7 @@ import config
 import numpy as np
 from PIL import Image
 
-from render import geo, georef
+from render import archive_pmtiles, geo, georef
 from render import tiles as T
 
 RECOUVREMENT_PX = 32            # recouvrement de chaque cote d'une case (pas l'OVERLAP de f10capture)
@@ -190,6 +193,15 @@ def _parser():
     sp.add_argument('--edition', required=True, help='edition of the layer: YYYYMMDD, or YYYYMMDD-b to -z')
     sp.add_argument('--passes', required=True, nargs='+', metavar='ZONE',
                     help='zone names of the passes; <zone>+<zone> joins passes into one')
+    sp = commande('pmtiles', 'put the passes of a layer in one .pmtiles file; does not touch DCS')
+    theatre(sp)
+    couche(sp)
+    sp.add_argument('--passes', required=True, nargs='+', metavar='ZONE', help='zone names of the passes')
+    sp.add_argument('--format', choices=('webp', 'png'), default='webp',
+                    help='format of the tiles of the file (default webp; the sat tiles are already WebP)')
+    sp.add_argument('--output', dest='sortie', default=None, metavar='FILE', help='.pmtiles file to write')
+    sp.add_argument('--processes', dest='processus', type=int, default=None, metavar='N',
+                    help='number of processes (default: cores minus two, at least one)')
     sp = commande('patch', 'redo the tiles covered by a small pass over a base pass; does not touch DCS', 'retoucher')
     theatre(sp)
     couche(sp)
@@ -1205,17 +1217,22 @@ def passages_de_couche(couche, cle, out, noms):
     return passages
 
 
+def _verifier_noms_passes(elements):
+    """Les elements de `--passes` : des noms de zones (joints par `+`), chacun donne une fois ; refus (code 2) sinon."""
+    for element in elements:
+        if not all(re.fullmatch(r'[A-Za-z0-9_-]+', nom) for nom in element.split('+')):
+            _refus(f'--passes {element!r}: only letters, digits, _ and - are allowed (+ joins passes)')
+    noms = [nom for element in elements for nom in element.split('+')]
+    doublons = sorted({n for n in noms if noms.count(n) > 1})
+    if doublons:
+        _refus(f'zone given twice: {", ".join(doublons)}')
+
+
 def cmd_couche(a):
     cle = _theatre_cle(a.theatre)
     if not EDITION_RE.fullmatch(a.edition):
         _refus(f'--edition {a.edition!r}: YYYYMMDD or YYYYMMDD-<letter b to z> expected')
-    for element in a.passes:
-        if not all(re.fullmatch(r'[A-Za-z0-9_-]+', nom) for nom in element.split('+')):
-            _refus(f'--passes {element!r}: only letters, digits, _ and - are allowed (+ joins passes)')
-    noms = [nom for element in a.passes for nom in element.split('+')]
-    doublons = sorted({n for n in noms if noms.count(n) > 1})
-    if doublons:
-        _refus(f'zone given twice: {", ".join(doublons)}')
+    _verifier_noms_passes(a.passes)
     out = f10capture.CFG.work_dir / 'out' / 'tuiles'
     passages = passages_de_couche(a.couche, cle, out, a.passes)
     doc = {'format': 'dcs-tiles-layer-v1', 'couche': a.couche, 'theatre': cle, 'edition': a.edition,
@@ -1231,15 +1248,81 @@ def cmd_couche(a):
     return 0
 
 
+# ------------------------------------------------------------------ pmtiles
+
+def _tuiles_des_passages(passages, manifestes, prefixe, ext):
+    """((z, x, y), octets) des niveaux de chaque passage, lus en flux dans les archives de sa passe, et elles seules. Apres
+    chaque passe, le compte de chaque niveau est celui de son manifeste, sinon refus (code 2)."""
+    motif = re.compile(re.escape(prefixe) + r'/(\d+)/(\d+)/(\d+)\.' + re.escape(ext))
+    total = sum(m['tpz'][z] for p, m in zip(passages, manifestes)
+                for z in range(p['minNativeZoom'], p['maxNativeZoom'] + 1))
+    n, t0 = 0, _horloge()
+    annonce = t0
+    for p, man in zip(passages, manifestes):
+        nom, mn, mx = p['nom'], p['minNativeZoom'], p['maxNativeZoom']
+        comptes = dict.fromkeys(range(mn, mx + 1), 0)
+        for chemin in man['parts']:
+            with tarfile.open(chemin, 'r|') as tf:
+                for m in tf:
+                    r = motif.fullmatch(m.name) if m.isfile() else None
+                    if r is None or int(r[1]) not in comptes:
+                        continue
+                    z, x, y = (int(v) for v in r.groups())
+                    comptes[z] += 1
+                    n += 1
+                    yield (z, x, y), tf.extractfile(m).read()
+                    maintenant = _horloge()
+                    if maintenant - annonce >= 60:
+                        annonce = maintenant
+                        _log(f'{n} of {total} tiles, {(maintenant - t0) / 60:.0f} min')
+        for z, k in comptes.items():
+            if k != man['tpz'][z]:
+                _refus(f'pass {nom}: {k} tile(s) read at zoom {z}, but the manifest says {man["tpz"][z]}: make its tiles again')
+        _log(f'{nom}: levels {mn} to {mx}, {sum(comptes.values())} tile(s)')
+
+
+def cmd_pmtiles(a):
+    cle, couche = _theatre_cle(a.theatre), a.couche
+    for element in a.passes:
+        if '+' in element:
+            _refus(f'--passes {element!r}: pmtiles does not take joined passes (+)')
+    _verifier_noms_passes(a.passes)
+    if couche == 'sat' and a.format == 'png':
+        _refus('--format png: the sat tiles are already WebP')
+    if a.processus is not None and a.processus < 1:
+        _refus('--processes: an integer >= 1 is expected')
+    out = f10capture.CFG.work_dir / 'out' / 'tuiles'
+    passages = passages_de_couche(couche, cle, out, a.passes)
+    manifestes = [_manifeste_retouche(out, couche, cle, p['nom'], 'pass', listes=True) for p in passages]
+    sortie = Path(a.sortie) if a.sortie else out / f'{couche}-{cle}.pmtiles'
+    convertir = archive_pmtiles.en_webp if couche == 'alt' and a.format == 'webp' else None
+    besoin = sum(c.stat().st_size for m in manifestes for c in m['parts']) * (1 if convertir else 2)
+    libre = _espace_libre(next(d for d in sortie.resolve().parents if d.is_dir()))
+    if libre < besoin:
+        _refus(f'not enough disk space for the file: {libre / 1e9:.1f} GB free, {besoin / 1e9:.1f} GB needed')
+    mn, mx = passages[0]['minNativeZoom'], passages[-1]['maxNativeZoom']
+    sud, ouest = (min(p['bounds'][0][i] for p in passages) for i in (0, 1))
+    nord, est = (max(p['bounds'][1][i] for p in passages) for i in (0, 1))
+    meta = {'name': f'{couche}-{cle}', 'format': a.format, 'type': 'baselayer', 'minzoom': str(mn), 'maxzoom': str(mx),
+            'attribution': T.MENTION}
+    tuiles = _tuiles_des_passages(passages, manifestes, f'{couche}-{cle}', T.EXTENSIONS[couche])
+    n, u, taille = archive_pmtiles.ecrire(sortie, tuiles, convertir, a.processus or processus_defaut(), a.format,
+                                          (ouest, sud, est, nord), mn, mx, meta)
+    _log(f'{n} tiles ({u} different), zooms {mn} to {mx}, {taille / 1e6:.0f} MB written to {sortie}')
+    return 0
+
+
 # ------------------------------------------------------------------ retoucher
 
-def _manifeste_retouche(out, couche, cle, zone, quoi):
-    """Le manifeste `<couche>-<cle>-<zone>.json` sous `out`, ses parts verifiees (existence et taille). Refus (code 2) sinon."""
+def _manifeste_retouche(out, couche, cle, zone, quoi, listes=False):
+    """Le manifeste `<couche>-<cle>-<zone>.json` sous `out`, ses parts verifiees (existence et taille). Refus (code 2) sinon.
+    `listes` : une liste de zooms cibles (passe `aerodromes`) est acceptee."""
     doc = _lire_json_passe(Path(out) / f'{couche}-{cle}-{zone}.json', zone, f'the manifest ({quoi})')
     if doc.get('layer') != couche or doc.get('theatre') != cle:
         _refus(f'{quoi} {zone}: the manifest is for layer {doc.get("layer")!r} of theatre {doc.get("theatre")!r} '
                f'(expected {couche!r}, {cle!r})')
-    if not _entier(doc.get('zoom')):
+    zoom = doc.get('zoom')
+    if not (_entier(zoom) or listes and isinstance(zoom, list) and zoom and all(_entier(v) for v in zoom)):
         _refus(f'{quoi} {zone}: unreadable zoom in the manifest ({doc.get("zoom")!r})')
     try:
         tpz = {int(k): int(v) for k, v in doc['tiles_per_zoom'].items()}
@@ -1369,7 +1452,7 @@ def main(argv):
     a = analyser(argv[1:])
     return {'plan': cmd_plan, 'capture': cmd_capture, 'tuiler': cmd_tuiler, 'aerodromes': cmd_aerodromes,
             'zones-aerodromes': cmd_zones_aerodromes, 'land-zones': cmd_land_zones, 'town-zones': cmd_town_zones,
-            'couche': cmd_couche,
+            'couche': cmd_couche, 'pmtiles': cmd_pmtiles,
             'retoucher': cmd_retoucher}[a.commande](a)
 
 
