@@ -235,14 +235,14 @@ python capture\f10tiles.py plan PersianGulf --layer alt --zoom 15 --extent C:\dc
 
 Use the same arguments for `capture` and `tile`. For the Persian Gulf at zoom 15, on a 1920 x 1080 screen, this makes about 21,600 pictures instead of 30,400. For a map of small islands, it leaves out almost everything. Large lakes are left out too.
 
-**Find the towns.** `town-zones` reads the same zoom 13 pass in `alt`. It finds the colour of the towns by itself and writes the areas to capture at zoom 16:
+**Find the towns.** `town-zones` reads the same zoom 13 pass in `alt`. A more detailed `alt` pass, such as zoom 15, works too, because `tile` also makes its zoom 13 tiles. It finds the colour of the towns by itself and writes the areas to capture at zoom 16:
 
 ```
 python capture\f10tiles.py town-zones PersianGulf --pass gulf
 python capture\f10tiles.py plan PersianGulf --layer alt --zoom 16 --extent C:\dcs-tiles\out\tuiles\town-zones-persiangulf.geojson --name towns
 ```
 
-Use the same arguments for `capture` and `tile`, in `alt` or in `sat`. It keeps the towns with at least 1 km² of buildings. `--min-km2 2` keeps fewer towns, `--min-km2 0.5` keeps more. For the Persian Gulf at zoom 16, on a 1920 x 1080 screen, this makes about 2,700 pictures instead of 120,000. On some maps, long beaches have the same colour as the towns, and are kept too.
+Use the same arguments for `capture` and `tile`, in `alt` or in `sat`. It keeps the towns with at least 1 km² of buildings. `--min-km2 2` keeps fewer towns, `--min-km2 0.5` keeps more. For the Persian Gulf at zoom 16, on a 1920 x 1080 screen, this makes about 2,400 pictures instead of 120,000. On some maps, long beaches have the same colour as the towns, and are kept too. From a zoom 15 pass, the towns look a little smaller, so a few towns close to the limit are left out: `--min-km2 0.8` brings most of them back.
 
 Measured times:
 
@@ -258,6 +258,16 @@ python capture\f10tiles.py layer PersianGulf --layer alt --edition 20260101 --pa
 ```
 
 `--edition` is a date of your choice, written as year, month, day. The file is `C:\dcs-tiles\out\tuiles\alt-persiangulf.tuiles.json`. Two passes of the same zoom can be joined with `+` (`towns+towns2`) only if each of them was captured with `--extent` and a GeoJSON file holding a `FeatureCollection`.
+
+**Make a single file.** The `pmtiles` command puts the passes of a layer in one `.pmtiles` file, which a web page can read directly on a simple file host:
+
+```
+python capture\f10tiles.py pmtiles PersianGulf --layer alt --passes gulf dhafra
+```
+
+Give it the same passes as `layer`, except those joined with `+`. The file is `C:\dcs-tiles\out\tuiles\alt-persiangulf.pmtiles`. The tool reads the `.tar` files, so there is nothing to unpack. The `alt` tiles become WebP at quality 85, about a fifth of the size of the PNG tiles on our tests in Syria; `--format png` keeps them as they are. Keep your `.tar` files: `patch`, `land-zones` and `town-zones` read them. A whole theatre can take an hour or more.
+
+To look at the file, open <https://pmtiles.io/> in a browser and choose it there. To put it online, use a host that accepts range requests.
 
 To look at several passes in the viewer, unpack them into the same folder, the most detailed first and the widest last: the wide pass then gives the complete tiles of the low zooms. In `viewer.html`, set `MAX_NATIVE_ZOOM` to the most detailed zoom. Set `WIDE_ZOOM` to 13 as well: outside the detailed areas, the page then shows the wide pass, enlarged.
 
@@ -285,9 +295,14 @@ The tool prints `STOPPED:` and the reason, and writes the reason in `C:\dcs-tile
 | `ERROR: unknown theatre ...` | Misspelt theatre name | Use a name from the list it prints |
 | `ERROR: ... grille.json not found: run plan or capture first, with the same arguments` | `tile` does not match any capture | Use the arguments of the capture |
 | `ERROR: the existing grid ... differs from the arguments (...)` | Same name, other arguments or another screen | Use another `--name`, or delete the folder of the pass |
-| `ERROR: pass <zone>: its target zoom is <z>, but 13 is expected: capture the wide pass at zoom 13` | `land-zones` or `town-zones` was given another pass | Give it the wide pass, at zoom 13 |
+| `ERROR: pass <zone>: its target zoom is <z>, but 13 is expected: capture the wide pass at zoom 13` | `land-zones` was given another pass | Give it the wide pass, at zoom 13 |
+| `ERROR: pass <zone>: its target zoom is <z>, but 13 or more is expected` | `town-zones` was given a pass below zoom 13 | Give it an `alt` pass at zoom 13 or more |
+| `ERROR: pass <zone>: it has no tiles of zoom 13: ...` | The tiles of this pass were made with a high `--min-zoom` | Run `tile` again without `--min-zoom` |
 | `ERROR: pass <zone>: no land found` | The pass holds only open water | Check the area of the pass |
 | `ERROR: pass <zone>: no town of <s> km2 or more found. ...` | The towns are not orange on this map, or are smaller | Lower `--min-km2`, or choose the areas yourself |
+| `ERROR: --passes '...': pmtiles does not take joined passes (+)` | `pmtiles` was given passes joined with `+` | Give it single passes |
+| `ERROR: pass <zone>: <k> tile(s) read at zoom <z>, but the manifest says <m>: ...` | The `.tar` files and the `.json` file do not go together | Run `tile` again |
+| `ERROR: not enough disk space for the file: <x> GB free, <y> GB needed` | Disk too full for `pmtiles` | Free space, or give `--output` on another disk |
 | `Configuration file not found: ...` | No `capture\config.json` | Step 3.3 |
 | `Configuration file ...: terrains folder not found: ...` | `dcs_install` is wrong | Correct it |
 

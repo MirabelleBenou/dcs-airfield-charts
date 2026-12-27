@@ -108,6 +108,10 @@ PAIRES = [
      ['town-zones', 'Syria', '--pass', 'a', '--min-km2', '2', '--output', 's.geojson']),
     (['couche', 'Syria', '--couche', 'sat', '--edition', '20300101', '--passes', 'a', 'b+c'],
      ['layer', 'Syria', '--layer', 'sat', '--edition', '20300101', '--passes', 'a', 'b+c']),
+    (['pmtiles', 'Syria', '--couche', 'alt', '--passes', 'a', 'b', '--format', 'png', '--output', 'f.pmtiles',
+      '--processes', '2'],
+     ['pmtiles', 'Syria', '--layer', 'alt', '--passes', 'a', 'b', '--format', 'png', '--output', 'f.pmtiles',
+      '--processes', '2']),
     (['retoucher', 'Syria', '--couche', 'alt', '--base', 'a', '--retouche', 'b', '--zoom-min', '9'],
      ['patch', 'Syria', '--layer', 'alt', '--base', 'a', '--patch', 'b', '--min-zoom', '9']),
 ]

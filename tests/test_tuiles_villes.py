@@ -1,5 +1,5 @@
-"""`f10tiles.py town-zones`: the towns of a zoom 13 pass, written as the extent of a zoom 16 pass. Passes written by the test,
-no DCS."""
+"""`f10tiles.py town-zones`: the towns of a pass of zoom 13 or more, written as the extent of a zoom 16 pass. Passes written
+by the test, no DCS."""
 import json
 
 import numpy as np
@@ -234,9 +234,32 @@ def test_min_km2_refuse_avant_toute_lecture(cfg, capsys, valeur):
     assert _refuse(capsys, '--min-km2', valeur) == 'ERROR: --min-km2: a number above 0 is expected\n'
 
 
+def test_passe_fine_comme_la_passe_13(passe, capsys):
+    """A zoom 15 pass in two parts: only its zoom 13 tiles count, not the other towns of zooms 15, 14 and 12."""
+    base = _grille(6, 2, {(0, 0): _tuile(PETITE), (5, 1): _tuile(PETITE)})
+    passe(base)
+    assert _lancer() == 0
+    attendu, ligne = _sortie().read_bytes(), capsys.readouterr().out.splitlines()[0]
+    _sortie().unlink()
+    autre = _tuile((0, 256, 0, 256), couleur=ORANGES[1])
+    tuiles = {(z, X0 + x, Y0 + y): t if z == Z else autre for z in (15, 14, Z, 12) for (x, y), t in base.items()}
+    out = _ecrire_passe(f10capture.CFG.work_dir, 'alt', 'fine', tuiles, zoom=15, limite=40960,
+                        ordre=lambda t: (t[1], t[2], t[0]))        # zoom 13 tiles in both parts
+    assert len(json.loads((out / 'alt-syria-fine.json').read_text(encoding='utf-8'))['parts']) == 2
+    assert _lancer(zone='fine') == 0
+    assert _sortie().read_bytes() == attendu and capsys.readouterr().out.splitlines()[0] == ligne
+
+
 def test_mauvais_zoom(passe, capsys):
-    passe(_grille(2, 1, {(0, 0): _tuile(PETITE)}), zoom=15)
-    assert _refuse(capsys) == 'ERROR: pass wide: its target zoom is 15, but 13 is expected: capture the wide pass at zoom 13\n'
+    passe(_grille(2, 1, {(0, 0): _tuile(PETITE)}), zoom=12)
+    assert _refuse(capsys) == 'ERROR: pass wide: its target zoom is 12, but 13 or more is expected\n'
+
+
+@pytest.mark.parametrize('zoom', [14, 15])
+def test_passe_fine_sans_zoom_13(passe, capsys, zoom):
+    passe(_grille(2, 1, {(0, 0): _tuile(PETITE)}), zoom=zoom)
+    assert _refuse(capsys) == ('ERROR: pass wide: it has no tiles of zoom 13: make its tiles again with --min-zoom 13 or '
+                               'lower\n')
 
 
 def test_refus_de_la_passe(passe, capsys):
