@@ -855,6 +855,7 @@ def test_deps_champ_inconnu():
         nuit.Deps(truc=1)
 
 
+@pytest.mark.skipif(os.name == 'nt', reason='Would call real Windows sleep, monitor-off, and shutdown APIs')
 def test_import_sans_windows_et_fonctions_windows_inertes():
     assert nuit.veille_windows(True) is None or os.name == 'nt'
     assert nuit.ecran_windows() is None or os.name == 'nt'

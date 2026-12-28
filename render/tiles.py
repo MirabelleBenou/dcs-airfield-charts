@@ -55,7 +55,7 @@ LICENCE_TUILES = (MENTION + '\n\nThese map tiles are not covered by the MIT lice
                   'They are images of the DCS World F10 map and remain subject to the terms of Eagle Dynamics SA.\n')
 
 # Cle d'un theatre dans le Route Planner (nom du jeu en minuscules -> cle).
-CLES_ROUTE_PLANNER = {'syria': 'Syria', 'germanycoldwar': 'GermanyCW', 'caucasus': 'Caucasus'}
+CLES_ROUTE_PLANNER = {'syria': 'Syria', 'germanycoldwar': 'GermanyCW', 'caucasus': 'Caucasus', 'persiangulf': 'PersianGulf'}
 
 # Mode de la carte F10 (§2.5) : centre de l'image recadree et seuils.
 MODE_X0, MODE_Y0, MODE_W, MODE_H = 800, 300, 1800, 800

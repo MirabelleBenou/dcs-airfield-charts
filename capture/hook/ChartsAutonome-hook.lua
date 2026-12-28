@@ -294,6 +294,10 @@ local function servir_releve()
         repondre_releve('erreur geo')
         return
     end
+    if q.pas_m and q.pas_m > 0 then
+        x0 = math.floor(x0 / q.pas_m + 0.5) * q.pas_m
+        z0 = math.floor(z0 / q.pas_m + 0.5) * q.pas_m
+    end
     local fh = io.open(q.sortie, 'wb')
     if not fh or ecriture_en_echec(fh, RELIEF_ENTETE) then
         if fh then pcall(function() fh:close() end) end

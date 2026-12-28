@@ -944,6 +944,49 @@ class Nuit:
             res['statut'] = 'echec'
             res['erreur'] = f'demande non ecrite : {e.strerror or e}'
         else:
+            total_pts = _points_par_cote(r['cote_m'], r['pas_m']) ** 2
+            csv_pos = 0
+            csv_lignes = 0
+            barre_affichee = False
+
+            def _afficher_barre(fini=False):
+                nonlocal csv_pos, csv_lignes, barre_affichee
+                try:
+                    if sortie.is_file():
+                        taille = sortie.stat().st_size
+                        if taille < csv_pos:
+                            csv_pos = 0
+                            csv_lignes = 0
+                        if taille > csv_pos:
+                            with open(sortie, 'rb') as f:
+                                f.seek(csv_pos)
+                                bloc = f.read()
+                                csv_pos += len(bloc)
+                                csv_lignes += bloc.count(b'\n')
+                except OSError:
+                    pass
+                faits = min(total_pts, max(0, csv_lignes - 1))
+                if fini and reponse == 'ok':
+                    faits = total_pts
+                ecoule = max(0.001, self.deps.now() - debut)
+                frac = faits / total_pts if total_pts else 0.0
+                remplis = int(round(frac * 20))
+                barre = '#' * remplis + '-' * (20 - remplis)
+                debit = faits / ecoule
+                if debit > 0 and faits < total_pts:
+                    restant_s = (total_pts - faits) / debit
+                    if restant_s >= 3600:
+                        eta = f'{restant_s / 3600:.1f} h left'
+                    elif restant_s >= 60:
+                        eta = f'{restant_s / 60:.0f} min left'
+                    else:
+                        eta = f'{restant_s:.0f} s left'
+                else:
+                    eta = 'done' if faits >= total_pts else '...'
+                print(f'\r[{barre}] {faits}/{total_pts}  {frac * 100:5.1f}% | {debit:,.0f} pts/s | {eta:<12}',
+                      end='\n' if fini else '', flush=True)
+                barre_affichee = True
+
             while True:
                 reponse = self._reponse_releve()
                 if reponse is not None:
@@ -951,11 +994,13 @@ class Nuit:
                 if not self.pouls_ok():
                     arret = 'dcs_absent'
                     break
+                _afficher_barre()
                 if self.deps.now() - debut > self.file['delai_commande_s']:
                     _ecrire(self.dir / 'releve_annule.txt', 'annule\n')
                     fin_attente = self.deps.now() + RELIEF_ANNULE_ATTENTE_S
                     while self.deps.now() < fin_attente:
                         self.deps.sleep(1)
+                        _afficher_barre()
                         reponse = self._reponse_releve()
                         if reponse is not None:
                             break
@@ -963,6 +1008,8 @@ class Nuit:
                     res['statut'] = 'delai'
                     break
                 self.deps.sleep(1)
+            if barre_affichee:
+                _afficher_barre(fini=True)
             if arret:
                 res['statut'] = 'dcs_absent'
                 self.supprimer('releve_demande.lua')
