@@ -265,7 +265,7 @@ Measured times:
 python capture\f10tiles.py layer PersianGulf --layer alt --edition 20260101 --passes gulf dhafra
 ```
 
-`--edition` is a date of your choice, written as year, month, day. The file is `C:\dcs-tiles\out\tuiles\alt-persiangulf.tuiles.json`. Passes with the same highest zoom are joined: for example an airfield captured on its own, next to those of the `airfields` command. Where they overlap, the first one you give is used, even where its tile is partly empty.
+`--edition` is a date of your choice, written as year, month, day. The file is `C:\dcs-tiles\out\tuiles\alt-persiangulf.tuiles.json`. Passes with the same highest zoom are joined: for example an airfield captured on its own, next to those of the `airfields` command. Where they overlap, the first one you give is used, even where its tile is partly empty. Keep the `.tar` files of the passes next to their manifests: `layer` reads them to check its areas.
 
 **Make a single file.** The `pmtiles` command puts the passes of a layer in one `.pmtiles` file, which a web page can read directly on a simple file host:
 
@@ -317,6 +317,7 @@ The tool prints `STOPPED:` and the reason, and writes the reason in `C:\dcs-tile
 | `ERROR: not enough disk space for the file: <x> GB free, <y> GB needed` | Disk too full for `pmtiles` | Free space, or give `--output` on another disk |
 | `Configuration file not found: ...` | No `capture\config.json` | Step 3.3 |
 | `Configuration file ...: terrains folder not found: ...` | `dcs_install` is wrong | Correct it |
+| `note: <file> is missing or cannot be read: the areas of <zone> are not checked against the tiles` | A `.tar` file of the pass was moved or deleted | Put it back in `out\tuiles`, or run `pack` or `airfields` again |
 
 Exit codes: `0` done, or stopped cleanly at `--max-duration-s`; `2` arguments, configuration or grid refused; `3` stopped, something to fix; `4` `tile` on an incomplete capture.
 

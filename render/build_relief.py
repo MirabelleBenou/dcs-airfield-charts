@@ -4,7 +4,7 @@ d'altitude au format Terrain-RGB (`elevation`), en tuiles XYZ Web Mercator du zo
 Usage : python -I render/build_relief.py <Theatre> --entrees <zip ou csv> [<zip ou csv> ...] --edition <texte> --out <dossier>
                                          [--processus <n>] [--grille-seule]
 Entrees : les zips du releve du relief au pas de 100 m (dans un zip, seuls les membres out/relief/<nom DCS du theatre>/*_100m_export.csv
-sont lus : CSV `i,j,x,z,alt_m,surface`, lus sans decompresser le zip), ou des CSV nus. Theatre : Syria, GermanyColdWar ou Caucasus.
+sont lus : CSV `i,j,x,z,alt_m,surface`, lus sans decompresser le zip), ou des CSV nus. Theatre : Syria, GermanyColdWar, Caucasus ou PersianGulf.
 Sortie : <out>/relief_<cle>.npy et .json (la grille), <out>/tiles/{hillshade,elevation}/{z}/{x}/{y}.{webp,png} et
 <out>/DCS_Airfield_Charts_<Theatre>_relief.zip avec son <zip>.json. L'emprise des tuiles est le rectangle de la grille (elle peut
 deborder de `terrain.bounds` de pydcs, qui ne commande que la regle « noeud manquant dans l'emprise du theatre : refus »).
@@ -39,7 +39,7 @@ def _log(msg):
 
 def parse_args(argv):
     ap = _Parser(prog='build_relief.py', description=__doc__.split('\n')[0])
-    ap.add_argument('theatre', help='Syria, GermanyColdWar ou Caucasus')
+    ap.add_argument('theatre', help='Syria, GermanyColdWar, Caucasus ou PersianGulf')
     ap.add_argument('--entrees', nargs='+', required=True, metavar='ZIP_OU_CSV')
     ap.add_argument('--edition', default=None, help='texte d\'edition porte par relief.json (exigee sans --grille-seule)')
     ap.add_argument('--out', required=True, help='dossier de sortie')
@@ -51,7 +51,7 @@ def parse_args(argv):
     if a.processus < 1:
         raise _Usage('--processus : un entier >= 1')
     if relief.nom_dcs(a.theatre) is None:
-        raise _Usage(f'theatre inconnu : {a.theatre} (Syria, GermanyColdWar ou Caucasus)')
+        raise _Usage(f'theatre inconnu : {a.theatre} (Syria, GermanyColdWar, Caucasus ou PersianGulf)')
     for e in a.entrees:
         if not Path(e).is_file():
             raise _Usage(f'entree introuvable : {e}')

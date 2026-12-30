@@ -45,6 +45,7 @@ EXTENSIONS = {'alt': 'png', 'sat': 'webp'}
 CASE_TERRE_PX = 64                     # cote d'une case de la recherche de terre (une case d'une tuile z13 = une tuile z15)
 PIXELS_TERRE_MIN = 4                   # pixels de terre a partir desquels une case est de la terre
 RETRAIT_DEG = 0.0003                   # retrait des zones de terre a l'interieur des bords de leurs tuiles
+RETRAIT_COUCHE_DEG = 0.0002              # le meme, pour les zones refaites par `layer`
 CASE_VILLE_PX = 8                      # cote d'une case de la recherche des villes (32 x 32 cases par tuile z13)
 PIXELS_VILLE_MIN = 8                   # pixels de bati, sur 64, a partir desquels une case est batie
 TOLERANCE_VILLE = (14, 14, 20)         # ecart de R, V, B admis autour de la couleur des villes, bornes comprises
@@ -482,6 +483,48 @@ def boite_rectangle(zoom, tx0, ty0, tx1, ty1, retrait=RETRAIT_DEG):
     ouest, _, _, nord = boite_tuile(zoom, tx0, ty0)
     _, sud, est, _ = boite_tuile(zoom, tx1, ty1)
     return (round(ouest + retrait, 4), round(sud + retrait, 4), round(est - retrait, 4), round(nord - retrait, 4))
+
+
+# ------------------------------------------------------------------ les zones d'une couche, d'apres les tuiles qui existent
+
+def tuiles_completes(niveaux, mn, mx):
+    """Les (tx, ty) du zoom `mx` presents avec toutes leurs tuiles parentes jusqu'a `mn` ; `niveaux` : {zoom: {(tx, ty)}}."""
+    presentes = niveaux.get(mx, set())
+    for z in range(mn, mx):
+        parents, k = niveaux.get(z, set()), mx - z
+        presentes = {(x, y) for x, y in presentes if (x >> k, y >> k) in parents}
+    return presentes
+
+
+def zones_sur_tuiles(zone, zoom, presentes):
+    """La zone `[[s, o], [n, e]]`, telle quelle si toutes les tuiles du zoom `zoom` qu'elle touche sont dans `presentes` ; sinon
+    les zones qui ne touchent que des tuiles presentes, du nord au sud (liste vide s'il n'en reste aucune). Le rectangle de
+    tuiles perd d'abord, un a un, les cotes dont la moitie au moins des tuiles manquent."""
+    (s, o), (n, e) = zone
+    touchees = tuiles_de_emprise(shapely.box(o, s, e, n), zoom)
+    if all(t in presentes for t in map(tuple, touchees.tolist())):
+        return [zone]
+    (x0, y0), (x1, y1) = touchees.min(axis=0).tolist(), touchees.max(axis=0).tolist()
+    absentes = np.array([[(x, y) not in presentes for x in range(x0, x1 + 1)] for y in range(y0, y1 + 1)])
+    while absentes.size:
+        parts = [cote.mean() for cote in (absentes[0], absentes[-1], absentes[:, 0], absentes[:, -1])]   # nord, sud, ouest, est
+        i = int(np.argmax(parts))
+        if parts[i] < 0.5:
+            break
+        if i == 0:
+            absentes, y0 = absentes[1:], y0 + 1
+        elif i == 1:
+            absentes = absentes[:-1]
+        elif i == 2:
+            absentes, x0 = absentes[:, 1:], x0 + 1
+        else:
+            absentes = absentes[:, :-1]
+    lig, col = np.nonzero(~absentes)
+    zones = []
+    for rect in rectangles_de_blocs(set(zip((col + x0).tolist(), (lig + y0).tolist()))):
+        ouest, sud, est, nord = boite_rectangle(zoom, *rect, retrait=RETRAIT_COUCHE_DEG)
+        zones.append([[sud, ouest], [nord, est]])
+    return zones
 
 
 # ------------------------------------------------------------------ les villes (couche alt)

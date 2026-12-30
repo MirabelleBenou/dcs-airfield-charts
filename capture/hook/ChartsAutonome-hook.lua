@@ -294,9 +294,13 @@ local function servir_releve()
         repondre_releve('erreur geo')
         return
     end
+    -- recale sur la grille le seul ecart de projection (un centieme de pas au plus, sur les deux axes), pas un centre voulu ailleurs
     if q.pas_m and q.pas_m > 0 then
-        x0 = math.floor(x0 / q.pas_m + 0.5) * q.pas_m
-        z0 = math.floor(z0 / q.pas_m + 0.5) * q.pas_m
+        local rx = math.floor(x0 / q.pas_m + 0.5) * q.pas_m
+        local rz = math.floor(z0 / q.pas_m + 0.5) * q.pas_m
+        if math.abs(x0 - rx) <= q.pas_m / 100 and math.abs(z0 - rz) <= q.pas_m / 100 then
+            x0, z0 = rx, rz
+        end
     end
     local fh = io.open(q.sortie, 'wb')
     if not fh or ecriture_en_echec(fh, RELIEF_ENTETE) then

@@ -1,8 +1,10 @@
 """Plusieurs passes pour une couche : `couche` (tuiles.json), les zones d'une emprise FeatureCollection au manifeste de `tuiler`,
 `zones-aerodromes` et les `zones` du manifeste d'`aerodromes`, le point de controle du mode de la carte. Aucun DCS, aucune image
 de DCS."""
+import io
 import json
 import math
+import tarfile
 import types
 
 import pytest
@@ -348,6 +350,143 @@ def test_couche_a_plus_b_vaut_a_b(cas_reel):
     attendu = chemin.read_bytes()
     assert _couche('wide', 'towns', 'khasab+aerodromes') == 0
     assert chemin.read_bytes() == attendu
+
+
+# ------------------------------------------------------------------ `couche` : les zones et les tuiles des `.tar`
+
+X0, Y0 = 39600, 25800                      # une tuile du zoom 16, vers 36 N 37 E
+MN, MX = 14, 16
+
+
+def _rect(x0, y0, x1, y1):
+    return {(x, y) for x in range(x0, x1 + 1) for y in range(y0, y1 + 1)}
+
+
+def _zone(x0, y0, x1, y1):
+    """La zone (bords arrondis a 4 decimales) qui touche les tuiles x0..x1, y0..y1 (comptees depuis X0, Y0), et elles seules."""
+    o, s, e, n = T.boite_rectangle(MX, X0 + x0, Y0 + y0, X0 + x1, Y0 + y1, retrait=0.0002)
+    return [s, o, n, e]
+
+
+def _passe_tar(out, nom, mx_tuiles, zones, sans_parentes=()):
+    """Une passe de zoom 16 (niveaux 14 a 16) avec un vrai `.tar` : les tuiles `mx_tuiles` (comptees depuis X0, Y0) et leurs
+    parentes, sauf `sans_parentes` ((zoom, x, y))."""
+    tuiles = {(MX, X0 + x, Y0 + y) for x, y in mx_tuiles}
+    tuiles |= {(z, x >> (MX - z), y >> (MX - z)) for _, x, y in tuiles for z in range(MN, MX)}
+    tuiles -= set(sans_parentes)
+    tpz = {str(z): sum(t[0] == z for t in tuiles) or 1 for z in range(MN, MX + 1)}
+    _ecrire_passe_fausse(out, nom, MX, tpz, [35.0, 36.0, 37.0, 38.0], zones=zones)
+    part = out / f'alt-syria-{nom}_z16_001.tar'
+    with tarfile.open(part, 'w', format=tarfile.USTAR_FORMAT) as tf:
+        for z, x, y in sorted(tuiles):
+            info = tarfile.TarInfo(f'alt-syria/{z}/{x}/{y}.png')
+            info.size = 3
+            tf.addfile(info, io.BytesIO(b'png'))
+    p = out / f'alt-syria-{nom}.json'
+    man = json.loads(p.read_text(encoding='utf-8'))
+    man['parts'] = [{'name': part.name, 'bytes': part.stat().st_size}]
+    p.write_text(json.dumps(man), encoding='utf-8')
+    return {(X0 + x, Y0 + y) for x, y in mx_tuiles}
+
+
+def _touchees(zones, z):
+    out = set()
+    for (s, o), (n, e) in zones:
+        out |= set(map(tuple, T.tuiles_de_emprise(shapely.box(o, s, e, n), z).tolist()))
+    return out
+
+
+def _verifier_resultat(zones, presentes):
+    """Chaque tuile touchee, a chaque niveau, existe."""
+    assert _touchees(zones, MX) <= presentes
+    for z in range(MN, MX):
+        assert _touchees(zones, z) <= {(x >> (MX - z), y >> (MX - z)) for x, y in presentes}
+
+
+@pytest.fixture
+def sortie_tuiles(cfg):
+    cfg()
+    return f10capture.CFG.work_dir / 'out' / 'tuiles'
+
+
+def _lancer(out, capsys, *passes):
+    assert _couche(*passes) == 0
+    return _passages(out)[0]['zones'], capsys.readouterr().out.splitlines()
+
+
+def test_zones_une_zone_juste_reste_a_l_octet(sortie_tuiles, capsys):
+    zones = [_zone(0, 0, 3, 2)]
+    _passe_tar(sortie_tuiles, 'a', _rect(0, 0, 3, 2), zones)
+    ecrites, lignes = _lancer(sortie_tuiles, capsys, 'a')
+    assert ecrites == [T.arrondi_exterieur(*zones[0])] and len(lignes) == 2 and ', 1 zone(s)' in lignes[0]
+
+
+def test_zones_une_rangee_absente_sur_un_cote(sortie_tuiles, capsys):
+    presentes = _passe_tar(sortie_tuiles, 'a', _rect(0, 0, 3, 2), [_zone(0, 0, 3, 3), _zone(0, 0, 1, 1)])
+    ecrites, lignes = _lancer(sortie_tuiles, capsys, 'a')
+    assert lignes[1] == '1 area(s) of a fitted to the tiles that exist' and ', 2 zone(s)' in lignes[0]
+    assert _touchees(ecrites[:1], MX) == presentes and ecrites[1] == T.arrondi_exterieur(*_zone(0, 0, 1, 1))
+    _verifier_resultat(ecrites, presentes)
+
+
+def test_zones_des_coins_en_escalier_font_plusieurs_rectangles(sortie_tuiles, capsys):
+    escalier = _rect(2, 0, 7, 0) | _rect(1, 1, 7, 1) | _rect(0, 2, 7, 5) | _rect(0, 6, 6, 6) | _rect(0, 7, 5, 7)
+    presentes = _passe_tar(sortie_tuiles, 'a', escalier, [_zone(0, 0, 7, 7)])
+    ecrites, lignes = _lancer(sortie_tuiles, capsys, 'a')
+    assert len(ecrites) == 5 and ', 5 zone(s)' in lignes[0] and lignes[1].startswith('1 area(s) of a ')
+    assert [z[1][0] for z in ecrites] == sorted((z[1][0] for z in ecrites), reverse=True)       # du nord au sud
+    assert _touchees(ecrites, MX) == presentes
+    _verifier_resultat(ecrites, presentes)
+
+
+def test_zones_une_tuile_parente_absente(sortie_tuiles, capsys):
+    presentes = _passe_tar(sortie_tuiles, 'a', _rect(0, 0, 7, 3), [_zone(0, 0, 7, 3)], sans_parentes=[(14, X0 // 4 + 1, Y0 // 4)])
+    ecrites, _ = _lancer(sortie_tuiles, capsys, 'a')
+    completes = presentes - _rect(X0 + 4, Y0, X0 + 7, Y0 + 3)
+    assert _touchees(ecrites, MX) == completes
+    _verifier_resultat(ecrites, completes)
+
+
+def test_zones_deux_passes_reunies_se_completent(sortie_tuiles, capsys):
+    a = _passe_tar(sortie_tuiles, 'a', _rect(0, 0, 3, 1), [_zone(0, 0, 3, 3)])
+    b = _passe_tar(sortie_tuiles, 'b', _rect(0, 2, 3, 3), [_zone(0, 2, 3, 3)])
+    ecrites, lignes = _lancer(sortie_tuiles, capsys, 'a+b')
+    assert ecrites == [T.arrondi_exterieur(*_zone(0, 0, 3, 3)), T.arrondi_exterieur(*_zone(0, 2, 3, 3))]
+    assert not any('fitted' in l for l in lignes)
+    _verifier_resultat(ecrites, a | b)
+
+
+@pytest.mark.parametrize('abime', ['absent', 'tronque', 'pas un tar'])
+def test_zones_un_tar_absent_ou_illisible(sortie_tuiles, capsys, abime):
+    zones = [_zone(0, 0, 3, 3)]
+    _passe_tar(sortie_tuiles, 'a', _rect(0, 0, 3, 2), zones)
+    part = sortie_tuiles / 'alt-syria-a_z16_001.tar'
+    if abime == 'absent':
+        part.unlink()
+    elif abime == 'tronque':
+        part.write_bytes(part.read_bytes()[:1024])
+    else:
+        part.write_bytes(b'x' * part.stat().st_size)
+    ecrites, lignes = _lancer(sortie_tuiles, capsys, 'a')
+    assert ecrites == [T.arrondi_exterieur(*zones[0])]
+    assert lignes[1] == f'note: {part.name} is missing or cannot be read: the areas of a are not checked against the tiles'
+
+
+def test_zones_une_zone_sans_tuile_disparait(sortie_tuiles, capsys):
+    presentes = _passe_tar(sortie_tuiles, 'a', _rect(0, 0, 1, 1), [_zone(20, 20, 21, 21), _zone(0, 0, 1, 1)])
+    ecrites, lignes = _lancer(sortie_tuiles, capsys, 'a')
+    assert ecrites == [T.arrondi_exterieur(*_zone(0, 0, 1, 1))] and ', 1 zone(s)' in lignes[0]
+    _verifier_resultat(ecrites, presentes)
+
+
+def test_zones_aucune_tuile_refus(sortie_tuiles, capsys):
+    _passe_tar(sortie_tuiles, 'a', _rect(0, 0, 1, 1), [_zone(20, 20, 21, 21)])
+    (sortie_tuiles / 'alt-syria.tuiles.json').write_bytes(b'ancien')
+    avant = _etat(sortie_tuiles)
+    with pytest.raises(SystemExit) as e:
+        _couche('a')
+    assert e.value.code == 2 and capsys.readouterr().err == 'ERROR: pass a: none of its areas has a tile\n'
+    assert _etat(sortie_tuiles) == avant
 
 
 # ------------------------------------------------------------------ les fonctions pures de render/tiles.py

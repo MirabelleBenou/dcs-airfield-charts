@@ -427,7 +427,7 @@ def test_emprise_des_theatres_est_celle_de_pydcs_dans_l_ordre_min_max():
 def test_noms_des_theatres():
     assert relief.nom_dcs('germanycoldwar') == 'GermanyColdWar' and relief.cle_theatre('GermanyColdWar') == 'GermanyCW'
     assert relief.nom_dcs('SYRIA') == 'Syria' and relief.cle_theatre('Caucasus') == 'Caucasus'
-    assert relief.nom_dcs('Persian Gulf') is None
+    assert relief.nom_dcs('Persian Gulf') == 'PersianGulf' and relief.nom_dcs('Nevada') is None
 
 
 # ------------------------------------------------------------------ R3 : le decoupage et les processus

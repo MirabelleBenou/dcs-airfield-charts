@@ -1323,6 +1323,50 @@ def _verifier_noms_passes(elements):
         _refus(f'zone given twice: {", ".join(doublons)}')
 
 
+def _noms_des_tuiles(out, couche, cle, noms, mn, mx):
+    """({zoom: {(x, y)}}, None) : les tuiles des niveaux `mn` a `mx`, d'apres les seuls noms dans les `.tar` des passes `noms` ;
+    (None, fichier) si un `.tar` manque ou ne se lit pas ; (None, None) si un manifeste ne liste aucune part."""
+    motif = re.compile(re.escape(f'{couche}-{cle}') + r'/(\d+)/(\d+)/(\d+)\.' + re.escape(T.EXTENSIONS[couche]))
+    listes = [_lire_json_passe(out / f'{couche}-{cle}-{nom}.json', nom, 'the manifest').get('parts') for nom in noms]
+    if not all(isinstance(liste, list) and liste for liste in listes):
+        return None, None
+    niveaux = {z: set() for z in range(mn, mx + 1)}
+    for part in (p for liste in listes for p in liste):
+        fichier = part.get('name') if isinstance(part, dict) else part
+        try:
+            chemin = out / fichier
+            if 'bytes' in part and chemin.stat().st_size != part['bytes']:      # tronque : des tuiles sembleraient manquer
+                return None, fichier
+            with tarfile.open(chemin, 'r:') as tf:                              # saute les images sans les lire
+                for m in tf:
+                    r = motif.fullmatch(m.name) if m.isfile() else None
+                    if r is not None and int(r[1]) in niveaux:
+                        niveaux[int(r[1])].add((int(r[2]), int(r[3])))
+        except (OSError, TypeError, tarfile.TarError):
+            return None, fichier
+    return niveaux, None
+
+
+def _zones_sur_les_tuiles(out, couche, cle, passage, noms):
+    """Refait les zones du passage d'apres les tuiles de ses passes `noms` ; la ligne a afficher apres la sienne, ou None.
+    Refus (code 2) s'il ne lui reste aucune zone."""
+    if 'zones' not in passage:
+        return None
+    nom, mn, mx = passage['nom'], passage['minNativeZoom'], passage['maxNativeZoom']
+    niveaux, illisible = _noms_des_tuiles(out, couche, cle, noms, mn, mx)
+    if illisible is not None:
+        return f'note: {illisible} is missing or cannot be read: the areas of {nom} are not checked against the tiles'
+    if niveaux is None:
+        return None
+    presentes = T.tuiles_completes(niveaux, mn, mx)
+    refaites = [T.zones_sur_tuiles(zone, mx, presentes) for zone in passage['zones']]
+    changees = sum(r != [zone] for zone, r in zip(passage['zones'], refaites))
+    passage['zones'] = [zone for r in refaites for zone in r]
+    if not passage['zones']:
+        _refus(f'pass {nom}: none of its areas has a tile')
+    return f'{changees} area(s) of {nom} fitted to the tiles that exist' if changees else None
+
+
 def cmd_couche(a):
     cle = _theatre_cle(a.theatre)
     if not EDITION_RE.fullmatch(a.edition):
@@ -1330,15 +1374,18 @@ def cmd_couche(a):
     _verifier_noms_passes(a.passes)
     out = f10capture.CFG.work_dir / 'out' / 'tuiles'
     passages, membres = passages_de_couche(a.couche, cle, out, a.passes)
+    suites = [_zones_sur_les_tuiles(out, a.couche, cle, p, noms) for p, noms in zip(passages, membres)]
     doc = {'format': 'dcs-tiles-layer-v1', 'couche': a.couche, 'theatre': cle, 'edition': a.edition,
            'ext': T.EXTENSIONS[a.couche], 'passages': passages}
     chemin = out / f'{a.couche}-{cle}.tuiles.json'
     tmp = chemin.with_name(chemin.name + '.tmp')
     tmp.write_text(json.dumps(doc, indent=1, ensure_ascii=False), encoding='utf-8')
     os.replace(tmp, chemin)
-    for p, noms in zip(passages, membres):
+    for p, noms, suite in zip(passages, membres, suites):
         zones = f', {len(p["zones"])} zone(s)' if 'zones' in p else ''
         _log(f'{p["nom"]}: levels {p["minNativeZoom"]} to {p["maxNativeZoom"]}, bounds {p["bounds"]}{zones}')
+        if suite:
+            _log(suite)
         if len(noms) > 1:
             _log(_ligne_reunies(noms))
     _log(f'{len(passages)} pass(es) written to {chemin}')

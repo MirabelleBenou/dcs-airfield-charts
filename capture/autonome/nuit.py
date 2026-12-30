@@ -777,6 +777,64 @@ def ecrire_echec(dossier, cause):
             print(f'Erreur : {nom} non ecrit dans {dossier} ({e})', file=sys.stderr)
 
 
+class _BarreReleve:
+    """Avancement d'un releve, compte aux lignes du CSV ; hors terminal, rien n'est lu ni ecrit. Ne leve jamais."""
+
+    def __init__(self, sortie, total, debut, now, out):
+        self.sortie, self.total, self.debut, self.now, self.out = sortie, total, debut, now, out
+        isatty = getattr(out, 'isatty', None)
+        self.terminal = bool(isatty and isatty())
+        self.pos = self.lignes = 0
+        self.affichee = False
+
+    def montrer(self):
+        if self.terminal:
+            self._ecrire(False, False)
+
+    def finir(self, complet):
+        """La derniere ligne et son retour a la ligne, si une barre a ete affichee."""
+        if self.affichee:
+            self._ecrire(True, complet)
+
+    def _ecrire(self, fini, complet):
+        try:
+            if self.sortie.is_file():
+                taille = self.sortie.stat().st_size
+                if taille < self.pos:
+                    self.pos = self.lignes = 0
+                if taille > self.pos:
+                    with open(self.sortie, 'rb') as f:
+                        f.seek(self.pos)
+                        bloc = f.read()
+                        self.pos += len(bloc)
+                        self.lignes += bloc.count(b'\n')
+        except OSError:
+            pass
+        total = self.total
+        faits = total if complet else min(total, max(0, self.lignes - 1))
+        ecoule = max(0.001, self.now() - self.debut)
+        frac = faits / total if total else 0.0
+        remplis = int(round(frac * 20))
+        barre = '#' * remplis + '-' * (20 - remplis)
+        debit = faits / ecoule
+        if debit > 0 and faits < total:
+            restant_s = (total - faits) / debit
+            if restant_s >= 3600:
+                eta = f'{restant_s / 3600:.1f} h left'
+            elif restant_s >= 60:
+                eta = f'{restant_s / 60:.0f} min left'
+            else:
+                eta = f'{restant_s:.0f} s left'
+        else:
+            eta = 'done' if faits >= total else '...'
+        try:
+            print(f'\r[{barre}] {faits}/{total}  {frac * 100:5.1f}% | {debit:,.0f} pts/s | {eta:<12}',
+                  end='\n' if fini else '', file=self.out, flush=True)
+            self.affichee = True
+        except (OSError, ValueError):
+            pass
+
+
 class Nuit:
     def __init__(self, file, cfg, deps, out=None):
         self.file, self.cfg, self.deps = file, cfg, deps
@@ -944,49 +1002,7 @@ class Nuit:
             res['statut'] = 'echec'
             res['erreur'] = f'demande non ecrite : {e.strerror or e}'
         else:
-            total_pts = _points_par_cote(r['cote_m'], r['pas_m']) ** 2
-            csv_pos = 0
-            csv_lignes = 0
-            barre_affichee = False
-
-            def _afficher_barre(fini=False):
-                nonlocal csv_pos, csv_lignes, barre_affichee
-                try:
-                    if sortie.is_file():
-                        taille = sortie.stat().st_size
-                        if taille < csv_pos:
-                            csv_pos = 0
-                            csv_lignes = 0
-                        if taille > csv_pos:
-                            with open(sortie, 'rb') as f:
-                                f.seek(csv_pos)
-                                bloc = f.read()
-                                csv_pos += len(bloc)
-                                csv_lignes += bloc.count(b'\n')
-                except OSError:
-                    pass
-                faits = min(total_pts, max(0, csv_lignes - 1))
-                if fini and reponse == 'ok':
-                    faits = total_pts
-                ecoule = max(0.001, self.deps.now() - debut)
-                frac = faits / total_pts if total_pts else 0.0
-                remplis = int(round(frac * 20))
-                barre = '#' * remplis + '-' * (20 - remplis)
-                debit = faits / ecoule
-                if debit > 0 and faits < total_pts:
-                    restant_s = (total_pts - faits) / debit
-                    if restant_s >= 3600:
-                        eta = f'{restant_s / 3600:.1f} h left'
-                    elif restant_s >= 60:
-                        eta = f'{restant_s / 60:.0f} min left'
-                    else:
-                        eta = f'{restant_s:.0f} s left'
-                else:
-                    eta = 'done' if faits >= total_pts else '...'
-                print(f'\r[{barre}] {faits}/{total_pts}  {frac * 100:5.1f}% | {debit:,.0f} pts/s | {eta:<12}',
-                      end='\n' if fini else '', flush=True)
-                barre_affichee = True
-
+            barre = _BarreReleve(sortie, _points_par_cote(r['cote_m'], r['pas_m']) ** 2, debut, self.deps.now, self.out)
             while True:
                 reponse = self._reponse_releve()
                 if reponse is not None:
@@ -994,13 +1010,13 @@ class Nuit:
                 if not self.pouls_ok():
                     arret = 'dcs_absent'
                     break
-                _afficher_barre()
+                barre.montrer()
                 if self.deps.now() - debut > self.file['delai_commande_s']:
                     _ecrire(self.dir / 'releve_annule.txt', 'annule\n')
                     fin_attente = self.deps.now() + RELIEF_ANNULE_ATTENTE_S
                     while self.deps.now() < fin_attente:
                         self.deps.sleep(1)
-                        _afficher_barre()
+                        barre.montrer()
                         reponse = self._reponse_releve()
                         if reponse is not None:
                             break
@@ -1008,8 +1024,7 @@ class Nuit:
                     res['statut'] = 'delai'
                     break
                 self.deps.sleep(1)
-            if barre_affichee:
-                _afficher_barre(fini=True)
+            barre.finir(reponse == 'ok')
             if arret:
                 res['statut'] = 'dcs_absent'
                 self.supprimer('releve_demande.lua')

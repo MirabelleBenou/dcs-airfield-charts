@@ -52,11 +52,18 @@ Each version is a GitHub release, tagged `AC-V<major>.<minor>.<patch>`. A new ve
 **Map tiles: areas captured later can join a pass of the same zoom.**
 
 - `layer` and `pmtiles` take several passes of the same zoom, such as an airfield captured on its own next to the others: they are described as a single pass, with the name of the first one and the areas of all of them. Where they overlap, the first one given is used. Idea: Schilly ([Global Task Force Overlord](https://globaltaskforceoverlord.org/)).
+- `layer` fits the areas of a pass to the tiles that exist. Before, the rectangle of some airfields reached a row of tiles that was never made: a map asked for them for nothing, or showed another map there. Run `layer` again to correct a layer.
 
 **Rendering charts on Windows: how to install Cairo and the fonts.**
 
 - The README gives the steps, with the link to the installer.
 - `render/build_chart.py` and `render/build_directory.py` check for the Cairo library before they start, and say what to install when it is missing.
+
+**Terrain relief: the Persian Gulf.**
+
+- `render/build_relief.py` accepts PersianGulf. Contributed by Schilly ([Global Task Force Overlord](https://globaltaskforceoverlord.org/)).
+- The terrain survey puts its points exactly on the 100 m grid even when the map projection is off by a few decimetres, and shows its progress when it runs in a command window. Contributed by Schilly ([Global Task Force Overlord](https://globaltaskforceoverlord.org/)).
+- On Windows, the test suite no longer turns off the screen and the computer. Found by Schilly ([Global Task Force Overlord](https://globaltaskforceoverlord.org/)).
 
 ## AC-V1.18.0 — 18 December 2026
 

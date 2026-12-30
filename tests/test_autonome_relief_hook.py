@@ -294,6 +294,25 @@ def test_r3_le_releve_ne_tourne_que_par_image_sans_servir_deux_fois(h):
     assert h.appels_alt() == 25 and h.fait == 'ok'
 
 
+# ------------------------------------------------------------------ le recalage du centre sur la grille
+
+def test_un_centre_a_0_3_m_d_un_noeud_est_recale(h):
+    h.demande(n=3, lat=36.2003, lon=37.2997, budget_image_ms=1000)          # (36200.3, 37299.7)
+    h.servir()
+    h.jusqu_a_fait()
+    assert h.csv() == attendu_csv(n=3, lat=36.2, lon=37.3)
+    assert (h.json()['x0'], h.json()['z0']) == (36200, 37300)
+
+
+@pytest.mark.parametrize('lat,lon', [(36.2015, 37.3), (36.2, 37.2985)])
+def test_a_plus_d_un_centieme_du_pas_sur_un_seul_axe_rien_ne_bouge(h, lat, lon):
+    h.demande(n=3, lat=lat, lon=lon, budget_image_ms=1000)                  # 1,5 m sur un axe, l'autre sur la grille
+    h.servir()
+    h.jusqu_a_fait()
+    assert (h.json()['x0'], h.json()['z0']) == (pytest.approx(lat * 1000), pytest.approx(lon * 1000))
+    assert h.csv() == attendu_csv(n=3, lat=lat, lon=lon)
+
+
 # ------------------------------------------------------------------ R4 : mission
 
 def test_r4_mission_memes_lignes_que_export_plus_surface(h):

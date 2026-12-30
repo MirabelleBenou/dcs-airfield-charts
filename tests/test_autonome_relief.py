@@ -1,5 +1,6 @@
 """Etape `relief` de la file de nuit, cote pilote (capture/autonome/nuit.py) : la file (verifier), le depliage, et une nuit jouee
 avec un faux crochet qui sert releve_demande.lua. Aucun DCS, aucun Windows."""
+import io
 import json
 import os
 import re
@@ -432,3 +433,71 @@ def test_r2_pas_de_config_dans_la_ligne_ni_les_arguments(mr):
     assert '--config' not in c['arguments']
     assert 'relief Syria aleppo : 101 x 101 points au pas de 100 m, methode export' in mr.sortie
     assert '--config' not in mr.sortie.split('01 lance : ')[1].splitlines()[0]
+
+
+# ------------------------------------------------------------------ la barre d'avancement
+
+class Terminal(io.StringIO):
+    def isatty(self):
+        return True
+
+
+def jouer_sur(m, data, out):
+    p = ecrire_file(m.tmp, dict(data, config=str(m.cfg)))
+    assert nuit.cmd_jouer(str(p), m.deps(), out) == 0
+    return out.getvalue()
+
+
+def espionner_les_lectures(monkeypatch):
+    lus = []
+
+    def spy(chemin, mode='r', *a, **k):
+        if mode == 'rb' and str(chemin).endswith('.csv'):
+            lus.append(chemin)
+        return open(chemin, mode, *a, **k)
+    monkeypatch.setattr(nuit, 'open', spy, raising=False)
+    return lus
+
+
+def test_barre_hors_terminal_rien_d_affiche_ni_lu(mr, monkeypatch):
+    lus = espionner_les_lectures(monkeypatch)
+    sortie = jouer_sur(mr, file_de(relief()), io.StringIO())
+    assert '\r' not in sortie and 'pts/s' not in sortie and lus == []
+
+
+@pytest.mark.parametrize('scenario,statut,compte', [({'duree': 5}, 'ok', '10201/10201'),
+                                                    ({'muet': True}, 'delai', '0/10201'),
+                                                    ({'mort': True}, 'dcs_absent', None)])
+def test_barre_sur_un_terminal_finit_par_un_retour_a_la_ligne(mr, scenario, statut, compte):
+    mr.scenarios = {1: scenario}
+    if statut == 'dcs_absent':                                        # DCS disparait apres la premiere barre
+        mr.scenarios = {1: {'muet': True}}
+        vrai = mr.sleep
+
+        def sleep(s):
+            vrai(s)
+            if mr.t - T0 > 3:
+                mr.vivant = False
+        mr.sleep = sleep
+    sortie = jouer_sur(mr, file_de(relief(), delai_commande_s=600 if statut == 'dcs_absent' else 100), Terminal())
+    assert statuts(mr.bilan()) == [statut]
+    derniere = sortie[sortie.rindex('\r['):]
+    barre, reste = derniere.split('\n', 1)
+    assert 'pts/s' in barre and f' {statut} (relief' in reste
+    if compte:
+        assert compte in barre
+
+
+def test_barre_un_csv_illisible_ne_fait_rien_echouer(mr, monkeypatch):
+    sortie = sortie_de(mr, ('out', 'relief', 'Syria', 'aleppo_100m_export.csv'))
+    sortie.parent.mkdir(parents=True)
+    sortie.write_text('i,j,x,z,alt_m,surface\n0,0\n', encoding='utf-8')
+
+    def refuser(chemin, mode='r', *a, **k):
+        if mode == 'rb' and str(chemin).endswith('.csv'):
+            raise PermissionError('occupe')
+        return open(chemin, mode, *a, **k)
+    monkeypatch.setattr(nuit, 'open', refuser, raising=False)
+    mr.scenarios = {1: {'duree': 5}}
+    texte = jouer_sur(mr, file_de(relief()), Terminal())
+    assert statuts(mr.bilan()) == ['ok'] and ' 0/10201' in texte and '10201/10201' in texte

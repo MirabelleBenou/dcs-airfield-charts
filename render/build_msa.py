@@ -3,7 +3,7 @@
 Usage : python -I render/build_msa.py <Theatre> --grille <relief_<cle>.npy> --parkings <downloads/parkings/<cle>.json>
                                        --edition <texte> --out <dossier> [--annee 1985]
 Entrees : la grille du relief ecrite par `render/build_relief.py` (le `.json` est lu a cote du `.npy`) et les terrains de
-`downloads/parkings/<cle>.json`. Theatre : Syria, GermanyColdWar ou Caucasus.
+`downloads/parkings/<cle>.json`. Theatre : Syria, GermanyColdWar, Caucasus ou PersianGulf.
 Sortie : <out>/<cle>.json (format `dcs-msa-v1`) : une ligne d'en-tete, puis un terrain par ligne, dans l'ordre du fichier des parkings.
 Codes : 0 fait, 1 usage, 2 refus (disque d'un terrain incomplet, grille ou parkings d'un autre theatre, entree illisible,
 fichier de terrains mal forme).
@@ -48,7 +48,7 @@ def _dumps(o):
 
 def parse_args(argv):
     ap = _Parser(prog='build_msa.py', description=__doc__.split('\n')[0])
-    ap.add_argument('theatre', help='Syria, GermanyColdWar ou Caucasus')
+    ap.add_argument('theatre', help='Syria, GermanyColdWar, Caucasus ou PersianGulf')
     ap.add_argument('--grille', required=True, metavar='RELIEF_NPY', help='relief_<cle>.npy (le .json est lu a cote)')
     ap.add_argument('--parkings', required=True, metavar='PARKINGS_JSON', help='downloads/parkings/<cle>.json')
     ap.add_argument('--edition', required=True, help='texte d\'edition porte par le fichier')
@@ -56,7 +56,7 @@ def parse_args(argv):
     ap.add_argument('--annee', type=float, default=1985.0, help='annee de la declinaison (defaut 1985)')
     a = ap.parse_args(argv)
     if relief.nom_dcs(a.theatre) is None:
-        raise _Usage(f'theatre inconnu : {a.theatre} (Syria, GermanyColdWar ou Caucasus)')
+        raise _Usage(f'theatre inconnu : {a.theatre} (Syria, GermanyColdWar, Caucasus ou PersianGulf)')
     for f in (a.grille, a.parkings):
         if not Path(f).is_file():
             raise _Usage(f'entree introuvable : {f}')
