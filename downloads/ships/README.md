@@ -17,6 +17,8 @@ One A5 page for each aircraft carrier and helicopter ship of DCS below: the deck
 
 There is no plan of the CVN-70 Carl Vinson: its model did not show in our installation.
 
+The deck edge of Admiral Kuznetsov 2017 is accurate to about 3 m: its deck is overexposed on our screenshots.
+
 ## The spots
 
 The spots were read in the game with the Mi-24P and with the aircraft each page names. Another aircraft may be placed elsewhere. Helicopters and aircraft do not share the same numbers. These data follow DCS, not the real world.

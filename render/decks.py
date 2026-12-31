@@ -46,6 +46,7 @@ LEGEND_SYMBOL_Y = (186.8, 190.7, 194.5, 198.2)
 NAME_SIZE = pt(7.6)
 LABEL_SIZE = pt(5.6)
 HELI_R, AIRCRAFT_R, AIRCRAFT_RING, OTHER_R, OTHER_RING = 1.0, 0.6, 0.85, 0.35, 0.65
+HELI_RUNWAY_DISC, HELI_RUNWAY_R = HELI_R + 0.18, 0.72     # on the runway: a white disc, the open circle inside it
 CROSS = 1.3
 CATAPULT_GREY = '#8C8C8C'
 CLEAR = 0.9                                   # a name closer than this to another dot reads as its name
@@ -410,9 +411,13 @@ def _spots_on_plan(doc, deck, pl):
     add = doc.add
     runway = Polygon(deck['runway']['polygon']) if deck.get('runway') else None
     heli, planes = _spot_rows(deck)
+
+    def on_runway(a, s):
+        return runway is not None and runway.distance(Point(a, s)) < 1.5
+
     for a, s in deck['other_aircraft_spots']:
         x, y = pl.q(a, s)
-        if runway is not None and runway.distance(Point(a, s)) < 1.5:
+        if on_runway(a, s):
             add('Parking', circle(x, y, OTHER_RING, '#FFFFFF'))
         add('Parking', circle(x, y, OTHER_R, INK2))
     for sp in planes:
@@ -421,7 +426,11 @@ def _spots_on_plan(doc, deck, pl):
         add('Parking', circle(x, y, AIRCRAFT_R, INK))
     for sp in heli:
         x, y = pl.q(sp['ahead'], sp['starboard'])
-        add('Parking', circle(x, y, HELI_R, '#FFFFFF', INK, 0.35))
+        if on_runway(sp['ahead'], sp['starboard']):
+            add('Parking', circle(x, y, HELI_RUNWAY_DISC, '#FFFFFF'))
+            add('Parking', circle(x, y, HELI_RUNWAY_R, '#FFFFFF', INK, 0.3))
+        else:
+            add('Parking', circle(x, y, HELI_R, '#FFFFFF', INK, 0.35))
     for it in pl.names:
         add('Parking numbers', with_halo(text(it.x, it.y, it.s, it.size, it.weight, it.fill, it.anchor)))
     on_page = Polygon([pl.q(*p) for p in deck['runway']['polygon']]) if runway is not None else None

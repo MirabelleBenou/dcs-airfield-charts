@@ -67,7 +67,7 @@
    "labels": [
     {"text": "ISLAND", "at": [5.0, 22.0], "anchor": "start"},
     {"text": "LIFT", "at": [-49.8, -22.0], "anchor": "start"},
-    {"text": "LIFT", "at": [31.0, -6.0], "anchor": "middle"}
+    {"text": "LIFT", "at": [31.4, -2.0], "anchor": "middle"}
    ],
    "helicopter_spots": [
     {"spot": "H1", "ahead": 45.8, "starboard": -14.7, "mission_number": 1},
