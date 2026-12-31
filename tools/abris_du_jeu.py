@@ -32,6 +32,7 @@ THEATRES = (('Syria', 'res_syria_emprises3', 'Syria'),
 LABELLED_MAX_M, UNLABELLED_MAX_M = 100.0, 40.0
 N_MIN, MARGIN_M, HALF_MIN_M = 5, 3.0, 3.0
 UNLABELLED = ('HANGARCOVERED', 'UKRYTIE')      # types absents de toute image : appris de chaque poste du releve
+FAR_M = {'HANGAR_COVER': 20.0}      # par type : au-dela de cette distance un poste n'apprend rien ; l'emprise va du min au max retenu
 DEFAULT_BOX = {'x': [-6.0, 6.0], 'z': [-4.0, 4.0]}     # type de la liste blanche sans assez de decalages
 WHITELIST = (
     'HANGARCOVERED', 'HANGARCOVERED2', 'HANGARCOVERED3', 'HANGARCOVERED_GATES', 'HANGARCOVERED_GREEN',
@@ -81,6 +82,9 @@ def learn_boxes(offsets):
     """{type: {"n", "x": [x0, x1], "z": [z0, z1]}} des types qui ont assez de decalages (lx, lz)."""
     boxes = {}
     for t, v in offsets.items():
+        far = FAR_M.get(t)
+        if far is not None:
+            v = [(a, b) for a, b in v if math.hypot(a, b) <= far]
         n = len(v)
         if n < N_MIN:
             continue
@@ -88,7 +92,8 @@ def learn_boxes(offsets):
 
         def q(s, f):
             return s[min(n - 1, int(f * n))]
-        x0, x1, z0, z1 = q(xs, .05) - MARGIN_M, q(xs, .95) + MARGIN_M, q(zs, .05) - MARGIN_M, q(zs, .95) + MARGIN_M
+        lo, hi = (0.0, 1.0) if far is not None else (.05, .95)      # les intrus sont deja ecartes par la distance : pas de centiles
+        x0, x1, z0, z1 = q(xs, lo) - MARGIN_M, q(xs, hi) + MARGIN_M, q(zs, lo) - MARGIN_M, q(zs, hi) + MARGIN_M
         cx, cz = (x0 + x1) / 2, (z0 + z1) / 2
         x0, x1 = min(x0, cx - HALF_MIN_M), max(x1, cx + HALF_MIN_M)
         z0, z1 = min(z0, cz - HALF_MIN_M), max(z1, cz + HALF_MIN_M)

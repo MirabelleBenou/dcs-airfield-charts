@@ -22,7 +22,7 @@ Each version is a GitHub release, tagged `AC-V<major>.<minor>.<patch>`. A new ve
 **Hardened shelters: more shelters of Syria come from the game.**
 
 - At Hatzor, Palmachim, Tel Nof, King Abdullah II, Zarqa and other bases of Syria, the shelters have generic names in the game files. They are now on the list of shelter objects, so their stands come from the game and no longer from the F10 image.
-- The footprints learned from the stands are more exact. In Cold War Germany, 25 stands in the open or inside a hangar are no longer drawn as shelters (Laage goes from 72 to 60). In Syria, 12 stands are added and 8 removed, over seven airfields.
+- The footprints learned from the stands are more exact. In Cold War Germany, 45 stands in the open or inside a hangar are no longer drawn as shelters (Laage goes from 72 to 48). In Syria, 12 stands are added and 8 removed, over seven airfields.
 - `render/data/abris/` is up to date. The published charts will show it the next time they are drawn.
 
 **Deck plans: ten aircraft carriers and helicopter ships.**

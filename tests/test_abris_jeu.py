@@ -156,6 +156,13 @@ def test_a_footprint_is_learned_from_five_offsets_with_a_margin_and_a_minimum_ha
     assert got['x'] == [2.0, 98.0] and got['z'] == [-3.0, 3.0]       # q(.05) = 5 - 3, q(.95) = 95 + 3 ; demi-largeur 3 en z
 
 
+def test_a_far_stand_teaches_nothing_to_the_footprint_of_hangar_cover_only():
+    v = [(0.0, 0.0)] * 40 + [(7.3, 0.0), (24.0, -23.0)]
+    got = tool.learn_boxes({'HANGAR_COVER': v, 'T': v + [(24.0, -23.0)] * 3})
+    assert got['HANGAR_COVER'] == {'n': 41, 'x': [-3.0, 10.3], 'z': [-3.0, 3.0]}       # 7,3 m reste, le lointain est ecarte
+    assert got['T']['n'] == 45 and got['T']['x'][1] == 27.0 and got['T']['z'][0] == -26.0
+
+
 def _write_theatre(root, prefix, key, name, labelled=()):
     (root / 'survey').mkdir(exist_ok=True)
     (root / 'survey' / f'{prefix}_01.txt').write_text(_survey_text(['B;1;Tiyas;id=7', 'P;1;1;68;100.0;200.0', 'P;1;2;68;500.0;500.0',
@@ -194,7 +201,7 @@ def test_the_committed_lists_have_the_expected_totals():
         assert j['format'] == 'dcs-abris-v1' and j['theatre'] == name
         assert all(v == sorted(set(v)) and v for v in j['airdromes'].values())
         got[name] = (sum(len(v) for v in j['airdromes'].values()), len(j['airdromes']))
-    assert got == {'Syria': (1281, 51), 'GermanyColdWar': (1517, 68), 'Caucasus': (283, 9)}
+    assert got == {'Syria': (1281, 51), 'GermanyColdWar': (1497, 61), 'Caucasus': (283, 9)}
 
 
 # ---------- le moteur et la republication ----------
