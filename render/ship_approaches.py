@@ -42,11 +42,13 @@ NO_BREAK_NM, NO_BREAK_LIMIT_NM, NO_BREAK_CLIMB_FT = 4, 5, 1200
 
 LEVEL_FT = 1200
 LEVEL_BY_NM = 11.5              # where the plans and profiles draw the level-off
+CASE_2_DESCENT_NM = 6           # where the CV-2 profile draws the start of the descent from the level-off
 PLATFORM_FT, PLATFORM_FT_MIN = 5000, 2000
 PLATFORM_NM = 20                # where the plans and profiles draw the platform
 GROOVE_DRAWN_FT = 430           # where the CV-1 profile draws the start of the groove
 
-MARSHAL_STACK_FT = tuple(range(6000, 14000, 1000))
+MARSHAL_STEP_FT, MARSHAL_STEP_NM = 1000, 1     # one step up the stack, one step further out
+MARSHAL_STACK_FT = tuple(range(6000, 14000, MARSHAL_STEP_FT))
 MARSHAL_BASE_NM = 15            # holding distance = altitude / 1000 + this
 MARSHAL_MIN, MARSHAL_LEG_MIN, PUSH_INTERVAL_MIN = 6, 1, 1
 PUSH_KT, PUSH_FT_MIN = 250, 4000
@@ -64,6 +66,7 @@ LOW_M, LOW_FT = 90, 300
 HIGH_M, HIGH_FT = 300, 1000
 LOW = f'{LOW_M} M · {LOW_FT} FT'
 HIGH = f'{HIGH_M} M · {HIGH_FT} FT'
+HELO_CEILING_M, HELO_CEILING_FT = 300, 1000
 HELO_VISIBILITY = '6 KM · 3 NM'
 HELO_SPEED_KMH, HELO_SPEED_KT = 150, 80
 FIRST_CALL = '90 KM · 50 NM'
@@ -89,6 +92,7 @@ SPOT_RANGE_FT, SPOT_FT = '100 TO 120', 110
 HARRIER_GROOVE_NM = '½ TO ¾'
 HARRIER_GLIDE_DEG = 3
 HOVER_FT = 50
+HARRIER_SPOT = 'H7'             # the Tarawa spot drawn on T-1, read from decks.json
 TURN_IN_WIND_KT = (10, 20)
 TURN_IN_LATE_S = '2 to 4'
 DESCENT_FT_MIN = '300 to 400'
@@ -101,7 +105,7 @@ DECK_HEIGHT_DRAWN_FT = 66       # where the profiles end
 # ---------- computed ----------
 def marshal_distance(altitude_ft, base_nm=MARSHAL_BASE_NM):
     """Holding distance in NM for an altitude of the marshal stack."""
-    return altitude_ft // 1000 + base_nm
+    return altitude_ft // MARSHAL_STEP_FT * MARSHAL_STEP_NM + base_nm
 
 
 def descent_rate(closure_kt):
@@ -405,9 +409,9 @@ def case_2(ships):
     sheet.label(x + 2.4, y + 1.6, [f'BREAK {BREAK_FT} FT'])
     x, y = point(-12.6, CENTRE_NM)
     sheet.label(x - 2.6, y - 1, ['FROM THE MARSHAL', 'on the reciprocal of the BRC',
-                                 f'as CV-3: {STACK_STEP_FT} FT + 1 NM each'], 'end')
+                                 f'as CV-3: {MARSHAL_STEP_FT} FT + {MARSHAL_STEP_NM} NM each'], 'end')
     x, y = point(-8, CENTRE_NM)
-    sheet.label(x - 2.6, y - 1, [f'LEVEL {LEVEL_FT} FT', 'below the clouds,', f'then down to {INITIAL_FT} FT'], 'end')
+    sheet.label(x - 2.6, y - 1, [f'LEVEL {LEVEL_FT} FT', 'until the ship is in sight,', f'then down to {INITIAL_FT} FT'], 'end')
 
     # profile
     sheet.frame(X0, 146.0, X1, 171.5, 'PROFILE')
@@ -422,7 +426,7 @@ def case_2(ships):
     sheet.note(gx(3.2), gy(2900), 'CLOUDS', anchor='middle', halo=False)
     sheet.polyline([(gx(nm), gy(ft)) for nm, ft in (
         (marshal_distance(MARSHAL_STACK_FT[0]), MARSHAL_STACK_FT[0]), (PLATFORM_NM, PLATFORM_FT),
-        (LEVEL_BY_NM, LEVEL_FT), (APPROACH_SPEED_NM, LEVEL_FT),
+        (LEVEL_BY_NM, LEVEL_FT), (CASE_2_DESCENT_NM, LEVEL_FT),
                                                     (4.5, INITIAL_FT), (1.2, INITIAL_FT), (0, ABEAM_FT))], 0.65)
     sheet.polyline([(gx(22), gy(0)), (gx(-1), gy(0))], 0.25, stroke=INK2)
     for nm in (PLATFORM_NM, SEE_YOU_NM, INITIAL_NM):
@@ -497,7 +501,7 @@ def case_3(ships):
         sheet.note(tx + 17, y, f'{marshal_distance(altitude)}', LARGE, BOLD, anchor='end')
         sheet.blank(tx + 21, tx + 31, y + .5)
         sheet.blank(tx + 33, X1 - 3, y + .5)
-    sheet.note(tx, 95.2, f'distance = altitude ÷ 1000 + {MARSHAL_BASE_NM}')
+    sheet.note(tx, 95.2, f'distance = altitude ÷ {MARSHAL_STEP_FT // MARSHAL_STEP_NM} + {MARSHAL_BASE_NM}')
     sheet.note(tx, 98.2, f'pushes {PUSH_INTERVAL_MIN} MIN apart')
     sheet.note(tx, 105, 'MARSHAL RADIAL')
     sheet.blank(tx + 20, X1 - 3, 105.4)
@@ -543,7 +547,7 @@ def case_3(ships):
 # ---------- helicopters ----------
 def helicopters(ships):
     sheet = Sheet(ships, 'SHIP', 'HELICOPTERS', 'VISUAL RECOVERY · ANY FLAT DECK', 'H-1',
-                  (f'CEILING ABOVE {HIGH}', f'VISIBILITY ABOVE {HELO_VISIBILITY}',
+                  (f'CEILING ABOVE {HELO_CEILING_M} M · {HELO_CEILING_FT} FT', f'VISIBILITY ABOVE {HELO_VISIBILITY}',
                    f'{HELO_SPEED_KMH} KM/H · {HELO_SPEED_KT} KT'),
                   (('SHIP RADIO', ('TOWER', 'SPOT', 'WIND')), ('SHIP', ('BRC', 'SPEED', 'QNH')),
                    ('FINDING IT', ('BEARING', 'DISTANCE', 'AT TIME'))))
@@ -693,10 +697,10 @@ def harrier(ships):
     sx, sy, length = right - 8.5, iy + 37, 54.0
     sheet.ship(sx, sy, length, 'tarawa')
     scale = length / ships['tarawa']['length']
-    bx, spot = sx - 27 * scale, (sx - 7 * scale, sy + 12)
+    h7 = helicopter_spot(ships['tarawa'], HARRIER_SPOT)
+    bx, spot = sx - 27 * scale, (sx + h7['starboard'] * scale, sy - h7['ahead'] * scale)
     sheet.polyline([(bx, iy + height - 2), (bx, spot[1]), (spot[0] - 1.1, spot[1])], 0.6)
     sheet.arrow(bx, spot[1] + 10, 0)
-    sheet.arrow(bx + 2.8, spot[1], 90)
     sheet.dot(bx, spot[1])
     sheet.dot(*spot, 1.0)
     sheet.label(bx - 2, spot[1] - 1, ['ABEAM THE SPOT', f'{SPOT_RANGE_FT} FT', 'one wingspan off', 'the deck edge'], 'end')
@@ -730,7 +734,7 @@ def harrier(ships):
                     f'below {low} KT: {TURN_IN_LATE_S} S after'),
         ('DOWN', f'below {DESCENT_FT_MIN} FT/MIN; ground effect from {GROUND_EFFECT_FT} FT'),
         ('ON DECK', 'idle, brakes, nozzles aft'),
-        ('MARSHAL', f'if told to hold: right astern, {HARRIER_MARSHAL_BASE_NM} NM + 1 NM per 1000 FT '
+        ('MARSHAL', f'if told to hold: right astern, {HARRIER_MARSHAL_BASE_NM} NM + {MARSHAL_STEP_NM} NM per {MARSHAL_STEP_FT} FT '
                     f'({HARRIER_MARSHAL_EXAMPLE_FT} FT: {example} NM)')])
     return sheet.footer(('For the AV-8B on the Tarawa. Distances from the ship, which moves.',
                          'Not a real chart. Numbers: AV-8B training mission 9 (Case I), as printed in Chuck’s Guide to '
@@ -748,12 +752,22 @@ PAGES = {
 DECKS_DRAWN = ('nimitz', 'tarawa')
 
 
+def helicopter_spot(deck, name):
+    """The helicopter spot `name` of a deck, or None."""
+    return next((s for s in deck['helicopter_spots'] if s['spot'] == name), None)
+
+
 def load_ships(path):
-    """The decks of `decks.json` by id, read and checked by `decks.load`; `decks.DeckError` if a deck drawn here is missing."""
+    """The decks of `decks.json` by id, read and checked by `decks.load`; `decks.DeckError` if something drawn here is
+    missing: a deck, the angled deck of the Nimitz class or the Tarawa spot of T-1."""
     ships = {d['id']: d for d in decks.load(path)['decks']}
     missing = [i for i in DECKS_DRAWN if i not in ships]
     if missing:
         raise decks.DeckError(f'{path}: missing deck(s): {", ".join(missing)}')
+    if not ships['nimitz'].get('runway'):
+        raise decks.DeckError(f'{path}: nimitz: missing runway')
+    if not helicopter_spot(ships['tarawa'], HARRIER_SPOT):
+        raise decks.DeckError(f'{path}: tarawa: missing helicopter spot {HARRIER_SPOT}')
     return ships
 
 

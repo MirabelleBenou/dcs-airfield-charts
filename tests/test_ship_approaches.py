@@ -104,6 +104,22 @@ def test_the_starboard_delta_stays_between_its_bearings(pages):
         assert inside == pytest.approx(radius, abs=0.02), bearing
 
 
+def test_the_landing_point_of_t_1_is_the_spot_h7_of_the_data(pages):
+    deck = next(d for d in DATA['decks'] if d['id'] == 'tarawa')
+    h7 = next(s for s in deck['helicopter_spots'] if s['spot'] == 'H7')
+    svg = pages['T-1_Harrier_Case_I']
+    # the inset: the larger of the two hulls, and the only dot of radius 1
+    hulls = [[float(v) for v in re.findall(r'-?[\d.]+', d)] for d in re.findall(r'<path d="(M[^"]*Z)" fill="#9A9A9A"', svg)]
+    hull = max(hulls, key=lambda v: max(v[1::2]) - min(v[1::2]))
+    (x, y), = [(float(a), float(b)) for a, b in re.findall(r'<circle cx="([\d.]+)" cy="([\d.]+)" r="1" ', svg)]
+    # the ship point, from the outline: the bow is up, starboard to the right
+    scale = (max(hull[1::2]) - min(hull[1::2])) / (max(a for a, _ in deck['outline']) - min(a for a, _ in deck['outline']))
+    sx = min(hull[0::2]) - min(s for _, s in deck['outline']) * scale
+    sy = min(hull[1::2]) + max(a for a, _ in deck['outline']) * scale
+    assert x == pytest.approx(sx + h7['starboard'] * scale, abs=0.02)
+    assert y == pytest.approx(sy - h7['ahead'] * scale, abs=0.02)
+
+
 # ---------- the published pages ----------
 def test_the_published_directory_holds_the_five_pdfs_only():
     assert sorted(p.name for p in PUBLISHED.iterdir()) == sorted(f'{s}.pdf' for s in STEMS)
@@ -129,11 +145,28 @@ def without(deck_id):
     return data
 
 
+def without_runway(deck_id):
+    data = copy.deepcopy(DATA)
+    del next(d for d in data['decks'] if d['id'] == deck_id)['runway']
+    return data
+
+
+def without_spot(deck_id, name):
+    """The data without this spot and those after it: spot names run from 1 without a gap."""
+    data = copy.deepcopy(DATA)
+    deck = next(d for d in data['decks'] if d['id'] == deck_id)
+    spots = [s['spot'] for s in deck['helicopter_spots']]
+    del deck['helicopter_spots'][spots.index(name):]
+    return data
+
+
 INVALID = {
     'not json': '{',
     'format': {**DATA, 'format': 'dcs-decks-v2'},
     'no nimitz': without('nimitz'),
     'no tarawa': without('tarawa'),
+    'nimitz without a runway': without_runway('nimitz'),
+    'tarawa without H7': without_spot('tarawa', 'H7'),
 }
 
 
