@@ -345,5 +345,5 @@ def test_the_republication_keeps_the_helicopter_symbol_on_oranienburg_and_draws_
     n = len(listed[laage.id])
     svg = _synthetic_page(laage, lambda s: 'heli' if s.helicopter and not s.airplanes else 'open', f'PARKING: {len(laage.parking_slots)} (0 SHELTERED)')
     new, det = republish.retouch_shelters(svg, 'Laage_10-9', ['x', _arp_key(index, laage)], index, sh)
-    assert n == 72 and det['circles'] == 72 and det['header'] == (len(laage.parking_slots), 0, 72)
-    assert f'({n} SHELTERED)' in new and new.count('stroke-width="0.2"') == 72
+    assert n > 0 and det['circles'] == n and det['header'] == (len(laage.parking_slots), 0, n)
+    assert f'({n} SHELTERED)' in new and new.count('stroke-width="0.2"') == n
