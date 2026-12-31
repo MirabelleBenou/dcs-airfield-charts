@@ -11,12 +11,14 @@ Le manifeste cite le commit du depot qui porte `layers/` (`git rev-parse HEAD`) 
 releve du jeu (`render/data/game/<nom>.json`, lu dans le meme arbre) refuse de produire l'edition.
 
 Routes, rail, cours d'eau, agglomerations, noms : le decodeur (sup5.py, gn4.py, export_couches.py), classe `inconnue` ;
-les blocs `Road` d'une couleur de voie ferree passent au rail. Vegetation, eau et, selon le theatre, agglomerations :
+les blocs `Road` d'une couleur de voie ferree passent au rail. Frontieres, selon le theatre : les lignes des couples
+(nom de bloc, couleur) du descripteur (au Caucasus, `Undef` 13), dans frontieres.geojson.gz. Vegetation, eau et, selon le theatre, agglomerations :
 tuiles Alt (classes de couleur). Pistes et aerodromes : releve du jeu. Dependances : numpy, scipy, opencv, Pillow, pyproj,
 pydcs (decodeur), matplotlib (image de controle du decodeur), shapely, rasterio.
 
 Contrat `couches-dcs-v1.4` : `agglomerations` peut venir des tuiles, sa `couleur` est alors `#rrggbb` (teinte mediane) et
-non un `colorIndex` du .sup5 ; un fichier de frontieres est facultatif (cet outil n'en ecrit pas).
+non un `colorIndex` du .sup5 ; `frontieres.geojson.gz` est facultatif (ecrit pour les theatres qui ont des couples de
+frontieres, et cite alors au manifeste).
 """
 import argparse
 import gzip
@@ -78,28 +80,59 @@ def choisir_theatre(nom):
     return T.THEATRES[nom]
 
 
+def ecrire_lignes(chemin, feats, cles):
+    """Reecrit des lignes du decodeur (GeoJSON deja en longitude et latitude) : `id` de 1 en 1, puis les proprietes `cles`."""
+    import export_couches
+    lignes = [{'props': {'id': i, **{k: f['properties'][k] for k in cles}}, 'type': f['geometry']['type'],
+               'coords': [tuple(p) for p in f['geometry']['coordinates']]} for i, f in enumerate(feats, 1)]
+    # les coordonnees sont deja des longitudes et latitudes : aucune conversion
+    export_couches.ecrire_gz(chemin, export_couches.serialiser(lignes, lambda points: points))
+
+
 def trier_rail(sortie, couleurs_rail):
     """Les lignes de routes.geojson.gz dont la couleur est de la voie ferree passent a rail.geojson.gz. Dans chaque fichier
     l'ordre du decodeur (celui des blocs) est garde et `id` repart de 1. Sans couleur de rail, rien n'est reecrit."""
     if not couleurs_rail:
         return
-    import export_couches
     routes = lire_geojson_gz(sortie / 'routes.geojson.gz')['features']
     rail = lire_geojson_gz(sortie / 'rail.geojson.gz')['features']
     passent = [f for f in routes if f['properties']['couleur'] in couleurs_rail]
     restent = [f for f in routes if f['properties']['couleur'] not in couleurs_rail]
     rail = sorted(rail + passent, key=lambda f: f['properties']['bloc'])
-    for nom, feats, cles in (('routes', restent, ('couleur', 'classe', 'bloc')), ('rail', rail, ('couleur', 'bloc'))):
-        lignes = [{'props': {'id': i, **{k: f['properties'][k] for k in cles}}, 'type': f['geometry']['type'],
-                   'coords': [tuple(p) for p in f['geometry']['coordinates']]} for i, f in enumerate(feats, 1)]
-        # les coordonnees sont deja des longitudes et latitudes : aucune conversion
-        export_couches.ecrire_gz(sortie / f'{nom}.geojson.gz', export_couches.serialiser(lignes, lambda points: points))
+    ecrire_lignes(sortie / 'routes.geojson.gz', restent, ('couleur', 'classe', 'bloc'))
+    ecrire_lignes(sortie / 'rail.geojson.gz', rail, ('couleur', 'bloc'))
+
+
+def ecrire_frontieres(decodeur, sortie, couples):
+    """frontieres.geojson.gz : les lignes des couples (nom de bloc, couleur), proprietes de `rail`, dans l'ordre du decodeur.
+    `decodeur` : dossier de ses sorties pour le theatre. Les lignes d'un nom qui a sa couche (`Road` : routes) la quittent,
+    et son `id` repart de 1. Sans couple, aucun fichier."""
+    if not couples:
+        return
+    import export_couches
+    frontieres = []
+    cherchees = {}                       # fichier du decodeur -> couleurs qui sont des frontieres
+    for nom, couleur in couples:
+        cherchees.setdefault(export_couches.fichier_de(nom, 'LINELIST'), set()).add(couleur)
+    for fichier, couleurs in cherchees.items():
+        dans_edition = fichier in ('routes', 'rail', 'cours_eau')
+        chemin = (sortie if dans_edition else decodeur) / f'{fichier}.geojson.gz'
+        if not chemin.exists():          # aucun bloc de ce nom dans ce theatre
+            continue
+        feats = lire_geojson_gz(chemin)['features']
+        prises = [f for f in feats if f['properties']['couleur'] in couleurs and f['geometry']['type'] == 'LineString']
+        frontieres += prises
+        if dans_edition and prises:
+            cles = tuple(k for k in feats[0]['properties'] if k != 'id')
+            ecrire_lignes(chemin, [f for f in feats if f not in prises], cles)
+    frontieres.sort(key=lambda f: f['properties']['bloc'])
+    ecrire_lignes(sortie / 'frontieres.geojson.gz', frontieres, ('couleur', 'bloc'))
 
 
 def couches_du_sup5(theatre, sup5, gn4, towns, geo, sortie, log):
     """Le decodeur produit routes, rail, cours_eau, agglomerations (si le theatre les prend au .sup5) et noms.csv (memes
     fichiers, memes id) ; la classe est `inconnue` (sup5.CLASSES est vide). La voie ferree rangee dans `Road` passe au
-    rail. Renvoie les couleurs rencontrees par fichier."""
+    rail, et les frontieres du theatre s'ecrivent a part. Renvoie les couleurs rencontrees par fichier."""
     sys.path.insert(0, str(DECODEUR))
     import export_couches
     with tempfile.TemporaryDirectory(prefix='fonds_jeu_') as tj, tempfile.TemporaryDirectory(prefix='fonds_dec_') as td:
@@ -115,7 +148,8 @@ def couches_du_sup5(theatre, sup5, gn4, towns, geo, sortie, log):
         for f in fichiers:
             shutil.copy(out / f'{f}.geojson.gz', sortie / f'{f}.geojson.gz')
         shutil.copy(out / 'noms.csv', sortie / 'noms.csv')
-    trier_rail(sortie, theatre.couleurs_rail)
+        trier_rail(sortie, theatre.couleurs_rail)
+        ecrire_frontieres(out, sortie, theatre.frontieres)
     couleurs = {}
     for f in ('routes', 'cours_eau'):
         feats = lire_geojson_gz(sortie / f'{f}.geojson.gz')['features']
@@ -245,8 +279,9 @@ def commit_du_depot(racine, jeu):
 
 def manifeste(a, theatre, sortie, edition, jeu, couleurs, comptes, bilan_tuiles, geo, commit):
     fichiers = []
-    for nom in ('routes.geojson.gz', 'rail.geojson.gz', 'cours_eau.geojson.gz', 'agglomerations.geojson.gz', 'eau.geojson.gz',
-                'forets.geojson.gz', 'pistes.geojson.gz', 'noms.csv', 'aerodromes.csv'):
+    frontieres = ['frontieres.geojson.gz'] if theatre.frontieres else []
+    for nom in ['routes.geojson.gz', 'rail.geojson.gz', 'cours_eau.geojson.gz', 'agglomerations.geojson.gz', *frontieres,
+                'eau.geojson.gz', 'forets.geojson.gz', 'pistes.geojson.gz', 'noms.csv', 'aerodromes.csv']:
         p = sortie / nom
         if nom.endswith('.csv'):
             with open(p, encoding='utf-8') as fh:

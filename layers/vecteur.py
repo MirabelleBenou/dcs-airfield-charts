@@ -76,7 +76,7 @@ def grille_des_tuiles(racine, dossier, z):
 def lire_tuile(racine, dossier, z, x, y, classer_rgb, transparent_hors_jeu=False):
     """-> (etiquettes uint8 (256, 256), rgb uint8 (256, 256, 3)) ou None si la tuile n'existe pas.
     Une tuile en palette : on ne classe que les entrees de la palette (une table de 256 entrees). Si
-    `transparent_hors_jeu`, un pixel entierement transparent (alpha 0) est hors du jeu (etiquette 0)."""
+    `transparent_hors_jeu`, un pixel transparent (alpha inferieur a 128) est hors du jeu (etiquette 0)."""
     from PIL import Image
     p = os.path.join(racine, dossier, str(z), str(x), f'{y}.png')
     if not os.path.exists(p):
@@ -94,7 +94,7 @@ def lire_tuile(racine, dossier, z, x, y, classer_rgb, transparent_hors_jeu=False
         rgb = np.array(im.convert('RGB'))
         lab = classer_rgb(rgb)
     if transparent_hors_jeu:
-        lab[np.array(im.convert('RGBA'))[..., 3] == 0] = 0
+        lab[np.array(im.convert('RGBA'))[..., 3] < 128] = 0
     return lab, rgb
 
 

@@ -92,16 +92,17 @@ def combler_parasites(lab, rayon=3, au_plus_proche=False):
     return out
 
 
-def ouvrir_eau(lab, rayon=1):
-    """Retire de EAU les structures de moins de 2 * rayon + 1 pixels de large (cours d'eau traces par-dessus la carte,
-    de la couleur de la mer) : ces pixels deviennent PARASITE, que `combler_parasites` reprend ensuite."""
+def ouvrir(lab, classe, rayon=1):
+    """Retire de `classe` les structures de moins de 2 * rayon + 1 pixels de large (traits de la carte qui ont la couleur
+    de la classe : cours d'eau de la couleur de la mer, lignes fines de la teinte du bois) : ces pixels deviennent
+    PARASITE, que `combler_parasites` reprend ensuite."""
     import cv2
-    eau = (lab == EAU).astype(np.uint8)
-    if not eau.any():
+    masque = (lab == classe).astype(np.uint8)
+    if not masque.any():
         return lab
     k = cv2.getStructuringElement(cv2.MORPH_RECT, (2 * rayon + 1, 2 * rayon + 1))
-    # le bord du bloc ne mange pas l'eau : on replique le bord
-    ouvert = cv2.morphologyEx(eau, cv2.MORPH_OPEN, k, borderType=cv2.BORDER_REPLICATE)
+    # le bord du bloc ne mange pas la classe : on replique le bord
+    ouvert = cv2.morphologyEx(masque, cv2.MORPH_OPEN, k, borderType=cv2.BORDER_REPLICATE)
     out = lab.copy()
-    out[(eau == 1) & (ouvert == 0)] = PARASITE
+    out[(masque == 1) & (ouvert == 0)] = PARASITE
     return out

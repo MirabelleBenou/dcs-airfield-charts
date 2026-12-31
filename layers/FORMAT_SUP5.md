@@ -170,7 +170,8 @@ Blocs par nom, toutes couches confondues (lus, non comptés par recherche) : Syr
   tracés en triangles (`TRI`, couleurs 12, 13, 14), placés près du nom correspondant de `.gn4` (à 150-250 m) ; leur taille
   change d'une couche à l'autre (≈ 200 m à la couche 0, ≈ 800 m à la 1, ≈ 2,5 km à la 2) : ce sont des symboles à taille
   d'écran constante. `ELT` : lignes longues, droites, à angles (couleur 7 ou 8) ; elles ont l'allure de lignes électriques
-  (hypothèse, non prouvée). `Undef` : lignes de couleur 13 (sens inconnu). `Line` (Caucasus seulement) : graticule de
+  (hypothèse, non prouvée). `Undef` : lignes de couleur 13 ; au Caucasus, ce sont les
+  **frontières** (tracées en rouge sombre sur la carte F10) ; sens non établi ailleurs. `Line` (Caucasus seulement) : graticule de
   latitude et de longitude, couleur 8 ; ses lignes ne sont pas sur les degrés ronds de la projection de `pydcs` (écart
   de latitude de −0,001° à +0,004°, de longitude de −0,009° à +0,007° à la couche 4, soit jusqu'à 0,5 à 0,8 km) alors que
   la grille MGRS, elle, est exacte à 0,4 m : le graticule est dessiné dans un autre repère géodésique (non établi).

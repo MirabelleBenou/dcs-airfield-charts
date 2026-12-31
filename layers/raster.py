@@ -7,7 +7,7 @@ import classif as C
 import vecteur as V
 
 RAYON_PARASITES = 3
-RAYON_OUVERTURE_EAU = 1
+RAYON_OUVERTURE = 1
 
 
 def charger_region(racine, theatre, grille, tuiles, cache, tx0, tx1, ty0, ty1, avec_rgb=True):
@@ -35,9 +35,12 @@ def charger_region(racine, theatre, grille, tuiles, cache, tx0, tx1, ty0, ty1, a
     return lab, rgb, (tx0 - grille.x0) * V.TUILE, (ty0 - grille.y0) * V.TUILE
 
 
-def classer_region(lab, au_plus_proche=False):
-    """Ouverture de l'eau, puis parasites au vote du voisinage ; aucun parasite ne reste (voir combler_parasites)."""
-    lab = C.ouvrir_eau(lab, RAYON_OUVERTURE_EAU)
+def classer_region(lab, au_plus_proche=False, ouvrir_vegetation=False):
+    """Ouverture de l'eau (et, si `ouvrir_vegetation`, de la vegetation), puis parasites au vote du voisinage ; aucun
+    parasite ne reste (voir combler_parasites)."""
+    lab = C.ouvrir(lab, C.EAU, RAYON_OUVERTURE)
+    if ouvrir_vegetation:
+        lab = C.ouvrir(lab, C.VEGETATION, RAYON_OUVERTURE)
     return C.combler_parasites(lab, RAYON_PARASITES, au_plus_proche)
 
 
@@ -63,7 +66,7 @@ def traiter(racine, theatre, z=13, bloc=8, bornes=None, log=print, verbose_every
             brut, rgb, u0, v0 = charger_region(racine, theatre, grille, tuiles, cache, tx - 1, tx + bloc, ty - 1, ty + bloc)
             if not brut.any():
                 continue
-            lab = classer_region(brut, theatre.reste_au_plus_proche)
+            lab = classer_region(brut, theatre.reste_au_plus_proche, theatre.ouvrir_vegetation)
             # recadrage sur le bloc : les tuiles tx..tx+bloc-1, ty..ty+bloc-1
             gx0 = max(tx, grille.x0)
             gy0 = max(ty, grille.y0)

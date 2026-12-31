@@ -16,6 +16,8 @@ class Theatre:
     cadre_f10: tuple             # ((x_min, x_max), (z_min, z_max)) : bord de l'image F10 a retirer ; None : rien
     transparent_hors_jeu: bool   # un pixel transparent d'une tuile est hors du jeu : ne vote pas, n'est jamais rempli
     reste_au_plus_proche: bool   # un pixel hors classe sans voisin classe prend la classe la plus proche (sinon AUTRE)
+    ouvrir_vegetation: bool      # la vegetation de moins de 3 px de large est hors classe (lignes fines de la carte)
+    frontieres: tuple            # couples (nom de bloc du .sup5, couleur) qui sont des frontieres
     couleurs: tuple              # regles (classe, (canal 'h', 's' ou 'v', comparaison, borne)...) : la derniere qui
                                  # convient l'emporte ; aucune : PARASITE
 
@@ -45,11 +47,15 @@ SYRIA = Theatre(
     # Bord exterieur de l'image de la carte F10 de Syria, mesure sur l'edition syria-20261217 (les sommets du lisere d'eau
     # fictif qui en fait le tour), en metres DCS (x vers le nord, z vers l'est). Les limites de pydcs ne conviennent pas.
     cadre_f10=((-500_491.0, 478_729.0), (-701_456.0, 730_783.0)),
-    transparent_hors_jeu=False, reste_au_plus_proche=False, couleurs=COULEURS_SYRIA)
+    transparent_hors_jeu=False, reste_au_plus_proche=False, ouvrir_vegetation=False, frontieres=(),
+    couleurs=COULEURS_SYRIA)
 
 CAUCASUS = Theatre(
     nom='Caucasus', cle='caucasus', tuiles='alt-caucasus', navaids='Caucasus.json', couleurs_rail=('8',),
     agglomerations_tuiles=True, cadre_f10=None, transparent_hors_jeu=True, reste_au_plus_proche=True,
-    couleurs=COULEURS_CAUCASUS)
+    # sur la carte, le trait fin des lignes `ELT` se mele au sol et prend la teinte du bois
+    ouvrir_vegetation=True,
+    # les blocs `Undef` de couleur 13 sont les frontieres, tracees en rouge sombre
+    frontieres=(('Undef', '13'),), couleurs=COULEURS_CAUCASUS)
 
 THEATRES = {t.nom: t for t in (SYRIA, CAUCASUS)}

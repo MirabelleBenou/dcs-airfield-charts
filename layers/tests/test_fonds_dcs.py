@@ -1,5 +1,6 @@
 """Tests purs de l'outil des couches des theatres (aucun fichier du jeu ni tuile du jeu) :
 python3 -B -m pytest layers/tests/test_fonds_dcs.py"""
+import argparse
 import gzip
 import json
 import math
@@ -113,9 +114,30 @@ class TestParasites(unittest.TestCase):
         lab = np.full((40, 40), C.AUTRE, np.uint8)
         lab[:, 10:12] = C.EAU            # riviere de 2 px
         lab[20:38, 20:38] = C.EAU        # lac
-        out = C.combler_parasites(C.ouvrir_eau(lab, 1), 3)
+        out = C.combler_parasites(C.ouvrir(lab, C.EAU, 1), 3)
         self.assertFalse((out[:15, 10:12] == C.EAU).any())
         self.assertTrue((out[22:36, 22:36] == C.EAU).all())
+
+
+class TestOuvertureVegetation(unittest.TestCase):
+    """Un trait vert de 2 px et un aplat de 20 px dans un sol."""
+
+    def classer(self, theatre):
+        lab = np.full((60, 60), C.AUTRE, np.uint8)
+        lab[:, 10:12] = C.VEGETATION
+        lab[20:40, 30:50] = C.VEGETATION
+        return raster.classer_region(lab, theatre.reste_au_plus_proche, theatre.ouvrir_vegetation)
+
+    def test_au_caucase_le_trait_disparait_et_l_aplat_reste(self):
+        out = self.classer(T.CAUCASUS)
+        self.assertTrue((out[:, 10:12] == C.AUTRE).all())
+        self.assertTrue((out[20:40, 30:50] == C.VEGETATION).all())
+        self.assertEqual(int((out == C.VEGETATION).sum()), 20 * 20)
+
+    def test_en_syria_le_trait_reste(self):
+        out = self.classer(T.SYRIA)
+        self.assertTrue((out[:, 10:12] == C.VEGETATION).all())
+        self.assertTrue((out[20:40, 30:50] == C.VEGETATION).all())
 
 
 class TestCroixHorsClasse(unittest.TestCase):
@@ -177,17 +199,19 @@ class TestPixelTransparent(unittest.TestCase):
                                   theatre.transparent_hors_jeu)
         return lab
 
-    def test_hors_du_jeu_au_caucase(self):
-        lab = self.lire(tuile_rgba((0, 100, '#5b8a5e', 255), (100, 256, '#5b8a5e', 0)), T.CAUCASUS)
-        self.assertTrue((lab[:, :100] == C.VEGETATION).all())
-        self.assertTrue((lab[:, 100:] == C.HORS_JEU).all())
+    def test_hors_du_jeu_au_caucase_sous_le_seuil(self):
+        lab = self.lire(tuile_rgba((0, 100, '#5b8a5e', 255), (100, 150, '#5b8a5e', 128), (150, 200, '#5b8a5e', 127),
+                                   (200, 256, '#5b8a5e', 0)), T.CAUCASUS)
+        self.assertTrue((lab[:, :150] == C.VEGETATION).all())
+        self.assertTrue((lab[:, 150:] == C.HORS_JEU).all())
 
     def test_tuile_en_palette(self):
         from PIL import Image
         im = Image.new('P', (256, 256), 0)
-        im.putpalette([*rvb('#5b8a5e'), *rvb('#5b8a5e')])
-        im.paste(1, (100, 0, 256, 256))
-        im.info['transparency'] = bytes((255, 0))
+        im.putpalette([*rvb('#5b8a5e')] * 3)
+        im.paste(1, (50, 0, 100, 256))
+        im.paste(2, (100, 0, 256, 256))
+        im.info['transparency'] = bytes((255, 128, 127))
         lab = self.lire(im, T.CAUCASUS)
         self.assertTrue((lab[:, :100] == C.VEGETATION).all())
         self.assertTrue((lab[:, 100:] == C.HORS_JEU).all())
@@ -260,6 +284,61 @@ class TestTriRoutesRail(unittest.TestCase):
             avant = [(d / f).read_bytes() for f in ('routes.geojson.gz', 'rail.geojson.gz')]
             F.trier_rail(d, T.SYRIA.couleurs_rail)
             self.assertEqual([(d / f).read_bytes() for f in ('routes.geojson.gz', 'rail.geojson.gz')], avant)
+
+
+class TestFrontieres(unittest.TestCase):
+    ecrire = TestTriRoutesRail.ecrire
+
+    def fichiers(self, d):
+        self.ecrire(d / 'routes.geojson.gz', [('5', 'inconnue', 10), ('12', 'inconnue', 11), ('5', 'inconnue', 14)],
+                    ('couleur', 'classe', 'bloc'))
+        self.ecrire(d / 'autres_Undef.geojson.gz', [('13', 9), ('4', 12), ('13', 20)], ('couleur', 'bloc'))
+
+    def test_un_bloc_sans_couche(self):
+        with tempfile.TemporaryDirectory() as d:
+            d = Path(d)
+            self.fichiers(d)
+            routes = (d / 'routes.geojson.gz').read_bytes()
+            F.ecrire_frontieres(d, d, T.CAUCASUS.frontieres)
+            feats = F.lire_geojson_gz(d / 'frontieres.geojson.gz')['features']
+            self.assertEqual((d / 'routes.geojson.gz').read_bytes(), routes)
+        self.assertEqual([f['properties'] for f in feats],
+                         [{'id': 1, 'couleur': '13', 'bloc': 9}, {'id': 2, 'couleur': '13', 'bloc': 20}])
+
+    def test_un_couple_road_sort_des_routes(self):
+        with tempfile.TemporaryDirectory() as d:
+            d = Path(d)
+            self.fichiers(d)
+            F.ecrire_frontieres(d, d, (('Road', '12'), ('Undef', '13')))
+            routes = F.lire_geojson_gz(d / 'routes.geojson.gz')['features']
+            feats = F.lire_geojson_gz(d / 'frontieres.geojson.gz')['features']
+        self.assertEqual([f['properties'] for f in routes],
+                         [{'id': 1, 'couleur': '5', 'classe': 'inconnue', 'bloc': 10},
+                          {'id': 2, 'couleur': '5', 'classe': 'inconnue', 'bloc': 14}])
+        self.assertEqual([(f['properties']['id'], f['properties']['bloc']) for f in feats], [(1, 9), (2, 11), (3, 20)])
+
+    def test_sans_couple_aucun_fichier(self):
+        with tempfile.TemporaryDirectory() as d:
+            d = Path(d)
+            F.ecrire_frontieres(d, d, T.SYRIA.frontieres)
+            self.assertEqual(list(d.iterdir()), [])
+
+    def test_au_manifeste_apres_les_agglomerations_et_seulement_la(self):
+        noms = ['routes', 'rail', 'cours_eau', 'agglomerations', 'frontieres', 'eau', 'forets', 'pistes']
+        jeu = str(RACINE / 'render' / 'data' / 'game' / 'Caucasus.json')
+        with tempfile.TemporaryDirectory() as d:
+            d = Path(d)
+            for nom in noms:
+                export_couches.ecrire_gz(d / f'{nom}.geojson.gz', export_couches.serialiser([], lambda p: p))
+            for nom in ('noms.csv', 'aerodromes.csv'):
+                (d / nom).write_text('a\n', encoding='utf-8')
+            vide = d / 'noms.csv'
+            a = argparse.Namespace(jeu=jeu, sup5=vide, gn4=vide, towns=vide, bilan=vide)
+            for theatre, attendus in ((T.CAUCASUS, noms), (T.SYRIA, [n for n in noms if n != 'frontieres'])):
+                m = F.manifeste(a, theatre, d, 'x', {'dcs_version': 'x'}, {'routes': [], 'cours_eau': []}, {},
+                                {'release': 'x'}, str(RACINE), '0' * 40)
+                self.assertEqual([f['nom'] for f in m['fichiers']],
+                                 [f'{n}.geojson.gz' for n in attendus] + ['noms.csv', 'aerodromes.csv'])
 
 
 class TestTheatres(unittest.TestCase):
