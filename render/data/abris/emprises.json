@@ -1,5 +1,7 @@
 {
  "liste_blanche": [
+  "AIRFIELDS_BUILDING_23",
+  "AIRFIELDS_BUILDING_33",
   "AIRFIELD_HANGAR_BALTIKA_02",
   "HANGARCOVERED",
   "HANGARCOVERED2",
@@ -37,14 +39,36 @@
   "UKRYTIE"
  ],
  "emprises": {
-  "AIRFIELDS_HANGAR_01": {
-   "n": 10,
+  "AIRFIELDS_BUILDING_23": {
+   "n": 98,
    "x": [
-    -3.5,
-    33.7
+    -6.0,
+    4.1
    ],
    "z": [
-    -95.9,
+    -15.4,
+    16.6
+   ]
+  },
+  "AIRFIELDS_BUILDING_33": {
+   "n": 49,
+   "x": [
+    -15.6,
+    10.9
+   ],
+   "z": [
+    -8.4,
+    1.1
+   ]
+  },
+  "AIRFIELDS_HANGAR_01": {
+   "n": 6,
+   "x": [
+    -3.5,
+    14.2
+   ],
+   "z": [
+    -5.3,
     4.5
    ]
   },
@@ -203,14 +227,14 @@
    ]
   },
   "HANGAR_AKROTIRI": {
-   "n": 36,
+   "n": 32,
    "x": [
-    -74.5,
+    -3.5,
     3.6
    ],
    "z": [
-    -14.2,
-    16.7
+    -3.7,
+    3.6
    ]
   },
   "HANGAR_ARC_BIG": {
@@ -236,14 +260,14 @@
    ]
   },
   "HANGAR_COVER": {
-   "n": 77,
+   "n": 70,
    "x": [
-    -44.4,
+    -7.3,
     24.2
    ],
    "z": [
-    -62.0,
-    3.3
+    -26.2,
+    3.2
    ]
   },
   "HANGAR_COVERED_06": {
@@ -324,7 +348,7 @@
    ]
   },
   "HANGAR_TYPE_2": {
-   "n": 17,
+   "n": 15,
    "x": [
     -15.3,
     10.8
@@ -434,10 +458,10 @@
    ]
   },
   "OPEN_HANGAR_SMALL": {
-   "n": 70,
+   "n": 69,
    "x": [
     -7.4,
-    7.8
+    7.6
    ],
    "z": [
     -4.1,

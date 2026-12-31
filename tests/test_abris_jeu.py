@@ -131,6 +131,13 @@ def test_a_type_off_the_list_is_not_a_shelter_and_a_learned_footprint_replaces_t
     assert got == {2}
 
 
+@pytest.mark.parametrize('kind', ['AIRFIELDS_BUILDING_23', 'AIRFIELDS_BUILDING_33'])
+def test_a_stand_on_a_generic_shelter_object_of_syria_is_a_shelter(kind):
+    base = ('7', [], [(kind, 100.0, 200.0, 0.0)])
+    got, _ = tool.shelters_of(_airdrome((1, 100.0, 200.0), (2, 500.0, 500.0)), base, {})
+    assert got == {1}
+
+
 def test_the_provisional_rule_keeps_a_listed_stand_unless_it_is_in_a_hangar():
     base = ('7', [], [('AIRFIELD_HANGAR_BALTIKA_04', 500.0, 500.0, 0.0), ('NO_FOOTPRINT_TYPE', 900.0, 900.0, 0.0)])
     boxes = {'AIRFIELD_HANGAR_BALTIKA_04': {'n': 9, 'x': [-40.0, 40.0], 'z': [-40.0, 40.0]}}
@@ -187,7 +194,7 @@ def test_the_committed_lists_have_the_expected_totals():
         assert j['format'] == 'dcs-abris-v1' and j['theatre'] == name
         assert all(v == sorted(set(v)) and v for v in j['airdromes'].values())
         got[name] = (sum(len(v) for v in j['airdromes'].values()), len(j['airdromes']))
-    assert got == {'Syria': (1277, 51), 'GermanyColdWar': (1542, 75), 'Caucasus': (283, 9)}
+    assert got == {'Syria': (1281, 51), 'GermanyColdWar': (1517, 68), 'Caucasus': (283, 9)}
 
 
 # ---------- le moteur et la republication ----------

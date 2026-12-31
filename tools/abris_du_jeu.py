@@ -1,6 +1,6 @@
 """Fait les listes d'abris des charts d'apres le decor du jeu (bibliotheque standard seulement).
 
-    python -I tools/abris_du_jeu.py --sonde <dossier des res_emprises2_*.txt> --parkings downloads/parkings \
+    python -I tools/abris_du_jeu.py --sonde <dossier des res_emprises2_*.txt et res_syria_emprises3_*.txt> --parkings downloads/parkings \
         --etiquettes <dossier des listes a l'image> --sortie render/data/abris
 
 Le releve de l'editeur donne, pour chaque objet du decor proche d'un poste, son type, sa position et son cap (le jeu ne donne
@@ -26,7 +26,7 @@ from pathlib import Path
 
 FORMAT = 'dcs-abris-v1'
 # (theatre DCS, prefixe des fichiers du releve, cle de downloads/parkings)
-THEATRES = (('Syria', 'res_emprises2_syria', 'Syria'),
+THEATRES = (('Syria', 'res_syria_emprises3', 'Syria'),
             ('GermanyColdWar', 'res_emprises2_gcw', 'GermanyCW'),
             ('Caucasus', 'res_emprises2_caucasus', 'Caucasus'))
 LABELLED_MAX_M, UNLABELLED_MAX_M = 100.0, 40.0
@@ -40,7 +40,8 @@ WHITELIST = (
     'AIRFIELD_HANGAR_BALTIKA_02', 'TANKCOVER2', 'HANGAR_COVER', 'HANGAR_COVER_F16', 'HANGAR_TYPE_7', 'HANGAR_TYPE_4',
     'HANGAR_TYPE_5', 'HANGAR_8_30X18', 'HANGAR_MILLITARY1', 'HANGAR_MILLITARY2', 'NEVATIM_HANGAR_25X19M',
     'KHMEIMIM_HANGAR_21X27M', 'KONYA_ARC_HANGAR_23X16M', 'OPEN_HANGAR_SMALL', 'OPEN_HANGAR_BIG', 'HANGAR_TYPE_3',
-    'HATZERIM_HANGAR_6ARCH', 'RAMAT_DAVID_HANGAR_ARCH', 'HANGAR_DOUBLE', 'UKRYTIE')
+    'HATZERIM_HANGAR_6ARCH', 'RAMAT_DAVID_HANGAR_ARCH', 'HANGAR_DOUBLE', 'UKRYTIE',
+    'AIRFIELDS_BUILDING_23', 'AIRFIELDS_BUILDING_33')
 WHITE = frozenset(WHITELIST)
 SOURCE = ('Parking stands inside the footprint of a hardened, covered, open, double or multi-bay shelter object of the '
           'scenery of the DCS mission editor (footprints learned from the stands)')
@@ -212,7 +213,7 @@ def write_all(files, emprises, out_dir):
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description="Fait les listes d'abris des charts d'apres le decor du jeu.")
-    ap.add_argument('--sonde', required=True, help='dossier des releves res_emprises2_*.txt')
+    ap.add_argument('--sonde', required=True, help='dossier des releves res_emprises2_*.txt et res_syria_emprises3_*.txt')
     ap.add_argument('--parkings', required=True, help='dossier downloads/parkings (les postes)')
     ap.add_argument('--etiquettes', help="dossier des listes d'abris a l'image (<cle>.json)")
     ap.add_argument('--sortie', required=True, help='dossier de sortie (render/data/abris)')
