@@ -12,6 +12,13 @@ Each version is a GitHub release, tagged `AC-V<major>.<minor>.<patch>`. A new ve
 
 ## Unreleased
 
+**Ship approaches: five new pages.**
+
+- For the carriers of the Nimitz class, the Stennis and the Forrestal: Case I, Case II and Case III, one page each, with the altitudes, the distances and the marshal stack.
+- For helicopters on any flat deck: the Charlie landing pattern and the Delta holding patterns, in metres and km/h first.
+- For the AV-8B on the Tarawa: the Case I pattern down to the vertical landing.
+- The pages are in `downloads/ships/approaches/`. They are good for every theatre: everything is measured from the ship, and the frequencies and headings are left to fill in.
+
 **Hardened shelters: more shelters of Syria come from the game.**
 
 - At Hatzor, Palmachim, Tel Nof, King Abdullah II, Zarqa and other bases of Syria, the shelters have generic names in the game files. They are now on the list of shelter objects, so their stands come from the game and no longer from the F10 image.

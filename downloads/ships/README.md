@@ -49,3 +49,21 @@ The header holds `format`, `source` and `decks`. Each deck holds:
 **Source**: DCS World (Eagle Dynamics), with the version in the `source` field: the spots were read in the game and the outlines drawn from screenshots. Non-commercial use only. Not affiliated with or endorsed by Eagle Dynamics.
 
 The pages are drawn again with `python -I render/build_decks.py --out <folder>`.
+
+## The approach pages
+
+One A5 page for each procedure, good for every theatre: everything is measured from the ship, and the frequencies and headings are left to fill in.
+
+| Page | PDF | Ships |
+|---|---|---|
+| CV-1, Case I: day, visual | [CV-1_Case_I.pdf](approaches/CV-1_Case_I.pdf?raw=true) | Nimitz class (CVN-71 to CVN-75), Stennis, Forrestal |
+| CV-2, Case II: day, through the clouds | [CV-2_Case_II.pdf](approaches/CV-2_Case_II.pdf?raw=true) | Nimitz class (CVN-71 to CVN-75), Stennis, Forrestal |
+| CV-3, Case III: night or instruments | [CV-3_Case_III.pdf](approaches/CV-3_Case_III.pdf?raw=true) | Nimitz class (CVN-71 to CVN-75), Stennis, Forrestal |
+| H-1, helicopters, visual | [H-1_Helicopters.pdf](approaches/H-1_Helicopters.pdf?raw=true) | any flat deck |
+| T-1, Harrier Case I | [T-1_Harrier_Case_I.pdf](approaches/T-1_Harrier_Case_I.pdf?raw=true) | AV-8B on the Tarawa |
+
+**Sources**: DCS Supercarrier Operations Guide, 20 Nov 2024 (CV-1 to CV-3); FM 1-564, 29 Jun 1997 (H-1); AV-8B training mission 9 as printed in Chuck's Guide (T-1). The final bearing, 9° left of the ship heading, is measured on the DCS decks.
+
+These pages are for DCS, not for real-world flying.
+
+The pages are drawn again with `python -I render/build_ship_approaches.py --out <folder>`.
