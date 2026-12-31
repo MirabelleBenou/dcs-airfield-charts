@@ -1,4 +1,4 @@
-"""Pistes et aerodromes depuis le releve du jeu (render/data/game/Syria.json de dcs-airfield-charts) : rectangles de pistes,
+"""Pistes et aerodromes depuis le releve du jeu (render/data/game/<Theatre>.json de dcs-airfield-charts) : rectangles de pistes,
 aerodromes.csv, code OACI. Ni image ni reseau. La projection est celle du decodeur (render/geo.py, parametres de pydcs)."""
 import csv
 import json
@@ -31,9 +31,9 @@ def rectangle_xz(x, z, course, longueur, largeur):
     return p0, p1, coins
 
 
-def charger(chemin):
+def charger(chemin, theatre):
     d = json.loads(Path(chemin).read_text(encoding='utf-8'))
-    if d.get('format') != 'dcs-airfields-v1' or d.get('theatre') != 'Syria':
+    if d.get('format') != 'dcs-airfields-v1' or d.get('theatre') != theatre:
         raise ValueError(f'releve du jeu inattendu : {d.get("format")} / {d.get("theatre")}')
     return d
 
@@ -57,7 +57,7 @@ def pistes(jeu, proj):
 
 
 def oaci_navaids(navaids_json, jeu):
-    """Code OACI de chaque aerodrome a piste : navaids/Syria.json (OurAirports, apparie par position a 3 km par
+    """Code OACI de chaque aerodrome a piste : navaids/<Theatre>.json (OurAirports, apparie par position a 3 km par
     export_navaids.py) lu par `airdromeId`, le meme `id` et le meme nom que le releve du jeu. Au plus un code par aerodrome,
     un aerodrome par code. Renvoie ({id: code}, {'poses', 'ambigus': [(code, [noms])], 'sans_piste_ecartes'})."""
     nav = {a['airdromeId']: a for a in json.loads(Path(navaids_json).read_text(encoding='utf-8'))['airdromes']}

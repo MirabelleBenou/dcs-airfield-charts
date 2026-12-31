@@ -1,4 +1,6 @@
-"""Tests purs de l'outil des couches de Syria (aucun fichier du jeu ni tuile) : python3 -B -m pytest layers/tests/test_fonds_syria.py"""
+"""Tests purs de l'outil des couches des theatres (aucun fichier du jeu ni tuile du jeu) :
+python3 -B -m pytest layers/tests/test_fonds_dcs.py"""
+import gzip
 import json
 import math
 import shutil
@@ -13,14 +15,24 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import classif as C   # noqa: E402
-import fonds_syria as F   # noqa: E402
-import jeu as J       # noqa: E402
-import vecteur as V   # noqa: E402
+import ecrire            # noqa: E402
+import export_couches    # noqa: E402
+import fonds_dcs as F    # noqa: E402
+import jeu as J          # noqa: E402
+import raster            # noqa: E402
+import theatres as T     # noqa: E402
+import vecteur as V      # noqa: E402
+
+RACINE = Path(__file__).resolve().parents[2]
 
 
-def cls(hexa):
+def rvb(hexa):
     h = hexa.lstrip('#')
-    return C.classer_pixel(int(h[0:2], 16), int(h[2:4], 16), int(h[4:6], 16))
+    return int(h[0:2], 16), int(h[2:4], 16), int(h[4:6], 16)
+
+
+def cls(hexa, theatre=T.SYRIA):
+    return C.classer_pixel(*rvb(hexa), theatre.couleurs)
 
 
 class TestClassification(unittest.TestCase):
@@ -44,6 +56,34 @@ class TestClassification(unittest.TestCase):
     def test_parasites(self):
         for c in ('#b13910', '#000000', '#ffffff', '#0000f5', '#35295b'):
             self.assertEqual(cls(c), C.PARASITE, c)
+
+
+class TestCouleursCaucasus(unittest.TestCase):
+    def verifie(self, classe, *couleurs):
+        for c in couleurs:
+            self.assertEqual(cls(c, T.CAUCASUS), classe, c)
+
+    def test_bois(self):
+        self.verifie(C.VEGETATION, '#5b8a5e', '#5b895d')
+
+    def test_sol(self):
+        self.verifie(C.AUTRE, '#659b6a', '#689c6b', '#eee2a6')
+
+    def test_eau(self):
+        self.verifie(C.EAU, '#7ebac6')
+
+    def test_bati(self):
+        self.verifie(C.BATI, '#c68202')
+
+    def test_hors_classe_le_noir_et_le_trait_de_route(self):
+        self.verifie(C.PARASITE, '#000000', '#964f1e')
+
+    def test_blanc_des_sommets(self):
+        self.verifie(C.AUTRE, '#ffffff', '#e0e0e0')
+
+    def test_la_derniere_regle_qui_convient_l_emporte(self):
+        regles = ((C.AUTRE, ('v', '>=', 0.5)), (C.EAU, ('v', '>=', 0.5)))
+        self.assertEqual(C.classer_pixel(200, 200, 200, regles), C.EAU)
 
 
 class TestParasites(unittest.TestCase):
@@ -76,6 +116,160 @@ class TestParasites(unittest.TestCase):
         out = C.combler_parasites(C.ouvrir_eau(lab, 1), 3)
         self.assertFalse((out[:15, 10:12] == C.EAU).any())
         self.assertTrue((out[22:36, 22:36] == C.EAU).all())
+
+
+class TestCroixHorsClasse(unittest.TestCase):
+    """Une croix hors classe de 40 px (bras de 10 px : son centre n'a aucun pixel classe a 3 px) dans un aplat."""
+
+    def croix(self, aplat):
+        lab = np.full((80, 80), aplat, np.uint8)
+        lab[20:60, 35:45] = C.PARASITE
+        lab[35:45, 20:60] = C.PARASITE
+        return lab
+
+    def test_au_caucase_la_classe_la_plus_proche(self):
+        for aplat in (C.VEGETATION, C.EAU, C.BATI):
+            out = raster.classer_region(self.croix(aplat), T.CAUCASUS.reste_au_plus_proche)
+            self.assertTrue((out == aplat).all(), aplat)
+
+    def test_en_syria_autre(self):
+        out = raster.classer_region(self.croix(C.VEGETATION), T.SYRIA.reste_au_plus_proche)
+        self.assertEqual(out[40, 40], C.AUTRE)
+        self.assertEqual(out[20, 35], C.VEGETATION)
+        self.assertFalse((out == C.PARASITE).any())
+
+    def test_le_plus_proche_ignore_le_hors_jeu(self):
+        lab = np.full((60, 60), C.HORS_JEU, np.uint8)
+        lab[:, 20:40] = C.PARASITE
+        lab[:, 40:] = C.VEGETATION
+        out = C.combler_parasites(lab, 3, au_plus_proche=True)
+        self.assertTrue((out[:, 20:] == C.VEGETATION).all())
+        self.assertTrue((out[:, :20] == C.HORS_JEU).all())
+
+    def test_sans_aucun_pixel_classe_autre(self):
+        lab = np.full((20, 20), C.PARASITE, np.uint8)
+        self.assertTrue((C.combler_parasites(lab, 3, au_plus_proche=True) == C.AUTRE).all())
+
+
+XT, YT = 5051, 3010          # une tuile z13 vers 43 N, 42 E
+
+
+def poser_tuile(racine, dossier, image):
+    chemin = Path(racine) / dossier / '13' / str(XT)
+    chemin.mkdir(parents=True, exist_ok=True)
+    image.save(chemin / f'{YT}.png')
+
+
+def tuile_rgba(*bandes):
+    """Bandes verticales (colonne de debut, colonne de fin, '#rrggbb', alpha) sur une tuile 256 x 256."""
+    from PIL import Image
+    a = np.zeros((256, 256, 4), np.uint8)
+    for c0, c1, hexa, alpha in bandes:
+        a[:, c0:c1] = (*rvb(hexa), alpha)
+    return Image.fromarray(a, 'RGBA')
+
+
+class TestPixelTransparent(unittest.TestCase):
+    def lire(self, image, theatre):
+        with tempfile.TemporaryDirectory() as d:
+            poser_tuile(d, theatre.tuiles, image)
+            lab, _ = V.lire_tuile(d, theatre.tuiles, 13, XT, YT, lambda r: C.classer_rgb(r, theatre.couleurs),
+                                  theatre.transparent_hors_jeu)
+        return lab
+
+    def test_hors_du_jeu_au_caucase(self):
+        lab = self.lire(tuile_rgba((0, 100, '#5b8a5e', 255), (100, 256, '#5b8a5e', 0)), T.CAUCASUS)
+        self.assertTrue((lab[:, :100] == C.VEGETATION).all())
+        self.assertTrue((lab[:, 100:] == C.HORS_JEU).all())
+
+    def test_tuile_en_palette(self):
+        from PIL import Image
+        im = Image.new('P', (256, 256), 0)
+        im.putpalette([*rvb('#5b8a5e'), *rvb('#5b8a5e')])
+        im.paste(1, (100, 0, 256, 256))
+        im.info['transparency'] = bytes((255, 0))
+        lab = self.lire(im, T.CAUCASUS)
+        self.assertTrue((lab[:, :100] == C.VEGETATION).all())
+        self.assertTrue((lab[:, 100:] == C.HORS_JEU).all())
+
+    def test_en_syria_la_couleur_du_pixel_compte_comme_avant(self):
+        lab = self.lire(tuile_rgba((0, 100, '#877019', 255), (100, 256, '#877019', 0)), T.SYRIA)
+        self.assertTrue((lab == C.VEGETATION).all())
+
+    def test_ni_rempli_ni_sous_un_polygone(self):
+        with tempfile.TemporaryDirectory() as d:
+            poser_tuile(d, 'alt-caucasus', tuile_rgba((0, 100, '#5b8a5e', 255), (100, 104, '#000000', 255),
+                                                      (104, 256, '#5b8a5e', 0)))
+            _, finis, pixels = raster.traiter(d, T.CAUCASUS, 13, 8, log=lambda *a: None, verbose_every=0)
+        self.assertEqual(pixels['hors_jeu'], 152 * 256)
+        self.assertEqual(pixels['hors_classe'], 4 * 256)
+        p, = finis['vegetation']
+        self.assertEqual((int(p['ext'][:, 0].min()), int(p['ext'][:, 0].max())), (0, 104))
+
+
+class TestBati(unittest.TestCase):
+    """Le bati des tuiles s'ecrit dans agglomerations.geojson.gz, a la teinte mediane ; en Syria l'outil ne l'ecrit pas."""
+
+    def test_agglomerations_depuis_les_tuiles(self):
+        with tempfile.TemporaryDirectory() as d:
+            d = Path(d)
+            poser_tuile(d, 'alt-caucasus', tuile_rgba((0, 100, '#c68202', 255), (100, 200, '#7ebac6', 255),
+                                                      (200, 256, '#5b8a5e', 255)))
+            _, pixels, comptes = F.vegetation_et_eau(T.CAUCASUS, d, 8, d, lambda *a: None, str(RACINE))
+            feats = F.lire_geojson_gz(d / 'agglomerations.geojson.gz')['features']
+        self.assertEqual(comptes, {'forets': 1, 'eau': 1, 'agglomerations': 1})
+        self.assertEqual([f['properties'] for f in feats], [{'id': 1, 'couleur': '#c68202'}])
+        self.assertEqual(pixels['bati'], 100 * 256)
+
+
+class TestTriRoutesRail(unittest.TestCase):
+    def ecrire(self, chemin, feats, cles):
+        lignes = [{'props': {'id': i, **dict(zip(cles, f))}, 'type': 'LineString',
+                   'coords': [(42.0 + i / 10, 43.1234567), (42.5, 43.0)]} for i, f in enumerate(feats, 1)]
+        export_couches.ecrire_gz(chemin, export_couches.serialiser(lignes, lambda p: p))
+
+    def fichiers(self, d):
+        self.ecrire(d / 'routes.geojson.gz', [('5', 'inconnue', 10), ('8', 'inconnue', 11), ('5', 'inconnue', 12),
+                                              ('8', 'inconnue', 14)], ('couleur', 'classe', 'bloc'))
+        self.ecrire(d / 'rail.geojson.gz', [('11', 13)], ('couleur', 'bloc'))
+
+    def test_les_couleurs_de_rail_passent_au_rail(self):
+        with tempfile.TemporaryDirectory() as d:
+            d = Path(d)
+            self.fichiers(d)
+            avant = F.lire_geojson_gz(d / 'routes.geojson.gz')['features']
+            F.trier_rail(d, ('8',))
+            routes = F.lire_geojson_gz(d / 'routes.geojson.gz')['features']
+            rail = F.lire_geojson_gz(d / 'rail.geojson.gz')['features']
+            texte = gzip.decompress((d / 'rail.geojson.gz').read_bytes()).decode('utf-8')
+        self.assertEqual([f['properties'] for f in routes],
+                         [{'id': 1, 'couleur': '5', 'classe': 'inconnue', 'bloc': 10},
+                          {'id': 2, 'couleur': '5', 'classe': 'inconnue', 'bloc': 12}])
+        self.assertEqual([f['properties'] for f in rail],
+                         [{'id': 1, 'couleur': '8', 'bloc': 11}, {'id': 2, 'couleur': '11', 'bloc': 13},
+                          {'id': 3, 'couleur': '8', 'bloc': 14}])
+        self.assertEqual([f['id'] for f in routes], [1, 2])
+        self.assertEqual([f['id'] for f in rail], [1, 2, 3])
+        self.assertEqual(routes[1]['geometry'], avant[2]['geometry'])
+        self.assertIn('43.1234567', texte)
+
+    def test_sans_couleur_de_rail_rien_n_est_reecrit(self):
+        with tempfile.TemporaryDirectory() as d:
+            d = Path(d)
+            self.fichiers(d)
+            avant = [(d / f).read_bytes() for f in ('routes.geojson.gz', 'rail.geojson.gz')]
+            F.trier_rail(d, T.SYRIA.couleurs_rail)
+            self.assertEqual([(d / f).read_bytes() for f in ('routes.geojson.gz', 'rail.geojson.gz')], avant)
+
+
+class TestTheatres(unittest.TestCase):
+    def test_theatre_inconnu_refuse_en_une_phrase(self):
+        with self.assertRaises(SystemExit) as cm:
+            F.main(['--theatre', 'Nevada', '--sup5', 'a', '--gn4', 'b', '--towns', 'c', '--tuiles', 'd', '--sortie', 'e'])
+        message = str(cm.exception)
+        self.assertNotIn('\n', message)
+        for nom in ('Nevada', 'Syria', 'Caucasus'):
+            self.assertIn(nom, message)
 
 
 class TestVecteur(unittest.TestCase):
@@ -252,13 +446,13 @@ class TestCommitDuDepot(unittest.TestCase):
         bilan = self.racine.parent / (self.racine.name + '_bilan.json')
         bilan.write_text(json.dumps({'release': 'x'}), encoding='utf-8')
         self.addCleanup(bilan.unlink)
-        return ['--sup5', 'a', '--gn4', 'b', '--towns', 'c', '--tuiles', 'd', '--sortie', str(sortie), '--bilan', str(bilan)]
+        return ['--theatre', 'Syria', '--sup5', 'a', '--gn4', 'b', '--towns', 'c', '--tuiles', 'd', '--sortie', str(sortie), '--bilan', str(bilan)]
 
     def test_arbre_modifie_aucun_manifeste(self):
         (self.racine / 'layers' / 'outil.py').write_text('x = 2\n', encoding='utf-8')
         sortie = self.racine.parent / (self.racine.name + '_sortie')
         self.addCleanup(shutil.rmtree, sortie, True)
-        with mock.patch.object(F, 'RACINE', self.racine), mock.patch.object(F, 'JEU_DEFAUT', self.jeu):
+        with mock.patch.object(F, 'RACINE', self.racine):
             with self.assertRaises(SystemExit):
                 F.main(self._argv(sortie))
         self.assertFalse((sortie / 'MANIFESTE.json').exists())
@@ -271,7 +465,7 @@ class TestCommitDuDepot(unittest.TestCase):
             (self.racine / 'layers' / 'outil.py').write_text('x = 3\n', encoding='utf-8')
             return {'routes': [], 'cours_eau': []}
 
-        with mock.patch.object(F, 'RACINE', self.racine), mock.patch.object(F, 'JEU_DEFAUT', self.jeu), \
+        with mock.patch.object(F, 'RACINE', self.racine), \
                 mock.patch.object(F, 'couches_du_sup5', modifie), \
                 mock.patch.object(F, 'vegetation_et_eau', lambda *a, **k: (None, {}, {})), \
                 mock.patch.object(F, 'pistes_et_aerodromes', lambda *a, **k: ({'dcs_version': 'x'}, 0, 0, {})):
@@ -289,15 +483,14 @@ class TestClasses(unittest.TestCase):
 class TestEau(unittest.TestCase):
     """Le bord de la carte et la mer : polygones synthetiques en metres DCS (le `vers_xz` est l'identite)."""
 
-    X0, X1 = F.CADRE_F10_X
-    Z0, Z1 = F.CADRE_F10_Z
+    (X0, X1), (Z0, Z1) = T.SYRIA.cadre_f10
 
     @staticmethod
     def rect(x0, x1, z0, z1):
         return {'ext': np.array([[x0, z0], [x1, z0], [x1, z1], [x0, z1]], float), 'holes': []}
 
     def trier(self, polys):
-        return F.trier_eau(polys, lambda r: np.asarray(r, float))
+        return F.trier_eau(polys, lambda r: np.asarray(r, float), T.SYRIA.cadre_f10)
 
     def test_mince_dans_la_bande_est_retire(self):
         p = self.rect(self.X0 + 500, self.X0 + 5000, self.Z0 + 100, self.Z1 - 100)
@@ -315,6 +508,11 @@ class TestEau(unittest.TestCase):
         # sommets a 5 000 m du cote nord, ou du cote est : tous dans la bande
         p = {'ext': np.array([[self.X1 - 5000, 0.0], [self.X1 - 100, 0.0], [self.X1 - 100, 20000.0]], float), 'holes': []}
         self.assertEqual(self.trier([p])[2], 1)
+
+    def test_sans_cadre_rien_n_est_retire(self):
+        p = self.rect(self.X0 + 500, self.X0 + 5000, self.Z0 + 100, self.Z1 - 100)
+        gardes, _, retires = F.trier_eau([p], lambda r: np.asarray(r, float), T.CAUCASUS.cadre_f10)
+        self.assertEqual((len(gardes), retires), (1, 0))
 
     def test_grande_aire_mer_petite_aire_lac(self):
         mer = self.rect(0, 100_000, 0, 100_000)    # 10 000 km2
@@ -336,8 +534,6 @@ class TestEau(unittest.TestCase):
         self.assertAlmostEqual(F.aire_m2(r[::-1], []), 2e6)
 
     def test_les_id_restent_consecutifs_sur_les_gardes(self):
-        import gzip
-        import ecrire
         bord = self.rect(self.X0 + 100, self.X0 + 4000, self.Z0 + 100, self.Z1 - 100)
         a = self.rect(1000, 2000, 1000, 2000)
         b = self.rect(5000, 6000, 1000, 2000)

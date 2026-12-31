@@ -54,9 +54,9 @@ class Grille:
         return float(w), float(s), float(e), float(n)
 
 
-def grille_des_tuiles(racine, z):
-    """Lit l'arborescence <racine>/alt-syria/<z>/<x>/<y>.png : emprise et ensemble des tuiles presentes."""
-    base = os.path.join(racine, 'alt-syria', str(z))
+def grille_des_tuiles(racine, dossier, z):
+    """Lit l'arborescence <racine>/<dossier>/<z>/<x>/<y>.png : emprise et ensemble des tuiles presentes."""
+    base = os.path.join(racine, dossier, str(z))
     if not os.path.isdir(base):
         raise FileNotFoundError(f'pas de tuiles au niveau {z} : {base}')
     tuiles = set()
@@ -73,11 +73,12 @@ def grille_des_tuiles(racine, z):
 
 # ----------------------------------------------------------------------------- tuiles
 
-def lire_tuile(racine, z, x, y, classer_rgb):
+def lire_tuile(racine, dossier, z, x, y, classer_rgb, transparent_hors_jeu=False):
     """-> (etiquettes uint8 (256, 256), rgb uint8 (256, 256, 3)) ou None si la tuile n'existe pas.
-    Les tuiles sont en palette : on ne classe que les entrees de la palette (une table de 256 entrees)."""
+    Une tuile en palette : on ne classe que les entrees de la palette (une table de 256 entrees). Si
+    `transparent_hors_jeu`, un pixel entierement transparent (alpha 0) est hors du jeu (etiquette 0)."""
     from PIL import Image
-    p = os.path.join(racine, 'alt-syria', str(z), str(x), f'{y}.png')
+    p = os.path.join(racine, dossier, str(z), str(x), f'{y}.png')
     if not os.path.exists(p):
         return None
     im = Image.open(p)
@@ -88,9 +89,13 @@ def lire_tuile(racine, z, x, y, classer_rgb):
         idx = np.array(im)
         rgb = pal[idx]
         lut = classer_rgb(pal)
-        return lut[idx], rgb
-    rgb = np.array(im.convert('RGB'))
-    return classer_rgb(rgb), rgb
+        lab = lut[idx]
+    else:
+        rgb = np.array(im.convert('RGB'))
+        lab = classer_rgb(rgb)
+    if transparent_hors_jeu:
+        lab[np.array(im.convert('RGBA'))[..., 3] == 0] = 0
+    return lab, rgb
 
 
 # ----------------------------------------------------------------------------- anneaux

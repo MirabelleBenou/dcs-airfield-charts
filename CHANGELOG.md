@@ -12,6 +12,12 @@ Each version is a GitHub release, tagged `AC-V<major>.<minor>.<patch>`. A new ve
 
 ## Unreleased
 
+**DCS map layers: the Caucasus joins Syria.**
+
+- `layers/fonds_dcs.py --theatre Caucasus` makes the map layers of the Caucasus: roads, railways, rivers, forests, water, built-up areas, runways and airfields. It replaces `layers/fonds_syria.py`. The layers of Syria do not change.
+- On the Caucasus, the built-up areas are read from the colours of the F10 map: the town outlines of the game files cover only half of them.
+- The F10 map tiles used for the Caucasus come from [DCS Olympus](https://github.com/Pax1601/DCSOlympus).
+
 **Ship approaches: five new pages.**
 
 - For the carriers of the Nimitz class, the Stennis and the Forrestal: Case I, Case II and Case III, one page each, with the altitudes, the distances and the marshal stack.

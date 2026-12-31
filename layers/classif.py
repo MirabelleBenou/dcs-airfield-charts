@@ -1,32 +1,22 @@
-"""Classification des pixels d'une tuile Alt de Syria : vegetation, eau, autre, parasite.
+"""Classification des pixels d'une tuile Alt : vegetation, eau, bati, autre, parasite.
 
 Module pur (numpy, plus scipy/OpenCV pour le voisinage). Les classes sont des DOMAINES DE TEINTE ET DE SATURATION dans
-l'espace HSV (teinte H en degres 0-360, saturation S et valeur V entre 0 et 1), mesures sur les quatre zones de
-reference. Aucune liste de couleurs exactes.
+l'espace HSV (teinte H en degres 0-360, saturation S et valeur V entre 0 et 1), donnes par le descripteur du theatre
+(theatres.py). Aucune liste de couleurs exactes.
 
 Codes des etiquettes (uint8) :
-  0 = HORS_JEU   pas de tuile (hors de l'emprise servie) : ne vote pas, n'est jamais rempli ;
-  1 = VEGETATION ;  2 = EAU ;  3 = AUTRE (sol, ocre du relief, champs, urbain) ;
+  0 = HORS_JEU   pas de tuile (hors de l'emprise servie), ou pixel transparent sur les theatres qui le disent : ne vote
+                 pas, n'est jamais rempli ;
+  1 = VEGETATION ;  2 = EAU ;  3 = AUTRE (sol, ocre du relief, champs, urbain) ;  4 = BATI (theatres qui le distinguent) ;
   255 = PARASITE  couleur hors de toute classe (traits de routes, de rail, de cours d'eau ; icones ; noms ; pictogrammes).
 """
+import operator
+
 import numpy as np
 
-HORS_JEU, VEGETATION, EAU, AUTRE, PARASITE = 0, 1, 2, 3, 255
-
-# --- les domaines mesures (HSV) -------------------------------------------------------------------------------------
-# vegetation : teintes olive a vert (H 47-90) saturees. La vegetation ombree par le relief baisse en V (0,29 a 0,58), pas
-#   en teinte ; l'ocre du relief reste a H 34-44. Le trait de courbe de niveau clair sur la foret garde la teinte olive.
-VEG_H = (47.0, 90.0)
-VEG_S_MIN = 0.40
-VEG_V_MIN = 0.12
-# eau : le bleu-vert de la mer et des lacs (H 184,7 ; S 0,75 ; V 0,54) ; le bleu franc des icones (H 240) n'en est pas.
-EAU_H = (165.0, 215.0)
-EAU_S_MIN = 0.35
-EAU_V_MIN = 0.25
-# autre : les teintes chaudes (orange urbain H 34 ; ocre du relief H 34-44 ; champs et sol clair H 43-46).
-AUTRE_H = (20.0, 47.0)
-AUTRE_S_MIN = 0.25
-AUTRE_V_MIN = 0.20
+HORS_JEU, VEGETATION, EAU, AUTRE, BATI, PARASITE = 0, 1, 2, 3, 4, 255
+CLASSEES = (VEGETATION, EAU, AUTRE, BATI)         # les classes qui votent ; a egalite, la premiere l'emporte
+COMPARAISONS = {'>=': operator.ge, '>': operator.gt, '<=': operator.le, '<': operator.lt}
 
 
 def hsv(rgb):
@@ -49,18 +39,21 @@ def hsv(rgb):
     return h.astype(np.float32), s.astype(np.float32), mx.astype(np.float32)
 
 
-def classer_rgb(rgb):
-    """rgb (..., 3) uint8 -> etiquettes uint8 (VEGETATION, EAU, AUTRE ou PARASITE)."""
-    h, s, v = hsv(rgb)
-    out = np.full(h.shape, PARASITE, np.uint8)
-    out[(h >= AUTRE_H[0]) & (h < AUTRE_H[1]) & (s >= AUTRE_S_MIN) & (v >= AUTRE_V_MIN)] = AUTRE
-    out[(h >= VEG_H[0]) & (h <= VEG_H[1]) & (s >= VEG_S_MIN) & (v >= VEG_V_MIN)] = VEGETATION
-    out[(h >= EAU_H[0]) & (h <= EAU_H[1]) & (s >= EAU_S_MIN) & (v >= EAU_V_MIN)] = EAU
+def classer_rgb(rgb, regles):
+    """rgb (..., 3) uint8 -> etiquettes uint8. `regles` : les domaines de couleur d'un theatre (theatres.py), la derniere
+    qui convient l'emporte ; aucune : PARASITE."""
+    canaux = dict(zip('hsv', hsv(rgb)))
+    out = np.full(canaux['h'].shape, PARASITE, np.uint8)
+    for classe, *bornes in regles:
+        convient = True
+        for canal, comparaison, borne in bornes:
+            convient = convient & COMPARAISONS[comparaison](canaux[canal], borne)
+        out[convient] = classe
     return out
 
 
-def classer_pixel(r, g, b):
-    return int(classer_rgb(np.array([[r, g, b]], np.uint8))[0])
+def classer_pixel(r, g, b, regles):
+    return int(classer_rgb(np.array([[r, g, b]], np.uint8), regles)[0])
 
 
 def _disque(rayon):
@@ -69,24 +62,33 @@ def _disque(rayon):
     return (xx * xx + yy * yy <= rayon * rayon + 0.5).astype(np.float32)
 
 
-def combler_parasites(lab, rayon=3):
-    """Un pixel PARASITE prend la classe majoritaire (VEGETATION, EAU, AUTRE) des pixels classes de son voisinage de
-    `rayon` pixels (disque) ; a egalite, la plus petite etiquette. Un parasite sans voisin classe devient AUTRE
-    (trait plus large que le voisinage : route, grand pictogramme). HORS_JEU ne vote pas et reste HORS_JEU."""
+def combler_parasites(lab, rayon=3, au_plus_proche=False):
+    """Un pixel PARASITE prend la classe majoritaire (CLASSEES) des pixels classes de son voisinage de `rayon` pixels
+    (disque) ; a egalite, la plus petite etiquette. Un parasite sans voisin classe (trait plus large que le voisinage :
+    route, grand pictogramme) devient AUTRE, ou, si `au_plus_proche`, prend la classe du pixel classe le plus proche
+    (AUTRE s'il n'y en a aucun). HORS_JEU ne vote pas et reste HORS_JEU."""
     import cv2
     par = lab == PARASITE
     if not par.any():
         return lab
     k = _disque(rayon)
     cnt = []
-    for c in (VEGETATION, EAU, AUTRE):
+    for c in CLASSEES:
         cnt.append(cv2.filter2D((lab == c).astype(np.float32), -1, k, borderType=cv2.BORDER_CONSTANT))
     cnt = np.stack(cnt)
     best = cnt.argmax(axis=0)
     has = cnt.max(axis=0) > 0.5
     out = lab.copy()
-    cls = np.array([VEGETATION, EAU, AUTRE], np.uint8)
+    cls = np.array(CLASSEES, np.uint8)
     out[par] = np.where(has[par], cls[best[par]], AUTRE)
+    if au_plus_proche:
+        seuls = par & ~has
+        if seuls.any():
+            classes = np.isin(lab, cls)
+            if classes.any():
+                from scipy import ndimage
+                iy, ix = ndimage.distance_transform_edt(~classes, return_distances=False, return_indices=True)
+                out[seuls] = lab[iy[seuls], ix[seuls]]
     return out
 
 

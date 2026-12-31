@@ -175,10 +175,10 @@ Blocs par nom, toutes couches confondues (lus, non comptés par recherche) : Syr
   de latitude de −0,001° à +0,004°, de longitude de −0,009° à +0,007° à la couche 4, soit jusqu'à 0,5 à 0,8 km) alors que
   la grille MGRS, elle, est exacte à 0,4 m : le graticule est dessiné dans un autre repère géodésique (non établi).
 - `Road` regroupe plusieurs `colorIndex` : Syria 5 ; GermanyColdWar 5, 11 et 12 ; Caucasus 5 et 8 (et 5 en `TRI`, de petits
-  polygones).
-- **GermanyColdWar n'a ni `River` ni `Rail`** (aucun bloc de ces noms, aucun cours d'eau ni voie ferrée sous un autre nom
-  ou une autre couleur) : le tracé complet des couleurs de `Road` (couche 1) montre que 5 et 11 sont deux réseaux de routes
-  qui couvrent la même région centrale (la 11 en longues lignes droites, la 5 plus sinueuse), et que 12 est le **contour de
-  pays** (frontières, tracé fermé qui entoure la région routière), pas des routes. Rien ne suit les vallées.
+  polygones). Toutes ne sont pas des routes : vérifié sur la carte F10, la couleur 8 de Caucasus et la 11 de
+  GermanyColdWar sont la **voie ferrée** (trait noir), la 5 les routes ; la 12 de GermanyColdWar est le tracé des
+  frontières (contour de pays, fermé).
+- **GermanyColdWar a donc bien des voies ferrées, sous le nom `Road`** ; elle n'a pas de cours d'eau (aucun bloc `River`,
+  aucun cours d'eau sous un autre nom ou une autre couleur).
 
 - Le décodeur reste en bibliothèque standard ; il ne convertit pas en latitude et longitude (`layers/export_couches.py` le fait).

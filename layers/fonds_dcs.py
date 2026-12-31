@@ -1,16 +1,22 @@
 #!/usr/bin/env python3
-"""Fabrique l'edition `couches-dcs-v1.3` des couches de Syria (couches DCS neutres, WGS84).
+"""Fabrique l'edition `couches-dcs-v1.4` des couches d'un theatre (couches DCS neutres, WGS84).
 
-  python3 -I layers/fonds_syria.py --sup5 <Syria.sup5> --gn4 <Syria.gn4> --towns <towns.lua>
-        --tuiles <dossier qui contient alt-syria/13/...> --sortie <dossier de l'edition, par ex. syria-<AAAAMMJJ>/>
-        [--jeu <render/data/game/Syria.json>] [--geo <racine du depot>]
+  python3 -I layers/fonds_dcs.py --theatre <nom DCS> --sup5 <nom>.sup5 --gn4 <nom>.gn4 --towns <towns.lua>
+        --tuiles <dossier qui contient <tuiles du theatre>/13/...> --sortie <dossier de l'edition, par ex. <cle>-<AAAAMMJJ>/>
+        [--jeu <render/data/game/<nom>.json>] [--geo <racine du depot>]
+
+Les theatres connus et ce qui est propre a chacun sont dans layers/theatres.py.
 
 Le manifeste cite le commit du depot qui porte `layers/` (`git rev-parse HEAD`) : un arbre modifie sous `layers/` ou sur le
-releve du jeu (`render/data/game/Syria.json`, lu dans le meme arbre) refuse de produire l'edition.
+releve du jeu (`render/data/game/<nom>.json`, lu dans le meme arbre) refuse de produire l'edition.
 
-Routes, rail, cours d'eau, agglomerations, noms : le decodeur (sup5.py, gn4.py, export_couches.py), classe `inconnue`.
-Vegetation et eau : tuiles Alt (classes de couleur). Pistes et aerodromes : releve du jeu. Dependances : numpy, scipy, opencv,
-Pillow, pyproj, pydcs (decodeur), matplotlib (image de controle du decodeur), shapely, rasterio.
+Routes, rail, cours d'eau, agglomerations, noms : le decodeur (sup5.py, gn4.py, export_couches.py), classe `inconnue` ;
+les blocs `Road` d'une couleur de voie ferree passent au rail. Vegetation, eau et, selon le theatre, agglomerations :
+tuiles Alt (classes de couleur). Pistes et aerodromes : releve du jeu. Dependances : numpy, scipy, opencv, Pillow, pyproj,
+pydcs (decodeur), matplotlib (image de controle du decodeur), shapely, rasterio.
+
+Contrat `couches-dcs-v1.4` : `agglomerations` peut venir des tuiles, sa `couleur` est alors `#rrggbb` (teinte mediane) et
+non un `colorIndex` du .sup5 ; un fichier de frontieres est facultatif (cet outil n'en ecrit pas).
 """
 import argparse
 import gzip
@@ -29,13 +35,13 @@ import numpy as np
 HERE = Path(__file__).resolve().parent
 RACINE = HERE.parent                 # racine du depot : layers/ y est
 DECODEUR = HERE
-JEU_DEFAUT = RACINE / 'render' / 'data' / 'game' / 'Syria.json'
 sys.path.insert(0, str(HERE))
-import ecrire     # noqa: E402
-import jeu as J   # noqa: E402
-import raster     # noqa: E402
+import ecrire         # noqa: E402
+import jeu as J       # noqa: E402
+import raster         # noqa: E402
+import theatres as T  # noqa: E402
 
-CONTRAT = 'couches-dcs-v1.3'
+CONTRAT = 'couches-dcs-v1.4'
 PYDCS = '84f6335 (parametres de projection de render/geo.py, dcs-airfield-charts c5d5c8a ; pydcs 1.0.0 installe, utilise seulement par l\'image de controle du decodeur)'
 CLES_MANIFESTE = ['contrat', 'theatre', 'edition', 'dcs', 'sources', 'projection', 'outil', 'classes', 'agglomerations',
                   'fichiers', 'relief']
@@ -65,21 +71,51 @@ def ecrire_gz_texte(chemin, morceaux):
     return n
 
 
-def couches_du_sup5(sup5, gn4, towns, geo, sortie, log):
-    """Le decodeur produit routes, rail, cours_eau, agglomerations et noms.csv (memes fichiers, memes id) ; la classe est
-    `inconnue` (sup5.CLASSES est vide). Renvoie les couleurs rencontrees par fichier."""
+def choisir_theatre(nom):
+    """Descripteur du theatre `nom` ; un theatre inconnu est refuse en une phrase qui nomme les theatres connus."""
+    if nom not in T.THEATRES:
+        raise SystemExit(f'theatre inconnu : {nom} ; les theatres connus sont {", ".join(T.THEATRES)}')
+    return T.THEATRES[nom]
+
+
+def trier_rail(sortie, couleurs_rail):
+    """Les lignes de routes.geojson.gz dont la couleur est de la voie ferree passent a rail.geojson.gz. Dans chaque fichier
+    l'ordre du decodeur (celui des blocs) est garde et `id` repart de 1. Sans couleur de rail, rien n'est reecrit."""
+    if not couleurs_rail:
+        return
+    import export_couches
+    routes = lire_geojson_gz(sortie / 'routes.geojson.gz')['features']
+    rail = lire_geojson_gz(sortie / 'rail.geojson.gz')['features']
+    passent = [f for f in routes if f['properties']['couleur'] in couleurs_rail]
+    restent = [f for f in routes if f['properties']['couleur'] not in couleurs_rail]
+    rail = sorted(rail + passent, key=lambda f: f['properties']['bloc'])
+    for nom, feats, cles in (('routes', restent, ('couleur', 'classe', 'bloc')), ('rail', rail, ('couleur', 'bloc'))):
+        lignes = [{'props': {'id': i, **{k: f['properties'][k] for k in cles}}, 'type': f['geometry']['type'],
+                   'coords': [tuple(p) for p in f['geometry']['coordinates']]} for i, f in enumerate(feats, 1)]
+        # les coordonnees sont deja des longitudes et latitudes : aucune conversion
+        export_couches.ecrire_gz(sortie / f'{nom}.geojson.gz', export_couches.serialiser(lignes, lambda points: points))
+
+
+def couches_du_sup5(theatre, sup5, gn4, towns, geo, sortie, log):
+    """Le decodeur produit routes, rail, cours_eau, agglomerations (si le theatre les prend au .sup5) et noms.csv (memes
+    fichiers, memes id) ; la classe est `inconnue` (sup5.CLASSES est vide). La voie ferree rangee dans `Road` passe au
+    rail. Renvoie les couleurs rencontrees par fichier."""
     sys.path.insert(0, str(DECODEUR))
     import export_couches
     with tempfile.TemporaryDirectory(prefix='fonds_jeu_') as tj, tempfile.TemporaryDirectory(prefix='fonds_dec_') as td:
-        carte = Path(tj) / 'Mods' / 'terrains' / 'Syria' / 'map'
+        carte = Path(tj) / 'Mods' / 'terrains' / theatre.nom / 'map'
         carte.mkdir(parents=True)
-        for src, nom in ((sup5, 'Syria.sup5'), (gn4, 'Syria.gn4'), (towns, 'towns.lua')):
+        for src, nom in ((sup5, f'{theatre.nom}.sup5'), (gn4, f'{theatre.nom}.gn4'), (towns, 'towns.lua')):
             os.symlink(os.path.abspath(src), carte / nom)
-        export_couches.exporter_theatre('Syria', tj, geo, td, verbose=False)
-        out = Path(td) / 'Syria'
-        for f in ('routes', 'rail', 'cours_eau', 'agglomerations'):
+        export_couches.exporter_theatre(theatre.nom, tj, geo, td, verbose=False)
+        out = Path(td) / theatre.nom
+        fichiers = ['routes', 'rail', 'cours_eau']
+        if not theatre.agglomerations_tuiles:
+            fichiers.append('agglomerations')
+        for f in fichiers:
             shutil.copy(out / f'{f}.geojson.gz', sortie / f'{f}.geojson.gz')
         shutil.copy(out / 'noms.csv', sortie / 'noms.csv')
+    trier_rail(sortie, theatre.couleurs_rail)
     couleurs = {}
     for f in ('routes', 'cours_eau'):
         feats = lire_geojson_gz(sortie / f'{f}.geojson.gz')['features']
@@ -91,10 +127,6 @@ def couches_du_sup5(sup5, gn4, towns, geo, sortie, log):
     return couleurs
 
 
-# Bord exterieur de l'image de la carte F10 de Syria, mesure sur l'edition syria-20261217 (les sommets du lisere d'eau
-# fictif qui en fait le tour), en metres DCS (x vers le nord, z vers l'est). Les limites de pydcs ne conviennent pas.
-CADRE_F10_X = (-500_491.0, 478_729.0)
-CADRE_F10_Z = (-701_456.0, 730_783.0)
 # Un polygone d'eau dont tous les sommets de l'anneau exterieur sont a cette distance (m) au plus d'un cote du cadre
 # est le bord de l'image, pas de l'eau : il n'est pas ecrit.
 BANDE_BORD_M = 6_000.0
@@ -102,8 +134,10 @@ BANDE_BORD_M = 6_000.0
 AIRE_MER_KM2 = 10_000
 
 
-def distance_au_cadre(xz, cadre_x=CADRE_F10_X, cadre_z=CADRE_F10_Z):
-    """Distance (m) de chaque point (N, 2) de coordonnees DCS (x, z) au cote le plus proche du cadre."""
+def distance_au_cadre(xz, cadre):
+    """Distance (m) de chaque point (N, 2) de coordonnees DCS (x, z) au cote le plus proche du cadre
+    ((x_min, x_max), (z_min, z_max))."""
+    cadre_x, cadre_z = cadre
     x, z = xz[:, 0], xz[:, 1]
     return np.minimum(np.minimum(x - cadre_x[0], cadre_x[1] - x), np.minimum(z - cadre_z[0], cadre_z[1] - z))
 
@@ -116,14 +150,15 @@ def aire_m2(ext, holes):
     return anneau(ext) - sum(anneau(h) for h in holes)
 
 
-def trier_eau(polys, vers_xz):
+def trier_eau(polys, vers_xz, cadre):
     """polys : polygones de l'eau en pixels ({'ext', 'holes'}) ; vers_xz(anneau en pixels) -> tableau (N, 2) en metres DCS.
     Renvoie (gardes, types, retires) : les polygones gardes, `{id(polygone): 'mer' | 'lac'}` et le nombre de polygones du
-    bord de la carte retires (tous les sommets de l'anneau exterieur a BANDE_BORD_M au plus du cadre F10)."""
+    bord de la carte retires (tous les sommets de l'anneau exterieur a BANDE_BORD_M au plus du cadre F10 `cadre` ;
+    sans cadre (None), rien n'est retire)."""
     gardes, types, retires = [], {}, 0
     for p in polys:
         ext = vers_xz(p['ext'])
-        if float(distance_au_cadre(ext).max()) <= BANDE_BORD_M:
+        if cadre is not None and float(distance_au_cadre(ext, cadre).max()) <= BANDE_BORD_M:
             retires += 1
             continue
         km2 = aire_m2(ext, [vers_xz(h) for h in p['holes']]) / 1e6
@@ -132,10 +167,11 @@ def trier_eau(polys, vers_xz):
     return gardes, types, retires
 
 
-def vegetation_et_eau(tuiles, bloc, sortie, log, geo):
-    """`geo` : racine du depot dcs-airfield-charts (la projection DCS de Syria vient de render/geo.py)."""
-    grille, finis, pixels = raster.traiter(tuiles, 13, bloc, log=log, verbose_every=0)
-    proj = J.importer_geo(geo).Projection.for_theatre('Syria')
+def vegetation_et_eau(theatre, tuiles, bloc, sortie, log, geo):
+    """Forets, eau et, si le theatre le dit, agglomerations (bati) depuis les tuiles. `geo` : racine du depot
+    dcs-airfield-charts (la projection DCS du theatre vient de render/geo.py)."""
+    grille, finis, pixels = raster.traiter(tuiles, theatre, 13, bloc, log=log, verbose_every=0)
+    proj = J.importer_geo(geo).Projection.for_theatre(theatre.nom)
 
     def couleur(p, i):
         return {'id': i, 'couleur': '#%02x%02x%02x' % p['rgb']}
@@ -146,7 +182,7 @@ def vegetation_et_eau(tuiles, bloc, sortie, log, geo):
         lon, lat = grille.lonlat(r[:, 0], r[:, 1])
         return np.array([proj.to_xz(la, lo) for la, lo in zip(lat, lon)], dtype=float).reshape(-1, 2)
 
-    gardes, types, retires = trier_eau(finis['eau'], vers_xz)
+    gardes, types, retires = trier_eau(finis['eau'], vers_xz, theatre.cadre_f10)
 
     def typ(p, i):
         return {'id': i, 'type': types[id(p)]}
@@ -154,13 +190,18 @@ def vegetation_et_eau(tuiles, bloc, sortie, log, geo):
     n_e, _ = ecrire.ecrire_polygones(sortie / 'eau.geojson.gz', grille, gardes, typ)
     n_mer = sum(1 for t in types.values() if t == 'mer')
     log(f'forets : {n_f} polygones ; eau : {n_e} polygones ; bord de la carte retire : {retires} ; mer : {n_mer}')
-    return grille, pixels, {'forets': n_f, 'eau': n_e}
+    comptes = {'forets': n_f, 'eau': n_e}
+    if theatre.agglomerations_tuiles:
+        comptes['agglomerations'], _ = ecrire.ecrire_polygones(sortie / 'agglomerations.geojson.gz', grille, finis['bati'],
+                                                               couleur)
+        log(f"agglomerations (bati des tuiles) : {comptes['agglomerations']} polygones")
+    return grille, pixels, comptes
 
 
-def pistes_et_aerodromes(jeu_json, navaids, geo, sortie, log):
+def pistes_et_aerodromes(theatre, jeu_json, navaids, geo, sortie, log):
     g = J.importer_geo(geo)
-    proj = g.Projection.for_theatre('Syria')
-    jeu = J.charger(jeu_json)
+    proj = g.Projection.for_theatre(theatre.nom)
+    jeu = J.charger(jeu_json, theatre.nom)
     pst = J.pistes(jeu, proj)
     feats = []
     for i, p in enumerate(pst, 1):
@@ -202,7 +243,7 @@ def commit_du_depot(racine, jeu):
     return commit
 
 
-def manifeste(a, sortie, edition, jeu, couleurs, comptes, bilan_tuiles, geo, commit):
+def manifeste(a, theatre, sortie, edition, jeu, couleurs, comptes, bilan_tuiles, geo, commit):
     fichiers = []
     for nom in ('routes.geojson.gz', 'rail.geojson.gz', 'cours_eau.geojson.gz', 'agglomerations.geojson.gz', 'eau.geojson.gz',
                 'forets.geojson.gz', 'pistes.geojson.gz', 'noms.csv', 'aerodromes.csv'):
@@ -215,16 +256,16 @@ def manifeste(a, sortie, edition, jeu, couleurs, comptes, bilan_tuiles, geo, com
         fichiers.append({'nom': nom, 'octets': p.stat().st_size, 'sha256': sha256(p), 'elements': n})
     jeu_abs = Path(a.jeu).resolve()
     jeu_rel = jeu_abs.relative_to(RACINE.resolve()).as_posix()
-    sources = [{'fichier': 'map/Syria.sup5', 'octets': Path(a.sup5).stat().st_size, 'sha256': sha256(a.sup5)},
-               {'fichier': 'map/Syria.gn4', 'octets': Path(a.gn4).stat().st_size, 'sha256': sha256(a.gn4)},
+    sources = [{'fichier': f'map/{theatre.nom}.sup5', 'octets': Path(a.sup5).stat().st_size, 'sha256': sha256(a.sup5)},
+               {'fichier': f'map/{theatre.nom}.gn4', 'octets': Path(a.gn4).stat().st_size, 'sha256': sha256(a.gn4)},
                {'fichier': 'map/towns.lua', 'octets': Path(a.towns).stat().st_size, 'sha256': sha256(a.towns)},
                {'tuiles': {'release': bilan_tuiles['release'], 'zoom': 13, 'sha256_bilan': sha256(a.bilan)}},
                {'jeu': {'fichier': jeu_rel, 'commit': commit,
                         'sha256': sha256(jeu_abs)}}]
-    m = {'contrat': CONTRAT, 'theatre': 'syria', 'edition': edition,
-         'dcs': {'version': jeu['dcs_version'], 'terrain': 'Syria'},
+    m = {'contrat': CONTRAT, 'theatre': theatre.cle, 'edition': edition,
+         'dcs': {'version': jeu['dcs_version'], 'terrain': theatre.nom},
          'sources': sources,
-         'projection': {'pydcs': PYDCS, 'theatre': 'Syria'},
+         'projection': {'pydcs': PYDCS, 'theatre': theatre.nom},
          'outil': {'depot': 'dcs-airfield-charts', 'chemin': 'layers', 'commit': commit},
          'classes': {'routes': {c: 'inconnue' for c in couleurs['routes']},
                      'cours_eau': {c: 'inconnue' for c in couleurs['cours_eau']}},
@@ -236,32 +277,33 @@ def manifeste(a, sortie, edition, jeu, couleurs, comptes, bilan_tuiles, geo, com
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    for k in ('sup5', 'gn4', 'towns', 'tuiles', 'sortie'):
+    for k in ('theatre', 'sup5', 'gn4', 'towns', 'tuiles', 'sortie'):
         ap.add_argument('--' + k, required=True)
-    ap.add_argument('--jeu', help='releve du jeu, dans le depot (defaut : render/data/game/Syria.json)')
+    ap.add_argument('--jeu', help='releve du jeu, dans le depot (defaut : render/data/game/<theatre>.json)')
     ap.add_argument('--geo', help='racine du depot dcs-airfield-charts (defaut : celle du depot qui porte layers/)')
-    ap.add_argument('--navaids', help='downloads/navaids/Syria.json (defaut : <geo>/downloads/navaids/Syria.json)')
+    ap.add_argument('--navaids', help='navaids du theatre (defaut : <geo>/downloads/navaids/<theatre>.json)')
     ap.add_argument('--bilan', help='bilan.json de la release des tuiles (defaut : <tuiles>/bilan.json)')
     ap.add_argument('--bloc', type=int, default=8, help='cote d\'un bloc de traitement, en tuiles')
     ap.add_argument('--date', help='AAAAMMJJ de l\'edition (defaut : aujourd\'hui)')
     a = ap.parse_args(argv)
+    th = choisir_theatre(a.theatre)
     t0 = time.time()
     log = lambda *x: print(*x, flush=True)
-    a.jeu = a.jeu or str(JEU_DEFAUT)
+    a.jeu = a.jeu or str(RACINE / 'render' / 'data' / 'game' / f'{th.nom}.json')
     a.geo = a.geo or str(RACINE)
-    a.navaids = a.navaids or str(Path(a.geo) / 'downloads' / 'navaids' / 'Syria.json')
+    a.navaids = a.navaids or str(Path(a.geo) / 'downloads' / 'navaids' / th.navaids)
     a.bilan = a.bilan or str(Path(a.tuiles) / 'bilan.json')
     commit = commit_du_depot(RACINE, a.jeu)
     sortie = Path(a.sortie)
     edition = sortie.resolve().name
     sortie.mkdir(parents=True, exist_ok=True)
     bilan_tuiles = json.loads(Path(a.bilan).read_text(encoding='utf-8'))
-    couleurs = couches_du_sup5(a.sup5, a.gn4, a.towns, a.geo, sortie, log)
-    grille, pixels, comptes = vegetation_et_eau(a.tuiles, a.bloc, sortie, log, a.geo)
-    jeu, np_, na, bilan_oaci = pistes_et_aerodromes(a.jeu, a.navaids, a.geo, sortie, log)
+    couleurs = couches_du_sup5(th, a.sup5, a.gn4, a.towns, a.geo, sortie, log)
+    grille, pixels, comptes = vegetation_et_eau(th, a.tuiles, a.bloc, sortie, log, a.geo)
+    jeu, np_, na, bilan_oaci = pistes_et_aerodromes(th, a.jeu, a.navaids, a.geo, sortie, log)
     if commit_du_depot(RACINE, a.jeu) != commit:
         raise SystemExit('le depot a change pendant le traitement : le manifeste n\'est pas ecrit')
-    m = manifeste(a, sortie, edition, jeu, couleurs, comptes, bilan_tuiles, a.geo, commit)
+    m = manifeste(a, th, sortie, edition, jeu, couleurs, comptes, bilan_tuiles, a.geo, commit)
     for f in m['fichiers']:
         log(f"{f['nom']:28s} {f['octets'] / 2 ** 20:8.2f} Mio  {f['elements']:7d} elements")
     log(f'duree {time.time() - t0:.0f} s')

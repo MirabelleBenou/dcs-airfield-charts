@@ -353,10 +353,10 @@ Terrain: DCS World, Eagle Dynamics SA — terrain elevation read in the game. No
 
 ## DCS map layers (work in progress)
 
-`layers/` turns the F10 map files of a DCS theatre into neutral map layers for redrawing map backgrounds: roads, railways, rivers, towns and their names read from the theatre's `.sup5`, `.gn4` and `towns.lua`; forests and water vectorised from the F10 map tiles by their colour; runways and airfields from the game facts (`render/data/game/<Theatre>.json`). Syria only for now.
+`layers/` turns the F10 map files of a DCS theatre into neutral map layers for redrawing map backgrounds: roads, railways, rivers, towns and their names read from the theatre's `.sup5`, `.gn4` and `towns.lua`; forests, water and, on the Caucasus, built-up areas vectorised from the F10 map tiles by their colour; runways and airfields from the game facts (`render/data/game/<Theatre>.json`). Syria and the Caucasus for now; a theatre is described in layers/theatres.py.
 
 ```
-python -I layers/fonds_syria.py --sup5 <Syria.sup5> --gn4 <Syria.gn4> --towns <towns.lua> --tuiles <folder holding alt-syria/13/...> --sortie <edition folder>
+python -I layers/fonds_dcs.py --theatre Caucasus --sup5 <Caucasus.sup5> --gn4 <Caucasus.gn4> --towns <towns.lua> --tuiles <folder holding alt-caucasus/13/...> --sortie <edition folder>
 ```
 
 An edition is a folder of gzipped GeoJSON files (one feature per line), `noms.csv`, `aerodromes.csv` and `MANIFESTE.json` (the game files read, with their size and SHA-256, the tiles release, and the commit of `layers/` that made it). The formats of the two game files are described in `layers/FORMAT_SUP5.md` and `layers/FORMAT_GN4.md` (in French). Editions are published as a zip attached to a release.
