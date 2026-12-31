@@ -12,6 +12,10 @@ Each version is a GitHub release, tagged `AC-V<major>.<minor>.<patch>`. A new ve
 
 ## Unreleased
 
+**Game surveys: the import tool accepts all twelve theatres.**
+
+- `tools/import_gamedata.py airfields` accepted only Syria, GermanyColdWar and Caucasus. It now takes the twelve theatres that the tools know. When `render/data/game/` holds the survey of a theatre, the charts and the captures use it instead of the pydcs facts. No published chart changes.
+
 **Airfields with several runways: every runway has its own name and length in the game facts.**
 
 - On the 29 airfields of Syria and Cold War Germany with two runways or more, the game gives some runways the name and the length of another one. `tools/import_gamedata.py --taxiways` corrects them with the runway thresholds of the game's taxiway files, and `render/data/game/` is up to date. The published charts do not change yet: the junction marks (H1, H2…) of Beirut, Ben Gurion, Nevatim and Kastrup will change the next time they are drawn.

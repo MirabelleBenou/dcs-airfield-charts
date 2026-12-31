@@ -1,6 +1,7 @@
 """Chargeur des faits du jeu : `render/data/game/<Theatre>.json` (format `dcs-airfields-v1`, releve dans l'editeur de mission
 de DCS et importe par `tools/import_gamedata.py`). Nine more theatres have the same format in `render/data/pydcs/`,
-generated from pydcs by `tools/import_pydcs.py` (not surveyed in the game); pydcs itself is never imported here.
+generated from pydcs by `tools/import_pydcs.py` (not surveyed in the game); pydcs itself is never imported here. For one
+of these nine, a survey in `render/data/game/` takes the place of the pydcs file.
 
 `load_terrain(theatre)` rend un objet qui offre ce que le code lisait de pydcs, avec les memes noms d'attributs :
 `airports` (nom -> aerodrome, par id croissant), `bounds` (`top`, `left`, `bottom`, `right`), et pour chaque aerodrome
@@ -20,7 +21,8 @@ FORMAT = 'dcs-airfields-v1'
 
 # nom de theatre reconnu par geo.theatre_module -> nom du dossier du theatre dans le jeu (et du fichier)
 GAME_THEATRES = {'germany': 'GermanyColdWar', 'syria': 'Syria', 'caucasus': 'Caucasus'}
-# same, for the theatres whose facts come from pydcs (render/data/pydcs/); the name is the one of a .miz
+# same, for the theatres whose facts come from pydcs (render/data/pydcs/) as long as render/data/game/ has no survey of
+# them; the name is the one of a .miz
 PYDCS_THEATRES = {'afghanistan': 'Afghanistan', 'falklands': 'Falklands', 'kola': 'Kola', 'marianaislands': 'MarianaIslands',
                   'nevada': 'Nevada', 'normandy': 'Normandy', 'persiangulf': 'PersianGulf', 'sinai': 'SinaiMap',
                   'thechannel': 'TheChannel'}
@@ -142,14 +144,19 @@ def game_theatre(theatre):
     return name
 
 
+def _reads_pydcs(name):
+    """True for a theatre of PYDCS_THEATRES that has no survey file in render/data/game/."""
+    return name in PYDCS_THEATRES.values() and not (GAME_DIR / f'{name}.json').is_file()
+
+
 def from_pydcs(theatre):
     """True if the facts of this theatre come from pydcs (render/data/pydcs/), not from a survey made in the game."""
-    return game_theatre(theatre) in PYDCS_THEATRES.values()
+    return _reads_pydcs(game_theatre(theatre))
 
 
 @lru_cache(maxsize=None)
 def _document(name):
-    path = (PYDCS_DIR if name in PYDCS_THEATRES.values() else GAME_DIR) / f'{name}.json'
+    path = (PYDCS_DIR if _reads_pydcs(name) else GAME_DIR) / f'{name}.json'
     if not path.is_file():
         raise _error(f'le jeu : {path} absent (theatre {name})')
     doc = json.loads(path.read_text(encoding='utf-8'))

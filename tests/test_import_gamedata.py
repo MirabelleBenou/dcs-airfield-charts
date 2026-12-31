@@ -218,8 +218,8 @@ def test_refuses_body_not_quoted(tmp_path, capsys):
     refused(tmp_path, capsys, ['airfields', '--theatre', 'Syria', str(p)], 'pas entre guillemets')
 
 
-def test_refuses_theatre_outside_the_three(tmp_path, capsys):
-    refused(tmp_path, capsys, af(tmp_path, [V, 'N;1', airdrome(1)], theatre='Nevada'), "theatre 'Nevada'")
+def test_refuses_unknown_theatre(tmp_path, capsys):
+    refused(tmp_path, capsys, af(tmp_path, [V, 'N;1', airdrome(1)], theatre='Atlantis'), "theatre 'Atlantis'")
     refused(tmp_path, capsys, af(tmp_path, [V, 'N;1', airdrome(1)], theatre='GermanyCW'), "theatre 'GermanyCW'")
 
 
@@ -773,10 +773,64 @@ def test_refuses_a_folder_without_rn5(tmp_path, capsys):
     refused(tmp_path, capsys, parallel_argv(tmp_path, {}), f'{tmp_path / "rn5"} : aucun fichier .rn5')
 
 
-@pytest.mark.parametrize('theatre', ig.THEATRES)
+@pytest.mark.parametrize('theatre', sorted(p.stem for p in gamedata.GAME_DIR.glob('*.json') if p.name != 'aircraft.json'))
 def test_delivered_files_name_every_runway_of_a_multi_runway_airfield(theatre):
     data = json.loads((ROOT / 'render' / 'data' / 'game' / f'{theatre}.json').read_text(encoding='utf-8'))
     for a in data['airdromes']:
         geometry = a.get('runway_geometry', [])
         if len(geometry) > 1:
             assert [g['name'] for g in geometry] == [str(int(r['start'].rstrip('LRC'))) for r in a['runways']], a['name']
+
+
+# ------------------------------------------------------------------ les douze theatres
+
+def test_theatre_list_is_that_of_the_loader():
+    loader = [*gamedata.GAME_THEATRES.values(), *gamedata.PYDCS_THEATRES.values()]
+    assert sorted(ig.THEATRES) == sorted(loader) and len(ig.THEATRES) == 12
+
+
+def test_editor_and_mission_responses_of_afghanistan(tmp_path, capsys):
+    argv = mi(tmp_path, nom([b_line(1, 1, 'Abu'), run_line(1), b_line(2, 2, 'Damas')], th='Afghanistan'),
+              theatre='Afghanistan')
+    for k, files in enumerate((argv[3:4], argv[3:])):                  # l'editeur seul, puis avec la mission
+        out = tmp_path / f'{k}.json'
+        assert run(argv[:3] + ['--out', str(out)] + files, capsys)[0] == 0
+        assert json.loads(out.read_text(encoding='utf-8'))['theatre'] == 'Afghanistan'
+    refused(tmp_path, capsys, mi(tmp_path, nom([b_line(1, 1, 'Abu'), b_line(2, 2, 'Damas')]), theatre='Afghanistan'),
+            "theatre de la mission 'Syria'")
+
+
+def test_unknown_theatre_message_gives_the_twelve_names(tmp_path, capsys):
+    argv = af(tmp_path, [V, 'N;1', airdrome(1)], theatre='Atlantis')
+    refused(tmp_path, capsys, argv, "theatre 'Atlantis' hors de " + ', '.join(ig.THEATRES))
+
+
+@pytest.fixture
+def game_dir(tmp_path, monkeypatch):
+    folder = tmp_path / 'game'
+    folder.mkdir()
+    monkeypatch.setattr(gamedata, 'GAME_DIR', folder)
+    gamedata._document.cache_clear()
+    yield folder
+    gamedata._document.cache_clear()
+
+
+def test_loader_reads_the_survey_of_a_pydcs_theatre(tmp_path, capsys, game_dir):
+    argv = af(tmp_path, [V, 'N;1', airdrome(1, 'Surveyed')], theatre='Afghanistan')
+    assert run(argv[:1] + ['--out', str(game_dir / 'Afghanistan.json')] + argv[1:], capsys)[0] == 0
+    assert gamedata.from_pydcs('Afghanistan') is False
+    terrain = dcsdata.load_terrain('Afghanistan')
+    assert list(terrain.airports) == ['Surveyed'] and terrain.dcs_version == '2.9.32.30490'
+
+
+def test_loader_reads_pydcs_without_a_survey(game_dir):
+    assert gamedata.from_pydcs('Afghanistan') is True
+    terrain = dcsdata.load_terrain('Afghanistan')
+    assert terrain.dcs_version == 'pydcs 1.0.0' and terrain.airports
+
+
+def test_loader_refuses_an_invalid_survey_of_a_pydcs_theatre(game_dir):
+    doc = {'format': 'other', 'theatre': 'Afghanistan', 'dcs_version': '9.9', 'airdromes': []}
+    (game_dir / 'Afghanistan.json').write_text(json.dumps(doc), encoding='utf-8')
+    with pytest.raises(dcsdata.DataError, match='Afghanistan'):
+        dcsdata.load_terrain('Afghanistan')

@@ -32,14 +32,16 @@ import sys
 import tempfile
 from pathlib import Path
 
-THEATRES = ('GermanyColdWar', 'Syria', 'Caucasus')
+# les theatres de render/gamedata.py (GAME_THEATRES, puis PYDCS_THEATRES) : l'outil n'importe rien de render/
+THEATRES = ('GermanyColdWar', 'Syria', 'Caucasus', 'Afghanistan', 'Falklands', 'Kola', 'MarianaIslands', 'Nevada',
+            'Normandy', 'PersianGulf', 'SinaiMap', 'TheChannel')
 FORMAT_AIRFIELDS = 'dcs-airfields-v1'
 FORMAT_AIRCRAFT = 'dcs-aircraft-game-v1'
 HEADER = '-- env gui, '
 HEADER_MISSION = '-- env mission, '
 HEADERS = {'gui': HEADER, 'mission': HEADER_MISSION}
 # theatre de la ligne N d'une reponse de mission -> theatre de --theatre
-MISSION_THEATRES = {'Syria': 'Syria', 'Caucasus': 'Caucasus', 'GermanyCW': 'GermanyColdWar'}
+MISSION_THEATRES = {('GermanyCW' if t == 'GermanyColdWar' else t): t for t in THEATRES}
 TRAILER = b'-- second retour : true'     # ligne du crochet de la sonde apres la chaine : au plus une fois, ou absente
 
 # bandes des radios de tour (Hz) : HF sous 30 MHz, VHF basse sous 88 MHz, VHF haute sous 200 MHz, UHF au-dela
