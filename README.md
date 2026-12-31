@@ -38,6 +38,8 @@ The goal is to share a complete set of charts for every airfield, as PDF and PNG
 - One zip, attached to the latest release, with every chart page of the airfields (the helicopter approach pages `11-xH` included) as PDF, PNG and SVG: [DCS_Airfield_Charts_Caucasus_1985_airfields.zip](https://github.com/MirabelleBenou/dcs-airfield-charts/releases/latest/download/DCS_Airfield_Charts_Caucasus_1985_airfields.zip).
 - ICAO codes on 12 airfields. Taxiways carry the H1, H2… junction marks, not names.
 
+**Ships — ten deck plans** (any theatre): the aircraft carriers and helicopter ships of DCS, with the spots where the game places helicopters and aircraft: see the list in [`downloads/ships/`](downloads/ships/README.md).
+
 - What changed from one version to the next: [CHANGELOG.md](CHANGELOG.md) (each version is also a GitHub release).
 
 Not yet covered: T3, which the F10 map does not draw; Nicosia, which the DCS mission editor does not list as an airfield; the heliport HMed22, which has no taxiway points in DCS and could not be captured. Runways are found on the F10 map guided by the game's runway list, so their count and names follow DCS (including the parking names DCS repeats at some bases). Taxiway names appear only where the game's signs have been read (see "Taxiway signs"). These charts are for DCS only, not for real-world navigation.
@@ -91,6 +93,7 @@ What a chart shows: pavement, runways and their markings, buildings and hardened
 | `downloads/` | the published charts: one PDF per airfield in `downloads/<theatre>/` (with its index), and a zip per theatre holding every page as PDF, PNG and SVG |
 | `downloads/DCS_Airfield_Charts_Reading_Guide.pdf` | the reading guide (A4, English): how to read every page of an airfield, how to fly with the charts, and which approach pages each aircraft can fly; rebuilt from the zips of a release by `render/build_guide.py` |
 | `downloads/parkings/` | every parking stand of every DCS theatre, with the identifiers a mission file uses, its position and the aircraft it takes (JSON, from the DCS mission editor; see its README) |
+| `downloads/ships/` | the deck plans of the aircraft carriers and helicopter ships of DCS, one A5 PDF per deck, and their data (`decks.json`; see its README) |
 | `downloads/navaids/` | the ICAO code of every DCS airfield that has one, and the radio beacons of Caucasus, Cold War Germany and Syria (JSON; see its README) |
 
 ## Installation (Windows)
@@ -257,6 +260,14 @@ python -I render/export_parkings.py --out downloads/parkings
 ```
 
 It writes one `<theatre>.json` per theatre read in the DCS mission editor and `aircraft.json` (the size of every aircraft type) to the folder, and prints a line per file; run it again after the game facts are read again in the DCS mission editor to refresh the published files.
+
+The deck plans of the ships are drawn from `downloads/ships/decks.json` alone, without DCS or a capture:
+
+```
+python -I render/build_decks.py --out <folder>
+```
+
+It writes, for each deck, `<Name>_deck.svg`, `.pdf` and `.png`, and `DCS_Airfield_Charts_Ships_decks.zip` with the same files at its root. An existing output folder is never overwritten, and nothing is written when the data is invalid.
 
 The ICAO code and the radio beacons of every airfield come from `render/export_navaids.py`, which needs two inputs: OurAirports' `airports.csv` at the commit the tool pins (it refuses any other file) and the `Mods/terrains` folder of a DCS install, for the `beacons.lua` of Caucasus, Cold War Germany and Syria:
 

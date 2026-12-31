@@ -112,7 +112,13 @@
     [[44.3, 16.5], [61.2, 16.5], [61.2, 30.5], [44.3, 30.5]]
    ],
    "pads": [],
-   "labels": [],
+   "labels": [
+    {"text": "ISLAND", "at": [6.7, 35.5], "anchor": "start"},
+    {"text": "LIFT", "at": [-42.9, 34.6], "anchor": "start"},
+    {"text": "LIFT", "at": [52.7, 34.5], "anchor": "start"},
+    {"text": "WIRES 1–4", "at": [-51.0, -38.0], "anchor": "end"},
+    {"text": "SKI-JUMP", "at": [150.0, 19.8], "anchor": "start"}
+   ],
    "helicopter_spots": [
     {"spot": "H1", "ahead": 112.7, "starboard": -7.1, "mission_number": 1},
     {"spot": "H2", "ahead": 88.8, "starboard": -10.0, "mission_number": 2},
@@ -156,7 +162,13 @@
     [[45.9, 14.4], [62.5, 14.4], [62.5, 28.1], [45.9, 28.1]]
    ],
    "pads": [],
-   "labels": [],
+   "labels": [
+    {"text": "ISLAND", "at": [3.3, 33.5], "anchor": "start"},
+    {"text": "LIFT", "at": [-45.6, 33.4], "anchor": "start"},
+    {"text": "LIFT", "at": [54.2, 33.2], "anchor": "start"},
+    {"text": "WIRES 1–4", "at": [-51.4, -37.5], "anchor": "end"},
+    {"text": "SKI-JUMP", "at": [150.0, 16.1], "anchor": "start"}
+   ],
    "helicopter_spots": [
     {"spot": "H1", "ahead": 115.8, "starboard": -7.6, "mission_number": 1},
     {"spot": "H2", "ahead": 91.6, "starboard": -9.0, "mission_number": 2},
@@ -204,7 +216,15 @@
     [[-116.0, -37.0], [-88.4, -37.0], [-93.6, -28.4], [-93.6, -21.0], [-115.2, -21.0]]
    ],
    "pads": [],
-   "labels": [],
+   "labels": [
+    {"text": "ISLAND", "at": [-53.1, 42.5], "anchor": "start"},
+    {"text": "LIFT", "at": [-97.2, 41.4], "anchor": "start"},
+    {"text": "LIFT", "at": [-18.5, 41.4], "anchor": "start"},
+    {"text": "LIFT", "at": [28.7, 41.4], "anchor": "start"},
+    {"text": "LIFT", "at": [-103.8, -41.1], "anchor": "end"},
+    {"text": "WIRES 1–4", "at": [-89.9, -41.1], "anchor": "end"},
+    {"text": "CATAPULTS", "at": [111.6, 21.6], "anchor": "start"}
+   ],
    "helicopter_spots": [
     {"spot": "H1", "ahead": 147.0, "starboard": -0.2, "mission_number": 1},
     {"spot": "H2", "ahead": 113.0, "starboard": -10.3, "mission_number": 2},
@@ -253,7 +273,15 @@
     [[49.8, -39.5], [53.0, -37.9], [53.1, -36.6], [67.9, -36.5], [67.9, -21.5], [66.9, -20.6], [50.8, -20.6], [49.8, -21.6]]
    ],
    "pads": [],
-   "labels": [],
+   "labels": [
+    {"text": "ISLAND", "at": [13.3, 40.8], "anchor": "start"},
+    {"text": "LIFT", "at": [-67.0, 39.6], "anchor": "start"},
+    {"text": "LIFT", "at": [-24.1, 39.6], "anchor": "start"},
+    {"text": "LIFT", "at": [46.0, 39.6], "anchor": "start"},
+    {"text": "LIFT", "at": [51.0, -42.8], "anchor": "end"},
+    {"text": "WIRES 1–4", "at": [-77.7, -35.3], "anchor": "end"},
+    {"text": "CATAPULTS", "at": [128.3, 20.7], "anchor": "start"}
+   ],
    "helicopter_spots": [
     {"spot": "H1", "ahead": -58.2, "starboard": -31.9, "mission_number": 1},
     {"spot": "H2", "ahead": 59.4, "starboard": -29.9, "mission_number": 2},
@@ -299,7 +327,12 @@
     [[15.2, -22.4], [32.1, -22.4], [32.1, -14.8], [15.2, -14.8]]
    ],
    "pads": [],
-   "labels": [],
+   "labels": [
+    {"text": "ISLAND", "at": [19.9, 20.9], "anchor": "start"},
+    {"text": "LIFT", "at": [-30.9, 1.2], "anchor": "middle"},
+    {"text": "LIFT", "at": [96.0, 0.2], "anchor": "middle"},
+    {"text": "LIFT", "at": [23.7, -26.4], "anchor": "end"}
+   ],
    "helicopter_spots": [
     {"spot": "H1", "ahead": 125.0, "starboard": -13.0, "mission_number": null}
    ],
@@ -344,7 +377,12 @@
     [[54.0, -5.3], [66.8, -5.3], [67.8, -4.3], [67.8, 4.5], [66.8, 5.5], [54.0, 5.5], [53.0, 4.5], [53.0, -4.3]]
    ],
    "pads": [],
-   "labels": [],
+   "labels": [
+    {"text": "ISLAND", "at": [30.0, 22.0], "anchor": "start"},
+    {"text": "LIFT", "at": [-38.5, 0.0], "anchor": "middle"},
+    {"text": "LIFT", "at": [60.4, 0.1], "anchor": "middle"},
+    {"text": "CATAPULT", "at": [77.1, -16.2], "anchor": "end"}
+   ],
    "helicopter_spots": [
     {"spot": "H1", "ahead": -76.1, "starboard": 0.0, "mission_number": 1},
     {"spot": "H2", "ahead": -14.9, "starboard": -7.6, "mission_number": 2},
@@ -381,7 +419,9 @@
    "lines": [],
    "lifts": [],
    "pads": [[-86.7, 0.0, 4.8], [58.5, 0.1, 4.8]],
-   "labels": [],
+   "labels": [
+    {"text": "SUPERSTRUCTURE", "at": [-54.1, 17.8], "anchor": "start"}
+   ],
    "helicopter_spots": [
     {"spot": "H1", "ahead": -29.5, "starboard": 6.9, "mission_number": null},
     {"spot": "H2", "ahead": 59.4, "starboard": 0.0, "mission_number": null},
@@ -410,7 +450,9 @@
    "lines": [],
    "lifts": [],
    "pads": [[-75.5, 3.5, 4.5], [-38.4, -3.6, 4.6]],
-   "labels": [],
+   "labels": [
+    {"text": "SUPERSTRUCTURE", "at": [23.1, 17.6], "anchor": "start"}
+   ],
    "helicopter_spots": [
     {"spot": "H1", "ahead": -38.5, "starboard": -3.5, "mission_number": null},
     {"spot": "H2", "ahead": -76.0, "starboard": 3.5, "mission_number": null}

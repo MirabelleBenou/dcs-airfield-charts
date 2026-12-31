@@ -12,6 +12,12 @@ Each version is a GitHub release, tagged `AC-V<major>.<minor>.<patch>`. A new ve
 
 ## Unreleased
 
+**Deck plans: ten aircraft carriers and helicopter ships.**
+
+- One page per ship in `downloads/ships/`: Tarawa, Invincible, both Kuznetsovs, the Nimitz class (CVN-71 to CVN-75), Forrestal, Essex, Veinticinco de Mayo, Atlantic Conveyor and Type 071. Each page shows the deck to scale, with the helicopter and aircraft spots and their distances from the ship point.
+- The pages give the parking number to write in the mission for each spot, as read in the game. Helicopters and aircraft do not share the same numbers.
+- `downloads/ships/decks.json` gives the same data to other tools.
+
 **Game surveys: the import tool accepts all twelve theatres.**
 
 - `tools/import_gamedata.py airfields` accepted only Syria, GermanyColdWar and Caucasus. It now takes the twelve theatres that the tools know. When `render/data/game/` holds the survey of a theatre, the charts and the captures use it instead of the pydcs facts. No published chart changes.
