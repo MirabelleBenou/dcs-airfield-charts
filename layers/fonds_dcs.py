@@ -13,8 +13,10 @@ releve du jeu (`render/data/game/<nom>.json`, lu dans le meme arbre) refuse de p
 Routes, rail, cours d'eau, agglomerations, noms : le decodeur (sup5.py, gn4.py, export_couches.py), classe `inconnue` ;
 les blocs `Road` d'une couleur de voie ferree passent au rail. Frontieres, selon le theatre : les lignes des couples
 (nom de bloc, couleur) du descripteur (au Caucasus, `Undef` 13 ; dans GermanyColdWar, `Road` 12), dans
-frontieres.geojson.gz. Vegetation, eau et, selon le theatre, agglomerations : tuiles Alt (classes de couleur). Pistes et aerodromes : releve du jeu. Dependances : numpy, scipy, opencv, Pillow, pyproj,
-pydcs (decodeur), matplotlib (image de controle du decodeur), shapely, rasterio.
+frontieres.geojson.gz. Vegetation, eau et, selon le theatre, agglomerations : tuiles Alt (classes de couleur).
+Pistes et aerodromes : releve du jeu.
+Dependances : numpy, scipy, opencv, Pillow, pyproj, pydcs (decodeur), matplotlib (image de controle du decodeur), shapely,
+rasterio.
 
 Contrat `couches-dcs-v1.4` : `agglomerations` peut venir des tuiles, sa `couleur` est alors `#rrggbb` (teinte mediane) et
 non un `colorIndex` du .sup5 ; `frontieres.geojson.gz` est facultatif (ecrit pour les theatres qui ont des couples de
