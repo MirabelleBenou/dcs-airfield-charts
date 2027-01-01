@@ -10,7 +10,7 @@ Each version is a GitHub release, tagged `AC-V<major>.<minor>.<patch>`. A new ve
 - **Minor** version (1.**x**.0): new charts, a new tool or document, or a visible change to every chart.
 - **Patch** version (1.2.**x**): corrections to some charts or files.
 
-## Unreleased
+## AC-V1.19.0 — 1 January 2027
 
 **DCS map layers: Cold War Germany.**
 
@@ -34,7 +34,7 @@ Each version is a GitHub release, tagged `AC-V<major>.<minor>.<patch>`. A new ve
 
 - At Hatzor, Palmachim, Tel Nof, King Abdullah II, Zarqa and other bases of Syria, the shelters have generic names in the game files. They are now on the list of shelter objects, so their stands come from the game and no longer from the F10 image.
 - The footprints learned from the stands are more exact. In Cold War Germany, 45 stands in the open or inside a hangar are no longer drawn as shelters (Laage goes from 72 to 48). In Syria, 12 stands are added and 8 removed, over seven airfields.
-- `render/data/abris/` is up to date. The published charts will show it the next time they are drawn.
+- `render/data/abris/` is up to date. The published charts of 7 airfields of Syria and 19 of Cold War Germany are corrected, and so are the shelter lists in `downloads/parkings/shelters/`.
 
 **Deck plans: ten aircraft carriers and helicopter ships.**
 
