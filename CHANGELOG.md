@@ -12,6 +12,11 @@ Each version is a GitHub release, tagged `AC-V<major>.<minor>.<patch>`. A new ve
 
 ## Unreleased
 
+**DCS map layers: Cold War Germany.**
+
+- `layers/fonds_dcs.py --theatre GermanyColdWar` makes the map layers of Cold War Germany: main roads, railways, forests, water, built-up areas, the borders of the 1980s, runways and airfields. The layers of Syria and the Caucasus do not change.
+- The game files hold no rivers for this map: the rivers are in the water layer, read from the F10 map.
+
 **DCS map layers: the Caucasus joins Syria.**
 
 - `layers/fonds_dcs.py --theatre Caucasus` makes the map layers of the Caucasus: roads, railways, rivers, forests, water, built-up areas, borders, runways and airfields. It replaces `layers/fonds_syria.py`. The layers of Syria do not change.

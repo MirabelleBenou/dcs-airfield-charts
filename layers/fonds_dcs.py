@@ -12,8 +12,8 @@ releve du jeu (`render/data/game/<nom>.json`, lu dans le meme arbre) refuse de p
 
 Routes, rail, cours d'eau, agglomerations, noms : le decodeur (sup5.py, gn4.py, export_couches.py), classe `inconnue` ;
 les blocs `Road` d'une couleur de voie ferree passent au rail. Frontieres, selon le theatre : les lignes des couples
-(nom de bloc, couleur) du descripteur (au Caucasus, `Undef` 13), dans frontieres.geojson.gz. Vegetation, eau et, selon le theatre, agglomerations :
-tuiles Alt (classes de couleur). Pistes et aerodromes : releve du jeu. Dependances : numpy, scipy, opencv, Pillow, pyproj,
+(nom de bloc, couleur) du descripteur (au Caucasus, `Undef` 13 ; dans GermanyColdWar, `Road` 12), dans
+frontieres.geojson.gz. Vegetation, eau et, selon le theatre, agglomerations : tuiles Alt (classes de couleur). Pistes et aerodromes : releve du jeu. Dependances : numpy, scipy, opencv, Pillow, pyproj,
 pydcs (decodeur), matplotlib (image de controle du decodeur), shapely, rasterio.
 
 Contrat `couches-dcs-v1.4` : `agglomerations` peut venir des tuiles, sa `couleur` est alors `#rrggbb` (teinte mediane) et
@@ -60,6 +60,13 @@ def sha256(chemin):
 def lire_geojson_gz(chemin):
     with gzip.open(chemin, 'rb') as fh:
         return json.loads(fh.read().decode('utf-8'))
+
+
+def compter_elements(chemin):
+    """Nombre d'elements d'un GeoJSON de l'edition, lu au fil du fichier sans le charger : chaque ecrivain met un element
+    par ligne."""
+    with gzip.open(chemin, 'rt', encoding='utf-8') as fh:
+        return sum(1 for ligne in fh if '{"type":"Feature",' in ligne)
 
 
 def ecrire_gz_texte(chemin, morceaux):
@@ -210,7 +217,8 @@ def vegetation_et_eau(theatre, tuiles, bloc, sortie, log, geo):
     def couleur(p, i):
         return {'id': i, 'couleur': '#%02x%02x%02x' % p['rgb']}
 
-    n_f, _ = ecrire.ecrire_polygones(sortie / 'forets.geojson.gz', grille, finis['vegetation'], couleur)
+    dec = theatre.decimales_tuiles
+    n_f, _ = ecrire.ecrire_polygones(sortie / 'forets.geojson.gz', grille, finis['vegetation'], couleur, dec)
 
     def vers_xz(r):
         lon, lat = grille.lonlat(r[:, 0], r[:, 1])
@@ -221,13 +229,13 @@ def vegetation_et_eau(theatre, tuiles, bloc, sortie, log, geo):
     def typ(p, i):
         return {'id': i, 'type': types[id(p)]}
 
-    n_e, _ = ecrire.ecrire_polygones(sortie / 'eau.geojson.gz', grille, gardes, typ)
+    n_e, _ = ecrire.ecrire_polygones(sortie / 'eau.geojson.gz', grille, gardes, typ, dec)
     n_mer = sum(1 for t in types.values() if t == 'mer')
     log(f'forets : {n_f} polygones ; eau : {n_e} polygones ; bord de la carte retire : {retires} ; mer : {n_mer}')
     comptes = {'forets': n_f, 'eau': n_e}
     if theatre.agglomerations_tuiles:
         comptes['agglomerations'], _ = ecrire.ecrire_polygones(sortie / 'agglomerations.geojson.gz', grille, finis['bati'],
-                                                               couleur)
+                                                               couleur, dec)
         log(f"agglomerations (bati des tuiles) : {comptes['agglomerations']} polygones")
     return grille, pixels, comptes
 
@@ -287,7 +295,7 @@ def manifeste(a, theatre, sortie, edition, jeu, couleurs, comptes, bilan_tuiles,
             with open(p, encoding='utf-8') as fh:
                 n = sum(1 for _ in fh) - 1
         else:
-            n = len(lire_geojson_gz(p)['features'])
+            n = compter_elements(p)
         fichiers.append({'nom': nom, 'octets': p.stat().st_size, 'sha256': sha256(p), 'elements': n})
     jeu_abs = Path(a.jeu).resolve()
     jeu_rel = jeu_abs.relative_to(RACINE.resolve()).as_posix()

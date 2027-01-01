@@ -1,5 +1,5 @@
-"""Ecriture des GeoJSON (gzip) de l'edition : memes conventions que export_couches.py du decodeur (7 decimales, un
-element par ligne, gzip sans nom ni date)."""
+"""Ecriture des GeoJSON (gzip) de l'edition : memes conventions que export_couches.py du decodeur (7 decimales par
+defaut, un element par ligne, gzip sans nom ni date)."""
 import gzip
 import json
 
@@ -8,7 +8,7 @@ import numpy as np
 DECIMALES = 7
 
 
-def _anneau(grille, r, ccw):
+def _anneau(grille, r, ccw, decimales):
     """Anneau (N, 2) en pixels globaux -> texte GeoJSON ferme, en lon/lat, oriente (exterieur CCW, trou CW : RFC 7946)."""
     lon, lat = grille.lonlat(r[:, 0], r[:, 1])
     a = np.stack([lon, lat], axis=1)
@@ -17,11 +17,12 @@ def _anneau(grille, r, ccw):
     if (s > 0) != ccw:
         a = a[::-1]
     a = np.vstack([a, a[:1]])
-    return '[' + ','.join(f'[{p[0]:.{DECIMALES}f},{p[1]:.{DECIMALES}f}]' for p in a) + ']'
+    return '[' + ','.join(f'[{p[0]:.{decimales}f},{p[1]:.{decimales}f}]' for p in a) + ']'
 
 
-def texte_polygone(grille, poly):
-    parts = [_anneau(grille, poly['ext'], True)] + [_anneau(grille, h, False) for h in poly['holes']]
+def texte_polygone(grille, poly, decimales=DECIMALES):
+    parts = [_anneau(grille, poly['ext'], True, decimales)]
+    parts += [_anneau(grille, h, False, decimales) for h in poly['holes']]
     return '[' + ','.join(parts) + ']'
 
 
@@ -31,7 +32,7 @@ def cle_tri(poly):
     return (int(e[i, 1]), int(e[i, 0]), len(e))
 
 
-def ecrire_polygones(chemin, grille, polys, proprietes):
+def ecrire_polygones(chemin, grille, polys, proprietes, decimales=DECIMALES):
     """polys : polygones en pixels ; proprietes(poly, id) -> dict. Ecrit la FeatureCollection gzip ; renvoie le nombre
     d'elements et la taille non compressee."""
     polys = sorted(polys, key=cle_tri)
@@ -47,6 +48,6 @@ def ecrire_polygones(chemin, grille, polys, proprietes):
             for i, p in enumerate(polys, 1):
                 props = json.dumps(proprietes(p, i), ensure_ascii=False, separators=(',', ':'))
                 w(('' if i == 1 else ',\n') + f'{{"type":"Feature","id":{i},"properties":{props},'
-                  f'"geometry":{{"type":"Polygon","coordinates":{texte_polygone(grille, p)}}}}}')
+                  f'"geometry":{{"type":"Polygon","coordinates":{texte_polygone(grille, p, decimales)}}}}}')
             w(']}\n')
     return len(polys), n_raw

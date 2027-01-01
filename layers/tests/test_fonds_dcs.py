@@ -87,6 +87,78 @@ class TestCouleursCaucasus(unittest.TestCase):
         self.assertEqual(C.classer_pixel(200, 200, 200, regles), C.EAU)
 
 
+class TestCouleursGermany(unittest.TestCase):
+    def verifie(self, classe, *couleurs):
+        for c in couleurs:
+            self.assertEqual(cls(c, T.GERMANY), classe, c)
+
+    def test_bois(self):
+        self.verifie(C.VEGETATION, '#2b5107', '#2d5108')
+
+    def test_sol_et_gris_des_aerodromes(self):
+        self.verifie(C.AUTRE, '#5ea365', '#60a467', '#999583')
+
+    def test_eau(self):
+        self.verifie(C.EAU, '#23828a')
+
+    def test_bati(self):
+        self.verifie(C.BATI, '#ffb95d')
+
+    def test_hors_classe_le_blanc_des_noms_le_noir_et_la_croix_des_hopitaux(self):
+        self.verifie(C.PARASITE, '#ffffff', '#000000', '#ef0000')
+
+
+class GrilleSynthetique:
+    def lonlat(self, x, y):
+        return x / 3e4, y / 3e4
+
+
+CARRE = {'ext': np.array([[0, 0], [1, 0], [1, 1], [0, 1]]), 'holes': []}
+
+
+class TestDecimales(unittest.TestCase):
+    """Les decimales des couches tirees des tuiles : 7 par defaut, 6 en Allemagne."""
+
+    def ecrire(self, **options):
+        with tempfile.TemporaryDirectory() as d:
+            chemin = Path(d) / 'x.geojson.gz'
+            ecrire.ecrire_polygones(chemin, GrilleSynthetique(), [CARRE], lambda p, i: {'id': i}, **options)
+            return gzip.decompress(chemin.read_bytes()).decode('utf-8')
+
+    def attendu(self, zero, un):
+        anneau = f'[[{zero},{zero}],[{un},{zero}],[{un},{un}],[{zero},{un}],[{zero},{zero}]]'
+        return ('{"type":"FeatureCollection","features":[{"type":"Feature","id":1,"properties":{"id":1},'
+                f'"geometry":{{"type":"Polygon","coordinates":[{anneau}]}}}}]}}\n')
+
+    def test_sept_par_defaut(self):
+        self.assertEqual(self.ecrire(), self.attendu('0.0000000', '0.0000333'))
+
+    def test_six(self):
+        self.assertEqual(self.ecrire(decimales=6), self.attendu('0.000000', '0.000033'))
+
+    def test_descripteurs(self):
+        self.assertEqual([t.decimales_tuiles for t in (T.SYRIA, T.CAUCASUS, T.GERMANY)], [7, 7, 6])
+
+
+class TestCompteDesElements(unittest.TestCase):
+    """Le compte au fil du fichier egale le compte par lecture entiere."""
+
+    def verifie(self, chemin, n):
+        self.assertEqual(F.compter_elements(chemin), len(F.lire_geojson_gz(chemin)['features']))
+        self.assertEqual(F.compter_elements(chemin), n)
+
+    def test_vide_un_et_trois_elements(self):
+        for n in (0, 1, 3):
+            lignes = [{'props': {'id': i}, 'type': 'LineString', 'coords': [(42.0, 43.0), (42.5, 43.5)]}
+                      for i in range(1, n + 1)]
+            with tempfile.TemporaryDirectory() as d:
+                chemin = Path(d) / 'x.geojson.gz'
+                export_couches.ecrire_gz(chemin, export_couches.serialiser(lignes, lambda p: p))
+                self.verifie(chemin, n)
+                ecrire.ecrire_polygones(chemin, GrilleSynthetique(), [CARRE] * n, lambda p, i: {'id': i})
+                self.verifie(chemin, n)
+
+
 class TestParasites(unittest.TestCase):
     def test_trait_de_2_px_a_travers_une_foret(self):
         lab = np.full((40, 40), C.VEGETATION, np.uint8)
