@@ -10,6 +10,12 @@ Each version is a GitHub release, tagged `AC-V<major>.<minor>.<patch>`. A new ve
 - **Minor** version (1.**x**.0): new charts, a new tool or document, or a visible change to every chart.
 - **Patch** version (1.2.**x**): corrections to some charts or files.
 
+## Unreleased
+
+**DCS map layers: power lines and building footprints.**
+
+- `layers/complete_edition.py` adds two optional files to a published edition: the power lines drawn on the F10 map, and the footprint of each building. The other files are copied unchanged. The Caucasus is the first map to have them, in the `couches-dcs-v1.5` format.
+
 ## AC-V1.20.0 — 1 January 2027
 
 **Ship approaches: the Harrier's Case III, and a correction to its Case I.**

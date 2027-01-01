@@ -361,6 +361,10 @@ python -I layers/fonds_dcs.py --theatre Caucasus --sup5 <Caucasus.sup5> --gn4 <C
 
 An edition is a folder of gzipped GeoJSON files (one feature per line), `noms.csv`, `aerodromes.csv` and `MANIFESTE.json` (the game files read, with their size and SHA-256, the tiles release, and the commit of `layers/` that made it). The formats of the two game files are described in `layers/FORMAT_SUP5.md` and `layers/FORMAT_GN4.md` (in French). Editions are published as a zip attached to a release.
 
+`layers/complete_edition.py` completes a published edition with `lignes_electriques.geojson.gz`, the `ELT` lines of the `.sup5` file, which look like the power lines, and `batiments.geojson.gz`, the building footprints: these come from the public terrain file of [DCS Mission Generator](https://github.com/MirabelleBenou/dcs-mission-generator), read on the F10 map tiles published by the [DCS Olympus](https://github.com/Pax1601/DCSOlympus) project.
+
+`python -I layers/complete_edition.py --edition <edition folder> --sup5 <Theatre.sup5> --terrain <terrain file .mgt> --sortie <new edition folder>`
+
 Layers: DCS World, Eagle Dynamics SA — read from the game files and the F10 map. Non-commercial use only.
 
 ## Publishing a release (maintainers)
