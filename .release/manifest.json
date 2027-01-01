@@ -1,0 +1,72 @@
+{
+  "tag": "AC-V1.19.0",
+  "title": "AC-V1.19.0 \u2014 1 January 2027",
+  "commit": "9c2fcada1fbbffbaf2a71a271adcea6a8bc546fb",
+  "assets": [
+    {
+      "name": "DCS_Airfield_Charts_Caucasus_1985_airfields.zip",
+      "size": 101472284,
+      "sha256": "9f805030f4aa3914b5562e33fb88bd48254eb7e8ceb6749d5f267324cda3a2f6"
+    },
+    {
+      "name": "DCS_Airfield_Charts_Caucasus_1985_lotatc.zip",
+      "size": 105215,
+      "sha256": "8fcbe7b8b15194e7884da2c6b9d7913aa5ba852e5eee61def2b9a0a9b8170140"
+    },
+    {
+      "name": "DCS_Airfield_Charts_GermanyColdWar_1985_airfields.zip",
+      "size": 757480347,
+      "sha256": "71e85ae4630df5d4532ae8488b9db276a2e1f0d5579b2fee4cf4333fe794bade"
+    },
+    {
+      "name": "DCS_Airfield_Charts_GermanyColdWar_1985_helicopters.zip",
+      "size": 34273961,
+      "sha256": "6196631519dce5553d257e2bf444d5abb3aa99997c7934cf62a60513fb42a51d"
+    },
+    {
+      "name": "DCS_Airfield_Charts_GermanyColdWar_1985_lotatc.zip",
+      "size": 1022574,
+      "sha256": "63a5d08f8339eb9d7a5cce449e7db0660771507829bcd7e7a9c193c782d2ca8e"
+    },
+    {
+      "name": "DCS_Airfield_Charts_Syria_1985_airfields.zip",
+      "size": 369638538,
+      "sha256": "d33ca763d1006814a6f48000908b0e36c4d1f29fb8e4b4f54df587082d32b049"
+    },
+    {
+      "name": "DCS_Airfield_Charts_Syria_1985_helicopters.zip",
+      "size": 73780443,
+      "sha256": "fc8a45a13ec9971320fca02ea33ed011b3ce5251cbbbe7fe08ebbb18df90fa36"
+    },
+    {
+      "name": "DCS_Airfield_Charts_Syria_1985_lotatc.zip",
+      "size": 589119,
+      "sha256": "78be85791fb4de679db75572cf5b3d6c8801bd23be2622837356f751626a9a81"
+    },
+    {
+      "name": "DCS_Airfield_Charts_Caucasus_layers_20261231.zip",
+      "size": 30129244,
+      "sha256": "36baff0049b98c9bff488b53f9f62c42e129b45e1ccccf9f82d346d7ee4c0c79"
+    },
+    {
+      "name": "DCS_Airfield_Charts_GermanyColdWar_layers_20270101.zip",
+      "size": 131290273,
+      "sha256": "c0cb9710224852db69c6d7e9eb643e87741e00cb71bf2cb616bbbaee2cd881c8"
+    },
+    {
+      "name": "DCS_Airfield_Charts_Syria_layers_20261226.zip",
+      "size": 60895864,
+      "sha256": "48e14a5b25ee09c9529e1e80df627d1d20e6843e48139126d52d1a470a15615a"
+    },
+    {
+      "name": "DCS_Airfield_Charts_Ships_decks.zip",
+      "size": 2244793,
+      "sha256": "0ba7bae1083cde65b92f7d8d4fb7c653b38ee999dab3693b022ea75a25805504"
+    },
+    {
+      "name": "DCS_Airfield_Charts_Ships_approaches.zip",
+      "size": 1881150,
+      "sha256": "cc21d13cc2a9421205600aac9dfea401e2b13ede6058f4c9ba0012cdd3904afd"
+    }
+  ]
+}
