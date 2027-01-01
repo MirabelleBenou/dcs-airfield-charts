@@ -2,8 +2,8 @@
 
     python -I render/build_ship_approaches.py --out <directory>
 
-Five pages (`CV-1_Case_I`, `CV-2_Case_II`, `CV-3_Case_III`, `H-1_Helicopters`, `T-1_Harrier_Case_I`), each as `.svg`, `.pdf`
-and `.png`, and the archive `DCS_Airfield_Charts_Ships_approaches.zip` with the same files at its root. The decks are drawn
+Six pages (`CV-1_Case_I`, `CV-2_Case_II`, `CV-3_Case_III`, `H-1_Helicopters`, `T-1_Harrier_Case_I`,
+`T-2_Harrier_Case_III`), each as `.svg`, `.pdf` and `.png`, and the archive `DCS_Airfield_Charts_Ships_approaches.zip` with the same files at its root. The decks are drawn
 from `downloads/ships/decks.json`. An existing output directory is never overwritten, and nothing is written when the data
 is invalid.
 """

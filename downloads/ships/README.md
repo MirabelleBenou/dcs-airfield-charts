@@ -61,8 +61,9 @@ One A5 page for each procedure, good for every theatre: everything is measured f
 | CV-3, Case III: night or instruments | [CV-3_Case_III.pdf](approaches/CV-3_Case_III.pdf?raw=true) | Nimitz class (CVN-71 to CVN-75), Stennis, Forrestal |
 | H-1, helicopters, visual | [H-1_Helicopters.pdf](approaches/H-1_Helicopters.pdf?raw=true) | any flat deck |
 | T-1, Harrier Case I | [T-1_Harrier_Case_I.pdf](approaches/T-1_Harrier_Case_I.pdf?raw=true) | AV-8B on the Tarawa |
+| T-2, Harrier Case III: night or instruments | [T-2_Harrier_Case_III.pdf](approaches/T-2_Harrier_Case_III.pdf?raw=true) | AV-8B on the Tarawa |
 
-**Sources**: DCS Supercarrier Operations Guide, 20 Nov 2024 (CV-1 to CV-3); FM 1-564, 29 Jun 1997 (H-1); AV-8B training mission 9 as printed in Chuck's Guide (T-1). The final bearing, 9° left of the ship heading, is measured on the DCS decks.
+**Sources**: DCS Supercarrier Operations Guide, 20 Nov 2024 (CV-1 to CV-3); FM 1-564, 29 Jun 1997 (H-1); AV-8B training mission 9 as printed in Chuck's Guide (T-1); manual of the DCS AV-8B N/A module, pages 357 to 366 (the weather limits of T-1, and T-2). The final bearing, 9° left of the ship heading, is measured on the DCS decks.
 
 These pages are for DCS, not for real-world flying.
 

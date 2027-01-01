@@ -1,6 +1,7 @@
 """Approach pages of the ships, one A5 page per procedure, good for every theatre.
 
-CV-1, CV-2 and CV-3 (Case I, II and III to the carriers), H-1 (helicopters to any flat deck) and T-1 (AV-8B to the Tarawa).
+CV-1, CV-2 and CV-3 (Case I, II and III to the carriers), H-1 (helicopters to any flat deck), T-1 and T-2 (AV-8B to the
+Tarawa, Case I and Case III).
 The hull, the island and the angled deck come from `decks.json` (`render/decks.py`); no ship shape is written here.
 
 Each number of a procedure is a named constant, written once: the plan, the profile and the tables compose their texts
@@ -78,8 +79,10 @@ ASTERN_BEARINGS = (225, 315)
 SPOT_LINE_DEG = 45
 HELO_PLAN = (81.0, 85.0, 10.4)   # the H-1 plan: ship point on the page (mm) and mm per NM
 
-# ---------- AV-8B on the Tarawa (T-1) ----------
-HARRIER_CEILING_FT, HARRIER_VISIBILITY_NM = 1000, 3
+# ---------- AV-8B on the Tarawa (T-1, T-2) ----------
+HARRIER_CEILING_FT, HARRIER_VISIBILITY_NM = 3000, 5     # T-1: Case I above them
+HARRIER_CASE_1_VERSION = 'v2'
+HARRIER_MANUAL_PAGES = (357, 366)       # manual of the AV-8B N/A module; the weather limits are on the first
 HOVER_WEIGHT_LB = 20500
 GATE_NM, GATE_FT = 12, 1200
 HARRIER_INITIAL_NM, HARRIER_PATTERN_FT, HARRIER_ABEAM_FT = 3, 800, 600
@@ -98,6 +101,21 @@ TURN_IN_LATE_S = '2 to 4'
 DESCENT_FT_MIN = '300 to 400'
 GROUND_EFFECT_FT = 20
 HARRIER_MARSHAL_BASE_NM, HARRIER_MARSHAL_EXAMPLE_FT = 15, 7000
+HARRIER_SHIPS_NOTE = 'For the AV-8B on the Tarawa. Distances from the ship, which moves.'
+
+# T-2, Case III
+HARRIER_CASE_3_CEILING_FT, HARRIER_CASE_3_VISIBILITY_NM = 1000, 5     # Case III below them
+HARRIER_STACK_FT = tuple(range(6000, 14000, MARSHAL_STEP_FT))
+HARRIER_CHECKS_NM = 5           # level at the gate height down to here, landing checks done
+# (DME in NM, height in ft) of the final, from the end of the level leg
+HARRIER_FINAL = ((HARRIER_CHECKS_NM, GATE_FT), (3, 1000), (2, 700), (1, 400))
+HARRIER_RADALT_FT = 400
+HARRIER_HOVER_STOP_NM = (0.5, 0.8)
+HARRIER_HOVER_LOW_FT = 45       # above the deck: from this to HOVER_FT
+HARRIER_EXAMPLE_KT = 100        # closure of the example of the rate of descent
+HARRIER_OVERHEAD_NM, HARRIER_OVERHEAD_BEARING = 4, 30      # the fix overhead, bearing from the bow
+HARRIER_OVERHEAD_LEG_NM = 10
+HARRIER_AWLS_TEST_NM, HARRIER_AWLS_TEST_DCS = 12, '2.9.32'      # distance and version of the DCS test
 
 DECK_HEIGHT_DRAWN_FT = 66       # where the profiles end
 
@@ -130,6 +148,12 @@ def starboard_delta():
     return inner, outer, aft, forward
 
 
+def feet_per_nm(altitude_ft):
+    """Descent from a hold of the Harrier's stack down to the gate, ft per NM, to the nearest 10."""
+    distance = marshal_distance(altitude_ft, HARRIER_MARSHAL_BASE_NM)
+    return round((altitude_ft - GATE_FT) / (distance - GATE_NM) / 10) * 10
+
+
 def fraction(nm):
     """A distance under one mile as it is printed."""
     return {0.5: '½', 0.75: '¾'}[nm]
@@ -144,7 +168,7 @@ def thousands(value):
 class Sheet:
     """One approach page: header, bands, the drawing primitives and the footer."""
 
-    def __init__(self, ships, code, title, subtitle, index, conditions, bands):
+    def __init__(self, ships, code, title, subtitle, index, conditions, bands, version=VERSION):
         self.ships = ships
         self.doc = Doc(title=f'{title} - {subtitle}')
         add = self.doc.add
@@ -155,7 +179,7 @@ class Sheet:
         add(head, text(PAGE_W / 2, 11.9, title, pt(15), BOLD, INK, 'middle', spacing=1.1))
         add(head, text(PAGE_W / 2, 15.0, subtitle, pt(6.5), REGULAR, INK2, 'middle', spacing=0.8))
         add(head, text(X1, 11.4, index, pt(13), BOLD, INK, 'end'))
-        add(head, text(X1, 14.7, VERSION, pt(6.5), REGULAR, INK2, 'end'))
+        add(head, text(X1, 14.7, version, pt(6.5), REGULAR, INK2, 'end'))
         add(head, line(X0, 17.1, X1, 17.1, INK, 0.5))
         widths = [text_width(s, BOLD, pt(7.2)) for s in conditions]
         gap = (X1 - X0 - sum(widths)) / (len(conditions) - 1)
@@ -651,12 +675,15 @@ def helicopters(ships):
 
 
 # ---------- the Harrier ----------
+HARRIER_BANDS = (('SHIP RADIO', ('TOWER', 'MARSHAL', 'SPOT')), ('SHIP', ('BRC', 'SPEED', 'TACAN')),
+                 ('LANDING', ('WEIGHT', 'WIND', 'ALTIMETER')))
+
+
 def harrier(ships):
     sheet = Sheet(ships, 'TARAWA', 'HARRIER CASE I', 'VERTICAL LANDING · DAY, VISUAL', 'T-1',
                   (f'CEILING ABOVE {HARRIER_CEILING_FT} FT', f'VISIBILITY ABOVE {HARRIER_VISIBILITY_NM} NM', 'DAY ONLY',
                    f'MAX {thousands(HOVER_WEIGHT_LB)} LB TO HOVER'),
-                  (('SHIP RADIO', ('TOWER', 'MARSHAL', 'SPOT')), ('SHIP', ('BRC', 'SPEED', 'TACAN')),
-                   ('LANDING', ('WEIGHT', 'WIND', 'ALTIMETER'))))
+                  HARRIER_BANDS, HARRIER_CASE_1_VERSION)
     sheet.frame(X0, 43.6, X1, 143.0, 'LANDING PATTERN')
     k = 21.0
     point = plan_frame(62.0, 82.0, k)
@@ -736,9 +763,117 @@ def harrier(ships):
         ('ON DECK', 'idle, brakes, nozzles aft'),
         ('MARSHAL', f'if told to hold: right astern, {HARRIER_MARSHAL_BASE_NM} NM + {MARSHAL_STEP_NM} NM per {MARSHAL_STEP_FT} FT '
                     f'({HARRIER_MARSHAL_EXAMPLE_FT} FT: {example} NM)')])
-    return sheet.footer(('For the AV-8B on the Tarawa. Distances from the ship, which moves.',
-                         'Not a real chart. Numbers: AV-8B training mission 9 (Case I), as printed in Chuck’s Guide to '
-                         'the AV-8B N/A.'))
+    return sheet.footer((HARRIER_SHIPS_NOTE,
+                         'Not a real chart. Numbers: AV-8B training mission 9, as printed in Chuck’s Guide to '
+                         f'the AV-8B N/A; weather limits: manual of the module, page {HARRIER_MANUAL_PAGES[0]}.'))
+
+
+def harrier_case_3(ships):
+    sheet = Sheet(ships, 'TARAWA', 'HARRIER CASE III', 'VERTICAL LANDING · NIGHT OR INSTRUMENTS', 'T-2',
+                  (f'CEILING BELOW {HARRIER_CASE_3_CEILING_FT} FT',
+                   f'OR VISIBILITY BELOW {HARRIER_CASE_3_VISIBILITY_NM} NM', 'OR NIGHT, NO GOGGLES',
+                   f'MAX {thousands(HOVER_WEIGHT_LB)} LB TO HOVER'),
+                  HARRIER_BANDS)
+    floor = HARRIER_STACK_FT[0]
+    hold = marshal_distance(floor, HARRIER_MARSHAL_BASE_NM)
+    sheet.frame(X0, 43.6, X1, 130.0)
+    k, cx, cy = 2.66, 52.0, 54.5
+    point = plan_frame(cx, cy, k)
+    sheet.ship(cx, cy, 8, 'tarawa')
+    sheet.brc(cx + 14, cy + 2, 6)
+    for nm, half in ((HARRIER_CHECKS_NM, 32), (GATE_NM, 24), (hold, 20)):
+        r, a = nm * k, math.radians(half)
+        left, right = (cx - r * math.sin(a), cy + r * math.cos(a)), (cx + r * math.sin(a), cy + r * math.cos(a))
+        sheet.curve(f'M{xy(left)} {arc(r, 0, right)}', 0.22, '1.2,0.9', INK2)
+        sheet.note(right[0] + 1, right[1] + 1, f'{nm} NM')
+
+    # the final and the marshal pattern
+    out, side = -24.6, -5.3
+    sheet.polyline([point(out, 0), point(-1.6, 0)], 0.6)
+    for ahead in (-22.8, -16, -8.3):
+        sheet.arrow(*point(ahead, 0), 0)
+    r = 2.65 * k
+    a, b = point(-hold, 0), point(-hold, side)
+    c, d = point(out, side), point(out, 0)
+    sheet.curve(f'M{xy(a)} {arc(r, 0, b)} L{xy(c)} {arc(r, 0, d)}')
+    sheet.arrow(*point(-22.8, side), 180)
+    for ahead in (-hold, -GATE_NM, -HARRIER_CHECKS_NM):
+        sheet.dot(*point(ahead, 0))
+    sheet.label(point(0, side)[0] - 2, point(-22.2, 0)[1],
+                ['MARSHAL', 'directly astern, left turns', f'{floor} FT or above'], 'end')
+    sheet.label(cx + 2.6, point(-17.6, 0)[1], ['DESCENT', 'from your hold to the gate:', 'FT per NM in the table'])
+    sheet.label(cx + 2.6, point(-GATE_NM, 0)[1] + 4.4,
+                [f'GATE {GATE_NM} NM · {GATE_FT} FT', f'APU on, radar altimeter set to {HARRIER_RADALT_FT} FT'])
+    sheet.label(cx + 2.6, point(-HARRIER_CHECKS_NM, 0)[1] + 4.4,
+                [f'{HARRIER_CHECKS_NM} NM · {GATE_FT} FT', 'landing checks done'])
+
+    # the marshal stack, then the hold overhead
+    tx = 100.0
+    sheet.title(tx, 50, 'MARSHAL STACK')
+    sheet.polyline([(tx, 51.4), (X1 - 2.5, 51.4)], 0.3)
+    for s, x, anchor in (('ALT FT', tx, 'start'), ('NM', tx + 15, 'end'), ('FT PER NM', tx + 28, 'end'),
+                         ('PUSH', X1 - 3, 'end')):
+        sheet.note(x, 54.8, s, SMALL, anchor=anchor)
+    for i, altitude in enumerate(HARRIER_STACK_FT):
+        y = 59.2 + 4.3 * i
+        sheet.note(tx, y, f'{altitude}', LARGE, BOLD)
+        sheet.note(tx + 15, y, f'{marshal_distance(altitude, HARRIER_MARSHAL_BASE_NM)}', LARGE, BOLD, anchor='end')
+        sheet.note(tx + 28, y, f'{feet_per_nm(altitude)}', LARGE, fill=INK, anchor='end')
+        sheet.blank(tx + 31, X1 - 3, y + .5)
+    sheet.note(tx, 95.2, f'distance = altitude ÷ {MARSHAL_STEP_FT // MARSHAL_STEP_NM} + {HARRIER_MARSHAL_BASE_NM}')
+    sheet.title(tx, 103, 'OR HOLD OVERHEAD')
+    sheet.polyline([(tx, 104.4), (X1 - 2.5, 104.4)], 0.3)
+    for i, s in enumerate((f'fix: {HARRIER_OVERHEAD_NM} NM, {HARRIER_OVERHEAD_BEARING:03d}° from the bow',
+                           f'inbound BRC + {HARRIER_OVERHEAD_BEARING + 180}°',
+                           f'left turns, {HARRIER_OVERHEAD_LEG_NM} NM legs', f'{floor} FT or above')):
+        sheet.note(tx, 108.2 + 3.1 * i, s)
+
+    # profile
+    sheet.frame(X0, 133.0, X1, 168.5, 'FINAL BY DME')
+
+    def gx(nm):
+        return X1 - 11 - nm * 9.75
+
+    def gy(ft):
+        return 161.4 - ft * 0.0148
+
+    checks, upper, lower, last = HARRIER_FINAL
+    over_deck = DECK_HEIGHT_DRAWN_FT + HOVER_FT
+    sheet.polyline([(gx(-1), gy(0)), (gx(12.4), gy(0))], 0.25, stroke=INK2)
+    fixes = ((GATE_NM, GATE_FT),) + HARRIER_FINAL
+    sheet.polyline([(gx(12.4), gy(GATE_FT))] + [(gx(nm), gy(ft)) for nm, ft in fixes]
+                   + [(gx(.65), gy(last[1])), (gx(.06), gy(over_deck)), (gx(-.12), gy(over_deck))], 0.65)
+    sheet.doc.add('Runways', rect(gx(.05), gy(DECK_HEIGHT_DRAWN_FT), 7, gy(0) - gy(DECK_HEIGHT_DRAWN_FT), INK))
+    for nm, ft in fixes:
+        sheet.polyline([(gx(nm), gy(0)), (gx(nm), gy(0) + .9)], 0.25, stroke=INK2)
+        sheet.note(gx(nm), gy(0) + 4.2, f'{nm}', LARGE, BOLD, anchor='middle')
+        sheet.dot(gx(nm), gy(ft))
+        level = nm >= HARRIER_CHECKS_NM      # the height is centred over the dot on the level leg, beside it after
+        sheet.note(gx(nm) + (0 if level else 1.1), gy(ft) - (2.0 if level else 1.5), f'{ft} FT', LARGE, BOLD,
+                   anchor='middle' if level else 'start')
+    sheet.note(gx(0), gy(0) + 4.2, '0 NM', SMALL, anchor='middle')
+    sheet.note(gx(8.5), gy(GATE_FT) + 3.6, 'level', anchor='middle')
+    near, far = HARRIER_HOVER_STOP_NM
+    sheet.label(gx(1.75), gy(150) - 1.6, [f'{near} TO {far} NM', 'nozzles to hover stop'], 'end')
+    sheet.polyline([(gx(1.7), gy(190)), (gx(.72), gy(375))], 0.2, stroke=INK2)
+    above = f'{HARRIER_HOVER_LOW_FT} TO {HOVER_FT}'
+    sheet.label(X1 - 1.5, gy(last[1]) - 7.0, ['OVER THE DECK', f'{above} FT'], 'end')
+
+    per_nm = (upper[1] - last[1]) // (upper[0] - last[0])
+    factor = per_nm // 60                   # ft/min for each knot of closure
+    sheet.steps(X0, 173.6, [
+        ('NAVAID', 'TACAN only: no AWLS signal came from the Tarawa in our DCS test '
+                   f'({HARRIER_AWLS_TEST_NM} NM, {HARRIER_AWLS_TEST_DCS})'),
+        ('', 'selecting AWLS can change the TACAN channel: check it after'),
+        (f'{upper[0]} NM TO {last[0]} NM', f'{per_nm} FT per NM: closure in KT × {factor} = FT/MIN '
+                                          f'({HARRIER_EXAMPLE_KT} KT: {HARRIER_EXAMPLE_KT * factor} FT/MIN)'),
+        ('LENS', f'{HARRIER_GLIDE_DEG}° glide path'),
+        ('OVER THE SHIP', f'hover {above} FT above the deck, level cross, then straight down (T-1)'),
+        ('RADIO', '“inbound” is answered as by an airfield: a heading, no Case, no marshal')])
+    first_page, last_page = HARRIER_MANUAL_PAGES
+    return sheet.footer((f'{HARRIER_SHIPS_NOTE} The manual gives no speed for Case III.',
+                         f'Not a real chart. Numbers: manual of the DCS AV-8B N/A module, pages {first_page} to '
+                         f'{last_page}; hover weight as T-1; descent figures computed.'))
 
 
 # file stem -> page
@@ -748,6 +883,7 @@ PAGES = {
     'CV-3_Case_III': case_3,
     'H-1_Helicopters': helicopters,
     'T-1_Harrier_Case_I': harrier,
+    'T-2_Harrier_Case_III': harrier_case_3,
 }
 DECKS_DRAWN = ('nimitz', 'tarawa')
 
@@ -772,6 +908,6 @@ def load_ships(path):
 
 
 def draw_all(ships):
-    """[(stem, SVG)] of the five pages."""
+    """[(stem, SVG)] of the six pages."""
     export.load_cairosvg()
     return [(stem, draw(ships)) for stem, draw in PAGES.items()]

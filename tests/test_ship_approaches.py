@@ -16,7 +16,8 @@ from test_textes_anglais import french_in
 SHIPS = ship_approaches.load_ships(build_decks.DECKS_JSON)
 DATA = json.loads(build_decks.DECKS_JSON.read_text(encoding='utf-8'))
 PUBLISHED = build_decks.DECKS_JSON.parent / 'approaches'
-STEMS = ['CV-1_Case_I', 'CV-2_Case_II', 'CV-3_Case_III', 'H-1_Helicopters', 'T-1_Harrier_Case_I']
+STEMS = ['CV-1_Case_I', 'CV-2_Case_II', 'CV-3_Case_III', 'H-1_Helicopters', 'T-1_Harrier_Case_I',
+         'T-2_Harrier_Case_III']
 SVG = '{http://www.w3.org/2000/svg}'
 
 
@@ -32,10 +33,11 @@ def texts(svg):
 
 
 # ---------- the pages ----------
-def test_the_five_pages(pages):
+def test_the_six_pages_and_their_numbers(pages):
     assert list(pages) == STEMS
     for stem, svg in pages.items():
-        assert ship_approaches.VERSION in [t for _, _, t in texts(svg)], stem
+        found = [t for x, y, t in texts(svg) if (x, y) == (ship_approaches.X1, 14.7)]
+        assert found == ['v2' if stem == 'T-1_Harrier_Case_I' else 'v1'], stem
 
 
 @pytest.mark.parametrize('stem', STEMS)
@@ -120,8 +122,41 @@ def test_the_landing_point_of_t_1_is_the_spot_h7_of_the_data(pages):
     assert y == pytest.approx(sy - h7['ahead'] * scale, abs=0.02)
 
 
+# ---------- the Harrier ----------
+def test_the_marshal_table_of_t_2(pages):
+    found = texts(pages['T-2_Harrier_Case_III'])
+    rows = [[t for x, y, t in sorted(found) if y == round(59.2 + 4.3 * i, 3) and x >= 100] for i in range(8)]
+    assert rows == [[str(altitude), str(nm), str(per_nm)] for altitude, nm, per_nm in (
+        (6000, 21, 530), (7000, 22, 580), (8000, 23, 620), (9000, 24, 650), (10000, 25, 680), (11000, 26, 700),
+        (12000, 27, 720), (13000, 28, 740))]
+
+
+def test_the_final_of_t_2_has_each_height_over_its_distance(pages):
+    found = texts(pages['T-2_Harrier_Case_III'])
+    # the distances under the ground line, and the heights written in the profile
+    axis = {t: x for x, y, t in found if y > 163 and y < 168 and t.isdigit()}
+    assert sorted(axis, key=int) == ['1', '2', '3', '5', '12']
+    heights = sorted((x, y, t) for x, y, t in found if 136 < y < 160 and re.fullmatch(r'\d+ FT', t))
+    assert [t for _, _, t in heights] == ['1200 FT', '1200 FT', '1000 FT', '700 FT', '400 FT']
+    for (x, _, height), nm, beside in zip(heights, ('12', '5', '3', '2', '1'), (0, 0, 1.1, 1.1, 1.1)):
+        assert x == pytest.approx(axis[nm] + beside, abs=0.01), height
+    ys = [y for _, y, _ in heights]
+    assert ys[0] == ys[1] < ys[2] < ys[3] < ys[4]
+
+
+def test_the_weather_of_t_1_and_t_2_does_not_overlap(pages):
+    def limit(stem, pattern):
+        (value,), = [m for _, _, t in texts(pages[stem]) if (m := re.findall(pattern, t))]
+        return int(value)
+
+    for what, unit in (('CEILING', 'FT'), ('VISIBILITY', 'NM')):
+        case_1 = limit('T-1_Harrier_Case_I', rf'^{what} ABOVE (\d+) {unit}$')
+        case_3 = limit('T-2_Harrier_Case_III', rf'{what} BELOW (\d+) {unit}$')
+        assert case_1 >= case_3, what
+
+
 # ---------- the published pages ----------
-def test_the_published_directory_holds_the_five_pdfs_only():
+def test_the_published_directory_holds_the_six_pdfs_only():
     assert sorted(p.name for p in PUBLISHED.iterdir()) == sorted(f'{s}.pdf' for s in STEMS)
 
 

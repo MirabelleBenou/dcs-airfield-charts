@@ -10,6 +10,13 @@ Each version is a GitHub release, tagged `AC-V<major>.<minor>.<patch>`. A new ve
 - **Minor** version (1.**x**.0): new charts, a new tool or document, or a visible change to every chart.
 - **Patch** version (1.2.**x**): corrections to some charts or files.
 
+## Unreleased
+
+**Ship approaches: the Harrier's Case III, and a correction to its Case I.**
+
+- New page T-2, for the AV-8B on the Tarawa at night or in bad weather: the marshal stack, the gate at 12 NM and the altitude to hold at each distance, on TACAN alone. In our DCS test the Tarawa gave no AWLS guidance.
+- T-1 (Case I) gave the wrong weather limits. They are a ceiling of 3000 ft and a visibility of 5 NM, not 1000 ft and 3 NM. The corrected page is marked v2: replace your printed copy.
+
 ## AC-V1.19.0 — 1 January 2027
 
 **DCS map layers: Cold War Germany.**

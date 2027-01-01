@@ -40,7 +40,7 @@ The goal is to share a complete set of charts for every airfield, as PDF and PNG
 
 **Ships — ten deck plans** (any theatre): the aircraft carriers and helicopter ships of DCS, with the spots where the game places helicopters and aircraft: see the list in [`downloads/ships/`](downloads/ships/README.md).
 
-**Ships — five approach pages** (any theatre): Case I, II and III to the carriers, the visual patterns for helicopters, and the Harrier's Case I to the Tarawa, in [`downloads/ships/approaches/`](downloads/ships/README.md#the-approach-pages).
+**Ships — six approach pages** (any theatre): Case I, II and III to the carriers, the visual patterns for helicopters, and the Harrier's Case I and Case III to the Tarawa, in [`downloads/ships/approaches/`](downloads/ships/README.md#the-approach-pages).
 
 - What changed from one version to the next: [CHANGELOG.md](CHANGELOG.md) (each version is also a GitHub release).
 
@@ -278,7 +278,7 @@ The approach pages of the ships are drawn by their own command, with the hulls o
 python -I render/build_ship_approaches.py --out <folder>
 ```
 
-It writes the five pages as `.svg`, `.pdf` and `.png`, and `DCS_Airfield_Charts_Ships_approaches.zip` with the same files at its root, with the same two rules.
+It writes the six pages as `.svg`, `.pdf` and `.png`, and `DCS_Airfield_Charts_Ships_approaches.zip` with the same files at its root, with the same two rules.
 
 The ICAO code and the radio beacons of every airfield come from `render/export_navaids.py`, which needs two inputs: OurAirports' `airports.csv` at the commit the tool pins (it refuses any other file) and the `Mods/terrains` folder of a DCS install, for the `beacons.lua` of Caucasus, Cold War Germany and Syria:
 
