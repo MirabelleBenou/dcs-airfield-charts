@@ -154,6 +154,12 @@ def from_pydcs(theatre):
     return _reads_pydcs(game_theatre(theatre))
 
 
+def marked_runways_first(theatre):
+    """True for a theatre outside GAME_THEATRES, surveyed in the game or not: the detection takes a marked runway before a longer
+    unmarked strip, and warns about a paved runway with no marking seen."""
+    return game_theatre(theatre) not in GAME_THEATRES.values()
+
+
 @lru_cache(maxsize=None)
 def _document(name):
     path = (PYDCS_DIR if _reads_pydcs(name) else GAME_DIR) / f'{name}.json'

@@ -384,7 +384,7 @@ def analyze(cfg, theatre, base, year=1985.0, icao=None, osm_path=None, osm_dir=N
     if colours == 'raw':
         log('F10 colours: raw DCS colours')
     colours = colours or 'reference'
-    pydcs_facts = gamedata.from_pydcs(theatre)
+    marked_first = gamedata.marked_runways_first(theatre)
     pav = vector.pavement_mask(img, g.mpp, theatre, colours)
     heli_mode = bool(facts.slots) and all(sl.heli_only for sl in facts.slots)
     clear = vector.clear_marking_mask(img, colours, theatre)
@@ -402,7 +402,7 @@ def analyze(cfg, theatre, base, year=1985.0, icao=None, osm_path=None, osm_dir=N
     if refs:
         rws = runways.detect_runways(img, pav, g, clear, refs=refs, heading_fn=mag_heading, log=log,
                                      second_pass_min=runways.HELI_SPARE_SEGMENT_MIN_M if heli_mode else None,
-                                     marked_first=pydcs_facts)
+                                     marked_first=marked_first)
         entry = []
         detected = bool(rws)
         if not rws:                                       # lot germany-2932 : le numero ne suit pas la piste vue -> le cap du jeu
@@ -411,7 +411,7 @@ def analyze(cfg, theatre, base, year=1985.0, icao=None, osm_path=None, osm_dir=N
                 refs_game = runways.game_heading_refs(refs, [(m.name, o.name) for m, o in facts.rw_refs], entry, proj.convergence, decl)
                 rws = runways.detect_runways(img, pav, g, clear, refs=refs_game, heading_fn=mag_heading, log=log,
                                              second_pass_min=runways.HELI_SPARE_SEGMENT_MIN_M if heli_mode else None,
-                                             marked_first=pydcs_facts)
+                                             marked_first=marked_first)
                 if rws:
                     detected = True
                     log('pistes appariees au cap du jeu (runway_geometry) : ' + ', '.join(refs_game[r.ref][0] for r in rws))
@@ -429,7 +429,7 @@ def analyze(cfg, theatre, base, year=1985.0, icao=None, osm_path=None, osm_dir=N
             if not entry:
                 entry = dcsdata.declared_runways(theatre, base, facts.name)
             rws = runways.game_overrides(rws, entry, [(m.name, o.name) for m, o in facts.rw_refs], log)
-        if pydcs_facts:                                    # piste en dur sans marquage vu : ses extremites ne sont pas sures
+        if marked_first:                                   # piste en dur sans marquage vu : ses extremites ne sont pas sures
             for r in rws:
                 if r.surface == 'dur' and r.n_blocks < runways.MARK_BLOCKS_MIN:
                     print(f'WARNING runway {refs[r.ref][0]}: no runway marking seen on the map, its ends may be wrong: check them.',

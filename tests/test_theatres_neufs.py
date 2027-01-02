@@ -3,7 +3,7 @@ sud, casse de `beacons.lua`. Images et projections fabriquees."""
 import numpy as np
 import pytest
 
-from render import compose, dcsdata, fiches, geo, page, relief, tiles, vector
+from render import compose, dcsdata, fiches, gamedata, geo, page, relief, tiles, vector
 
 from test_labels import FRAME
 
@@ -54,6 +54,15 @@ def test_names_and_keys_of_the_newer_surveys():
         assert fiches.resolve_theatre(name.lower()) == (name, name)
         assert tiles.CLES_ROUTE_PLANNER[name.lower()] == name
         assert relief.nom_dcs(name) == name and relief.cle_theatre(name) == name
+
+
+# ---------- marked runways first ----------
+def test_marked_runways_come_first_outside_the_three_theatres_surveyed_or_not():
+    assert gamedata.from_pydcs('PersianGulf') is False
+    for theatre in NEW + ('Persian Gulf', 'Falklands', 'Kola', 'SinaiMap', 'TheChannel'):
+        assert gamedata.marked_runways_first(theatre) is True
+    for theatre in ('Syria', 'GermanyColdWar', 'germany', 'Caucasus', 'caucasus'):
+        assert gamedata.marked_runways_first(theatre) is False
 
 
 # ---------- cadre des pages ----------
