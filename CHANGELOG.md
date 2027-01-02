@@ -26,6 +26,7 @@ Each version is a GitHub release, tagged `AC-V<major>.<minor>.<patch>`. A new ve
 - `tools/import_gamedata.py` reads the runway ends of the older maps (Persian Gulf, Nevada, Normandy).
 - The chart renderer knows the F10 colours of Normandy and of the Mariana Islands, and the colour of the runway markings on each map.
 - Longitudes west of Greenwich were wrong on the frame of the pages. No published chart was affected.
+- On these maps, a runway that the image alone does not show clearly is now found from its position in the game.
 
 ## AC-V1.20.0 — 1 January 2027
 

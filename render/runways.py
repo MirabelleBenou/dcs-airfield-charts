@@ -545,6 +545,50 @@ def _choose_ends(c, sam, pav, clear, pave=None):
     return pave[0], pave[1], pave[2], 'revetement', bars_len, pave_len
 
 
+# ---------- piste restee introuvable : cherchee sur l'axe que donne le jeu ----------
+GAME_AXIS_STEP_M = 5.0              # pas des points de l'axe du jeu dont on mesure la part revetue
+
+
+def runways_from_game_axis(rws, declared, ref_names, pav, georef, clear, log=None):
+    """Complete les pistes de `detect_runways` (`rws`) quand une piste pydcs reste sans piste : chaque bande declaree par le
+    jeu (`declared`, dcsdata.declared_runways) est cherchee a sa position, pas par son rang ni par son numero. De la plus
+    longue a la plus courte : au moins DECLARED_MIN_LENGTH_M, axe occupe par aucune piste deja trouvee (`_same_line`), une
+    reference libre a ses deux numeros (`ref_names` : liste de (nom, nom oppose), dans l'ordre des `refs` ; la premiere), et
+    au moins END_PAVED_FRACTION des points de son axe sur le revetement `pav`. Ses extremites sont celles que `_choose_ends`
+    donne en partant de l'axe du jeu. Retourne une nouvelle liste : `rws` (les memes objets) puis les pistes ajoutees."""
+    log = log or (lambda *a: None)
+    out = list(rws)
+    free = [i for i in range(len(ref_names)) if all(r.ref != i for r in out)]
+    if not free:
+        return out
+    sam = Sampler(georef)
+    rc, _ = marking_blocks(clear, georef.mpp)
+    blocks = np.array([georef.rc_to_xz(r, c) for r, c in rc]).reshape(-1, 2)
+    for gr in sorted(declared, key=lambda gr: -gr['length']):
+        if gr['length'] < DECLARED_MIN_LENGTH_M:
+            break
+        c, half = gr['course'], gr['length'] / 2
+        ln = {'p': (gr['x'], gr['z']), 'd': (math.cos(c), -math.sin(c)), 'u0': -half, 'u1': half}
+        if any(_same_line(ln, {'p': r.center, 'd': r.axis_dir}) for r in out):
+            continue
+        match = [i for i in matching_refs(gr['Name'], ref_names) if i in free]
+        if not match:
+            continue
+        px, pz, dx, dz, _, _ = _frame(ln)
+        u = np.arange(-half, half + 1e-6, GAME_AXIS_STEP_M)
+        if sam.at(pav, px + u * dx, pz + u * dz).mean() < END_PAVED_FRACTION:
+            continue
+        hw = gr['width'] / 2
+        nb = count_blocks(ln, hw, blocks)
+        ln2, width, ends, mode, bars_len, pave_len = _choose_ends({'ln': ln, 'hw': hw, 'nb': nb}, sam, pav, clear)
+        r = _make_runway(ln2, width, ends, nb, match[0], mode, bars_len, pave_len)
+        out.append(r)
+        free.remove(match[0])
+        log(f'piste pydcs {"/".join(ref_names[match[0]])} : ajoutee depuis l\'axe du jeu, extremites {r.ends_mode}, '
+            f'longueur {r.length:.0f} m, blocs {r.n_blocks}')
+    return out
+
+
 def detect_runways(img, pav, georef, clear=None, refs=None, heading_fn=None, log=None, second_pass_min=None,
                    marked_first=False):
     """Pistes d'une mosaique. Retourne une liste de Runway.

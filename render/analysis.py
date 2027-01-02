@@ -415,6 +415,11 @@ def analyze(cfg, theatre, base, year=1985.0, icao=None, osm_path=None, osm_dir=N
                 if rws:
                     detected = True
                     log('pistes appariees au cap du jeu (runway_geometry) : ' + ', '.join(refs_game[r.ref][0] for r in rws))
+        if marked_first and set(range(len(refs))) - {r.ref for r in rws}:     # piste restee introuvable : l'axe que donne le jeu
+            if not entry:
+                entry = dcsdata.declared_runways(theatre, base, facts.name)
+            rws = runways.runways_from_game_axis(rws, entry, [(m.name, o.name) for m, o in facts.rw_refs], pav, g, clear, log)
+            detected = bool(rws)
         if not rws:                                       # lot terrains-herbe : la piste en herbe que declare le jeu
             dropped = []
             rws = runways.runways_from_declared(entry, [(m.name, o.name) for m, o in facts.rw_refs], dropped)
