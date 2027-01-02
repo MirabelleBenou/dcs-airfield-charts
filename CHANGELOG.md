@@ -14,7 +14,11 @@ Each version is a GitHub release, tagged `AC-V<major>.<minor>.<patch>`. A new ve
 
 **DCS map layers: power lines and building footprints.**
 
-- `layers/complete_edition.py` adds two optional files to a published edition: the power lines drawn on the F10 map, and the footprint of each building. The other files are copied unchanged. The Caucasus is the first map to have them, in the `couches-dcs-v1.5` format.
+- `layers/complete_edition.py` adds two optional files to a published edition: the power lines drawn on the F10 map, and the footprint of each building. The other files are copied unchanged, except for the correction below. The Caucasus is the first map to have them, in the `couches-dcs-v1.5` format.
+
+**DCS map layers: Karkinit Bay is sea.**
+
+- On the Caucasus, Karkinit Bay, north-west of Crimea, was marked as a lake, because the edge of the map cuts it off from the Black Sea. It is now sea (`mer`) in the water layer. Its outline does not change.
 
 ## AC-V1.20.0 — 1 January 2027
 

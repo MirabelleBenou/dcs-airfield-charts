@@ -21,6 +21,7 @@ class Theatre:
     couleurs: tuple              # regles (classe, (canal 'h', 's' ou 'v', comparaison, borne)...) : la derniere qui
                                  # convient l'emporte ; aucune : PARASITE
     decimales_tuiles: int = 7    # decimales des longitudes et latitudes des couches tirees des tuiles
+    mers: tuple = ()             # points (longitude, latitude) : la piece d'eau qui en contient un est `mer`
 
 
 # Domaines HSV de Syria (H en degres, S et V de 0 a 1), mesures sur quatre zones de reference.
@@ -57,7 +58,9 @@ CAUCASUS = Theatre(
     # sur la carte, le trait fin des lignes `ELT` se mele au sol et prend la teinte du bois
     ouvrir_vegetation=True,
     # les blocs `Undef` de couleur 13 sont les frontieres, tracees en rouge sombre
-    frontieres=(('Undef', '13'),), couleurs=COULEURS_CAUCASUS)
+    frontieres=(('Undef', '13'),), couleurs=COULEURS_CAUCASUS,
+    # baie de Karkinit : le bord ouest de la carte la coupe de la mer Noire
+    mers=((33.0, 45.8),))
 
 # Domaines HSV de Cold War Germany. Le bois est un vert sature et sombre, le sol un vert pale et clair.
 COULEURS_GERMANY = (

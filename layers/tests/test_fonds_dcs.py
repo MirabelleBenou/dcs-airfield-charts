@@ -1,6 +1,7 @@
 """Tests purs de l'outil des couches des theatres (aucun fichier du jeu ni tuile du jeu) :
 python3 -B -m pytest layers/tests/test_fonds_dcs.py"""
 import argparse
+import dataclasses
 import gzip
 import json
 import math
@@ -311,7 +312,8 @@ class TestBati(unittest.TestCase):
             d = Path(d)
             poser_tuile(d, 'alt-caucasus', tuile_rgba((0, 100, '#c68202', 255), (100, 200, '#7ebac6', 255),
                                                       (200, 256, '#5b8a5e', 255)))
-            _, pixels, comptes = F.vegetation_et_eau(T.CAUCASUS, d, 8, d, lambda *a: None, str(RACINE))
+            theatre = dataclasses.replace(T.CAUCASUS, mers=())    # la tuile est loin du point de mer du Caucase
+            _, pixels, comptes = F.vegetation_et_eau(theatre, d, 8, d, lambda *a: None, str(RACINE))
             feats = F.lire_geojson_gz(d / 'agglomerations.geojson.gz')['features']
         self.assertEqual(comptes, {'forets': 1, 'eau': 1, 'agglomerations': 1})
         self.assertEqual([f['properties'] for f in feats], [{'id': 1, 'couleur': '#c68202'}])
@@ -701,6 +703,53 @@ class TestEau(unittest.TestCase):
         self.assertEqual(n, 2)
         self.assertEqual([f['properties']['id'] for f in feats], [1, 2])
         self.assertEqual([f['id'] for f in feats], [1, 2])
+
+    def trier_mers(self, polys, mers):
+        return F.trier_eau(polys, lambda r: np.asarray(r, float), None, mers)
+
+    def test_la_piece_designee_est_mer_quelle_que_soit_son_aire(self):
+        a = self.rect(0, 1000, 0, 2000)
+        b = self.rect(5000, 6000, 0, 2000)
+        _, types, _ = self.trier_mers([a, b], [(500.0, 1000.0)])
+        self.assertEqual((types[id(a)], types[id(b)]), ('mer', 'lac'))
+
+    def test_sans_point_rien_ne_change(self):
+        a = self.rect(0, 1000, 0, 2000)
+        self.assertEqual(self.trier_mers([a], [])[1], {id(a): 'lac'})
+
+    def test_point_hors_de_l_eau_refuse(self):
+        with self.assertRaisesRegex(SystemExit, 'aucune piece'):
+            self.trier_mers([self.rect(0, 1000, 0, 2000)], [(3000.0, 1000.0)])
+
+    def test_point_dans_un_trou_refuse(self):
+        p = self.rect(0, 1000, 0, 2000)
+        p['holes'] = [self.rect(200, 800, 500, 1500)['ext']]
+        with self.assertRaisesRegex(SystemExit, 'dans un trou'):
+            self.trier_mers([p], [(500.0, 1000.0)])
+
+    def test_point_de_karkinit_au_descripteur_du_seul_caucase(self):
+        self.assertEqual([t.mers for t in (T.SYRIA, T.CAUCASUS, T.GERMANY)], [(), ((33.0, 45.8),), ()])
+
+    def test_la_production_place_le_point_du_theatre_sur_la_carte(self):
+        # une tuile d'eau vers 43 N, 42 E : petite piece, `lac` sans point, `mer` avec un point dedans, refusee a cote
+        lat = math.degrees(math.atan(math.sinh(math.pi * (1 - 2 * (YT + 0.5) / 2 ** 13))))
+        lon = (XT + 0.5) / 2 ** 13 * 360 - 180
+        for mers, attendu in (((), 'lac'), (((lon, lat),), 'mer'), (((lon + 1.0, lat),), None)):
+            theatre = dataclasses.replace(T.CAUCASUS, mers=mers)
+            with tempfile.TemporaryDirectory() as d:
+                d = Path(d)
+                poser_tuile(d, 'alt-caucasus', tuile_rgba((0, 256, '#7ebac6', 255)))
+
+                def produire():
+                    F.vegetation_et_eau(theatre, d, 8, d, lambda *a: None, str(RACINE))
+
+                if attendu is None:
+                    with self.assertRaises(SystemExit):
+                        produire()
+                    continue
+                produire()
+                feats = F.lire_geojson_gz(d / 'eau.geojson.gz')['features']
+            self.assertEqual([f['properties']['type'] for f in feats], [attendu])
 
 
 if __name__ == '__main__':

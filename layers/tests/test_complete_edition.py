@@ -1,5 +1,6 @@
 """Tests de layers/complete_edition.py sur une petite edition et des petits fichiers .sup5 et .mgt fabriques par le test
 (aucun fichier du jeu) : python3 -B -m pytest layers/tests/test_complete_edition.py"""
+import dataclasses
 import gzip
 import hashlib
 import json
@@ -76,9 +77,27 @@ def faire_mgt(theatre=THEATRE, version=2, nom_section='buildings', faux_crc=Fals
     return b'DMGT' + struct.pack('<II', version, len(entete)) + b'\0' * 4 + entete + corps
 
 
+def carre(lon, lat, demi):
+    coins = [(lon - demi, lat - demi), (lon + demi, lat - demi), (lon + demi, lat + demi), (lon - demi, lat + demi)]
+    return '[' + ','.join(f'[{x:.7f},{y:.7f}]' for x, y in coins + coins[:1]) + ']'
+
+
+def faire_eau(*pieces):
+    """eau.geojson.gz de `pieces` (type, anneau exterieur, trous...), ecrit comme ecrire.ecrire_polygones."""
+    parts = [f'{{"type":"Feature","id":{i},"properties":{{"id":{i},"type":"{typ}"}},'
+             f'"geometry":{{"type":"Polygon","coordinates":[{",".join(anneaux)}]}}}}'
+             for i, (typ, *anneaux) in enumerate(pieces, 1)]
+    return C.comprimer('{"type":"FeatureCollection","features":[' + ',\n'.join(parts) + ']}\n')
+
+
+KARKINIT = carre(33.0, 45.8, 0.2)    # autour du point de mer du Caucase
+AILLEURS = carre(40.0, 43.0, 0.1)
+
+
 def faire_edition(dossier, sup5_octets):
     dossier.mkdir()
-    contenus = {'routes.geojson.gz': gzip.compress(b'routes', mtime=0), 'noms.csv': b'nom,lat,lon,type\nA,1,2,\n'}
+    contenus = {'routes.geojson.gz': gzip.compress(b'routes', mtime=0), 'noms.csv': b'nom,lat,lon,type\nA,1,2,\n',
+                'eau.geojson.gz': faire_eau(('mer', KARKINIT))}
     for nom, b in contenus.items():
         (dossier / nom).write_bytes(b)
     m = {'contrat': 'couches-dcs-v1.4', 'theatre': 'caucasus', 'edition': dossier.name,
@@ -133,7 +152,7 @@ def test_les_fichiers_de_depart_sont_copies_a_l_octet(cas):
     for f in cas.manifeste['fichiers']:
         assert (cas.sortie / f['nom']).read_bytes() == (cas.edition / f['nom']).read_bytes()
     assert sorted(p.name for p in cas.sortie.iterdir()) == sorted(
-        ['MANIFESTE.json', 'routes.geojson.gz', 'noms.csv', C.LIGNES, C.BATIMENTS])
+        ['MANIFESTE.json', 'routes.geojson.gz', 'noms.csv', C.EAU, C.LIGNES, C.BATIMENTS])
 
 
 def test_deux_passages_donnent_les_memes_octets(cas):
@@ -156,9 +175,9 @@ def test_manifeste_cle_par_cle(cas):
     mgt = cas.terrain.read_bytes()
     assert m['sources'] == avant['sources'] + [{'fichier': 'dcs-mission-generator/data/terrain/Caucasus-essai.mgt',
                                                 'octets': len(mgt), 'sha256': sha(mgt)}]
-    assert m['fichiers'][:2] == avant['fichiers']
-    assert [f['nom'] for f in m['fichiers'][2:]] == [C.LIGNES, C.BATIMENTS]
-    for f, n in zip(m['fichiers'][2:], (2, 3)):
+    assert m['fichiers'][:3] == avant['fichiers']
+    assert [f['nom'] for f in m['fichiers'][3:]] == [C.LIGNES, C.BATIMENTS]
+    for f, n in zip(m['fichiers'][3:], (2, 3)):
         b = (cas.sortie / f['nom']).read_bytes()
         assert list(f) == ['nom', 'octets', 'sha256', 'elements']
         assert (f['octets'], f['sha256'], f['elements']) == (len(b), sha(b), n)
@@ -206,7 +225,54 @@ def test_sans_ligne_elt_pas_de_fichier(cas, capsys):
     assert f'pas de {C.LIGNES}' in capsys.readouterr().out
     assert not (cas2.sortie / C.LIGNES).exists()
     m = json.loads((cas2.sortie / 'MANIFESTE.json').read_text(encoding='utf-8'))
-    assert [f['nom'] for f in m['fichiers']][2:] == [C.BATIMENTS]
+    assert [f['nom'] for f in m['fichiers']][3:] == [C.BATIMENTS]
+
+
+# ----------------------------------------------------------------------------- mer
+
+def poser_eau(cas, octets):
+    """Remplace l'eau de l'edition de depart et son entree au manifeste ; renvoie le manifeste."""
+    (cas.edition / C.EAU).write_bytes(octets)
+    m = cas.manifeste
+    entree = next(f for f in m['fichiers'] if f['nom'] == C.EAU)
+    entree['octets'], entree['sha256'] = len(octets), sha(octets)
+    (cas.edition / 'MANIFESTE.json').write_text(json.dumps(m, indent=1) + '\n', encoding='utf-8')
+    return m
+
+
+def test_seul_le_type_de_la_piece_designee_change(cas):
+    depart = faire_eau(('lac', AILLEURS), ('lac', KARKINIT))
+    avant = poser_eau(cas, depart)
+    assert C.main(cas.argv()) == 0
+    b = (cas.sortie / C.EAU).read_bytes()
+    texte = gzip.decompress(depart).decode('utf-8')
+    attendu = texte.replace('{"id":2,"type":"lac"}', '{"id":2,"type":"mer"}')
+    assert attendu != texte and gzip.decompress(b).decode('utf-8') == attendu
+    assert b == C.comprimer(attendu)
+    m = json.loads((cas.sortie / 'MANIFESTE.json').read_text(encoding='utf-8'))
+    assert [f['nom'] for f in m['fichiers']][:3] == [f['nom'] for f in avant['fichiers']]
+    assert m['fichiers'][2] == {**avant['fichiers'][2], 'octets': len(b), 'sha256': sha(b)}
+    assert m['fichiers'][:2] == avant['fichiers'][:2]
+
+
+@pytest.mark.parametrize('theatre_sans_point, typ', [(False, 'mer'), (True, 'lac')])
+def test_rien_a_changer_l_eau_reste_a_l_octet(cas, monkeypatch, theatre_sans_point, typ):
+    if theatre_sans_point:
+        monkeypatch.setitem(C.T.THEATRES, THEATRE, dataclasses.replace(C.T.CAUCASUS, mers=()))
+    # un gzip d'un autre niveau : une recompression se verrait
+    depart = gzip.compress(gzip.decompress(faire_eau((typ, KARKINIT))), compresslevel=1, mtime=0)
+    avant = poser_eau(cas, depart)
+    assert C.main(cas.argv()) == 0
+    assert (cas.sortie / C.EAU).read_bytes() == depart
+    m = json.loads((cas.sortie / 'MANIFESTE.json').read_text(encoding='utf-8'))
+    assert m['fichiers'][:3] == avant['fichiers']
+
+
+@pytest.mark.parametrize('piece', [('lac', AILLEURS), ('lac', KARKINIT, carre(33.0, 45.8, 0.1))],
+                         ids=['hors de l\'eau', 'dans un trou'])
+def test_point_de_mer_refuse(cas, capsys, piece):
+    poser_eau(cas, faire_eau(piece))
+    refuse(cas, capsys, 'aucune piece')
 
 
 # ----------------------------------------------------------------------------- refus

@@ -35,6 +35,7 @@ import time
 from pathlib import Path
 
 import numpy as np
+from shapely.geometry import Point, Polygon
 
 HERE = Path(__file__).resolve().parent
 RACINE = HERE.parent                 # racine du depot : layers/ y est
@@ -173,7 +174,8 @@ def couches_du_sup5(theatre, sup5, gn4, towns, geo, sortie, log):
 # Un polygone d'eau dont tous les sommets de l'anneau exterieur sont a cette distance (m) au plus d'un cote du cadre
 # est le bord de l'image, pas de l'eau : il n'est pas ecrit.
 BANDE_BORD_M = 6_000.0
-# Un polygone d'eau est `mer` si son aire (m2 en coordonnees DCS, trous deduits) atteint ce seuil (km2), `lac` sinon.
+# Un polygone d'eau est `mer` si son aire (m2 en coordonnees DCS, trous deduits) atteint ce seuil (km2), ou s'il contient
+# un des points `mers` du theatre ; `lac` sinon.
 AIRE_MER_KM2 = 10_000
 
 
@@ -193,20 +195,43 @@ def aire_m2(ext, holes):
     return anneau(ext) - sum(anneau(h) for h in holes)
 
 
-def trier_eau(polys, vers_xz, cadre):
+def pieces_de_mer(pieces, points):
+    """pieces : [(anneau exterieur, trous)] ; points : dans les memes coordonnees planes. Renvoie (les rangs des pieces qui
+    contiennent un des points, les points qui ne sont dans aucune piece : hors de l'eau ou dans un trou)."""
+    rangs, perdus = set(), []
+    polygones = [Polygon(ext, trous) for ext, trous in pieces]
+    for point in points:
+        dedans = [i for i, p in enumerate(polygones) if p.contains(Point(point))]
+        rangs.update(dedans)
+        if not dedans:
+            perdus.append(point)
+    return rangs, perdus
+
+
+def trier_eau(polys, vers_xz, cadre, mers=()):
     """polys : polygones de l'eau en pixels ({'ext', 'holes'}) ; vers_xz(anneau en pixels) -> tableau (N, 2) en metres DCS.
     Renvoie (gardes, types, retires) : les polygones gardes, `{id(polygone): 'mer' | 'lac'}` et le nombre de polygones du
     bord de la carte retires (tous les sommets de l'anneau exterieur a BANDE_BORD_M au plus du cadre F10 `cadre` ;
-    sans cadre (None), rien n'est retire)."""
-    gardes, types, retires = [], {}, 0
+    sans cadre (None), rien n'est retire). `mers` : points (x, z) en metres DCS ; un polygone garde qui en contient un est
+    `mer` quelle que soit son aire, et un point dans aucun polygone garde est refuse (SystemExit)."""
+    gardes, types, retires, pieces = [], {}, 0, []
     for p in polys:
         ext = vers_xz(p['ext'])
         if cadre is not None and float(distance_au_cadre(ext, cadre).max()) <= BANDE_BORD_M:
             retires += 1
             continue
-        km2 = aire_m2(ext, [vers_xz(h) for h in p['holes']]) / 1e6
+        trous = [vers_xz(h) for h in p['holes']]
+        km2 = aire_m2(ext, trous) / 1e6
         types[id(p)] = 'mer' if km2 >= AIRE_MER_KM2 else 'lac'
         gardes.append(p)
+        if mers:
+            pieces.append((ext, trous))
+    rangs, perdus = pieces_de_mer(pieces, mers)
+    if perdus:
+        xz = ', '.join(f'x {x:.0f} z {z:.0f}' for x, z in perdus)
+        raise SystemExit(f'point de mer dans aucune piece d\'eau (hors de l\'eau ou dans un trou) : {xz} (metres DCS)')
+    for i in rangs:
+        types[id(gardes[i])] = 'mer'
     return gardes, types, retires
 
 
@@ -226,7 +251,8 @@ def vegetation_et_eau(theatre, tuiles, bloc, sortie, log, geo):
         lon, lat = grille.lonlat(r[:, 0], r[:, 1])
         return np.array([proj.to_xz(la, lo) for la, lo in zip(lat, lon)], dtype=float).reshape(-1, 2)
 
-    gardes, types, retires = trier_eau(finis['eau'], vers_xz, theatre.cadre_f10)
+    mers = [proj.to_xz(lat, lon) for lon, lat in theatre.mers]
+    gardes, types, retires = trier_eau(finis['eau'], vers_xz, theatre.cadre_f10, mers)
 
     def typ(p, i):
         return {'id': i, 'type': types[id(p)]}

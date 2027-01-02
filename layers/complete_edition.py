@@ -5,13 +5,16 @@ l'emprise des batiments.
   python3 -I layers/complete_edition.py --edition <dossier de depart> --sup5 <Theatre.sup5> --terrain <fichier .mgt>
         --sortie <dossier neuf>
 
-Les tuiles ne sont pas relues : les fichiers de l'edition de depart, controles contre son manifeste, sont copies a l'octet.
+Les tuiles ne sont pas relues : les fichiers de l'edition de depart, controles contre son manifeste, sont copies a l'octet,
+sauf eau.geojson.gz quand une piece d'eau qui contient un point `mers` du theatre (theatres.py) y est `lac` : son `type`
+devient `mer`, le reste du texte GeoJSON est garde a l'octet, et le fichier est recomprime.
 S'y ajoutent :
   lignes_electriques.geojson.gz : les lignes de la couche ELT du .sup5 (meme choix de couche, meme projection, meme ordre
         que export_couches.py) ; un theatre sans ligne ELT n'a pas ce fichier ;
   batiments.geojson.gz : le rectangle de chaque batiment de la section `buildings` du fichier de terrain public de DCS
         Mission Generator (.mgt, version 2).
-Le manifeste est celui de depart, ou changent `contrat`, `edition`, `outil.commit`, `sources` et `fichiers`.
+Le manifeste est celui de depart, ou changent `contrat`, `edition`, `outil.commit`, `sources` et `fichiers` (et, si l'eau
+change, `octets` et `sha256` de son entree, a la meme place).
 
 Un refus (entree qui ne correspond pas, sortie qui existe, fichier de plus de 95 Mio, arbre modifie) sort en code 2, sans
 rien ecrire. Dependances : celles de fonds_dcs.py.
@@ -37,11 +40,13 @@ import export_couches   # noqa: E402
 import fonds_dcs as F   # noqa: E402
 import jeu as J         # noqa: E402
 import sup5             # noqa: E402
+import theatres as T    # noqa: E402
 
 CONTRAT_DEPART = 'couches-dcs-v1.4'
 CONTRAT = 'couches-dcs-v1.5'
 LIGNES = 'lignes_electriques.geojson.gz'
 BATIMENTS = 'batiments.geojson.gz'
+EAU = 'eau.geojson.gz'
 VERSION_MGT = 2
 DECIMALES_BATIMENTS = 6
 MAX_OCTETS = 95 * 2 ** 20            # par fichier de la sortie
@@ -208,6 +213,30 @@ def comprimer(texte):
     return tampon.getvalue()
 
 
+def corriger_eau(octets, points):
+    """`octets` : eau.geojson.gz de depart (None : l'edition n'en a pas) ; points : (longitude, latitude) de la mer. Renvoie
+    (octets recomprimes, id des pieces passees de `lac` a `mer`), ou (None, []) si rien ne change."""
+    if not points:
+        return None, []
+    try:
+        texte = '' if octets is None else gzip.decompress(octets).decode('utf-8')
+        features = json.loads(texte)['features'] if texte else []
+        anneaux = [f['geometry']['coordinates'] for f in features]
+        rangs, perdus = F.pieces_de_mer([(a[0], a[1:]) for a in anneaux], points)
+        if perdus:
+            raise Refus('point de mer dans aucune piece d\'eau (hors de l\'eau ou dans un trou) : '
+                        + ', '.join(f'longitude {lon} latitude {lat}' for lon, lat in perdus))
+        changes = [features[i]['id'] for i in sorted(rangs) if features[i]['properties']['type'] == 'lac']
+        for n in changes:
+            avant = f'{{"type":"Feature","id":{n},"properties":{{"id":{n},"type":"lac"}}'
+            if texte.count(avant) != 1:
+                raise Refus(f'{EAU} : la piece {n} n\'est pas ecrite comme attendu, son type ne peut pas changer')
+            texte = texte.replace(avant, avant.replace('"type":"lac"', '"type":"mer"'))
+    except (OSError, EOFError, zlib.error, ValueError, KeyError, IndexError, TypeError) as e:
+        raise Refus(f'{EAU} de depart illisible ({type(e).__name__} : {e})')
+    return (comprimer(texte), changes) if changes else (None, [])
+
+
 def commit_propre():
     """Commit du depot ; refuse un arbre modifie sous layers/ ou sur render/geo.py, la projection que la commande lit."""
     try:
@@ -237,6 +266,13 @@ def completer(edition, chemin_sup5, terrain, sortie, log=print):
             nouveaux[LIGNES] = (comprimer(texte), n)
         texte, n = batiments(colonnes, proj)
         nouveaux[BATIMENTS] = (comprimer(texte), n)
+        desc = T.THEATRES.get(theatre)
+        eau, en_mer = corriger_eau(fichiers.get(EAU), desc.mers if desc else ())
+        if eau is not None:
+            fichiers[EAU] = eau
+            entree = next(f for f in m['fichiers'] if f['nom'] == EAU)
+            entree['octets'], entree['sha256'] = len(eau), empreinte(eau)
+            log(f'{EAU} : de lac a mer, id {", ".join(map(str, en_mer))}')
         m['contrat'] = CONTRAT
         m['edition'] = sortie.resolve().name
         m['outil']['commit'] = commit
