@@ -19,7 +19,7 @@ from render import fiches, site                                       # noqa: E4
 
 def parse_args(argv):
     ap = argparse.ArgumentParser(prog='build_fiches.py', description=__doc__.split('\n')[0])
-    ap.add_argument('theatre', help='GermanyColdWar, Syria ou Caucasus')
+    ap.add_argument('theatre', help='Syria, GermanyColdWar, Caucasus, PersianGulf, MarianaIslands, Nevada, Normandy ou Afghanistan')
     ap.add_argument('--zips', nargs='+', required=True, metavar='ZIP', help='le zip airfields, puis le zip helicopters si le theatre en a un')
     ap.add_argument('--airfields', required=True, help='airfields.json de Mission Plan')
     ap.add_argument('--edition', required=True, help='version des charts, ex. AC-V1.4.2')

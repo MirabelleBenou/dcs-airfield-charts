@@ -53,7 +53,9 @@ def test_declared_runways_other_theatres_read_the_game_facts():
     assert [r['Name'] for r in dcsdata.declared_runways('Syria', 'Konya', 'Konya')] == ['1', '1']
     assert dcsdata.declared_runways('Syria', 'Paphos')[0]['Name'] == '11'
     assert dcsdata.declared_runways('Caucasus', 'Anapa-Vityazevo')[0]['Name'] == '22'
-    assert dcsdata.declared_runways('Nevada', 'Nellis') == []                      # theatre sans faits du jeu
+    assert dcsdata.declared_runways('Nevada', 'Nellis')[0]['Name'] == '3'
+    base = next(iter(dcsdata.load_terrain('Falklands').airports))
+    assert dcsdata.declared_runways('Falklands', base) == []                       # theatre sans faits du jeu
 
 
 def test_declared_runways_returns_copies():

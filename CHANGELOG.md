@@ -20,6 +20,13 @@ Each version is a GitHub release, tagged `AC-V<major>.<minor>.<patch>`. A new ve
 
 - On the Caucasus, Karkinit Bay, north-west of Crimea, was marked as a lake, because the edge of the map cuts it off from the Black Sea. It is now sea (`mer`) in the water layer. Its outline does not change.
 
+**Five more theatres surveyed in the game: Mariana Islands, Persian Gulf, Nevada, Normandy and Afghanistan.**
+
+- Their airfields, runways and stands now come from the DCS mission editor (2.9.32) instead of pydcs, in `render/data/game/`. No chart of them is published yet.
+- `tools/import_gamedata.py` reads the runway ends of the older maps (Persian Gulf, Nevada, Normandy).
+- The chart renderer knows the F10 colours of Normandy and of the Mariana Islands, and the colour of the runway markings on each map.
+- Longitudes west of Greenwich were wrong on the frame of the pages. No published chart was affected.
+
 ## AC-V1.20.0 — 1 January 2027
 
 **Ship approaches: the Harrier's Case III, and a correction to its Case I.**

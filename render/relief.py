@@ -65,7 +65,8 @@ ATTRIBUTION = 'Relief: DCS World, Eagle Dynamics SA — terrain elevation read i
 LICENCE_RELIEF = (ATTRIBUTION + '\n\nThese map tiles are not covered by the MIT licence of the code in this repository. '
                   'They are derived from the terrain elevation read in DCS World and remain subject to the terms of '
                   'Eagle Dynamics SA.\n')
-NOMS_DCS = {'syria': 'Syria', 'germanycoldwar': 'GermanyColdWar', 'caucasus': 'Caucasus', 'persiangulf': 'PersianGulf'}
+NOMS_DCS = {'syria': 'Syria', 'germanycoldwar': 'GermanyColdWar', 'caucasus': 'Caucasus', 'persiangulf': 'PersianGulf',
+            'marianaislands': 'MarianaIslands', 'nevada': 'Nevada', 'normandy': 'Normandy', 'afghanistan': 'Afghanistan'}
 
 
 class RefusDonnees(Exception):
@@ -77,12 +78,12 @@ class ErreurSortie(Exception):
 
 
 def nom_dcs(theatre):
-    """Nom DCS du theatre (Syria, GermanyColdWar, Caucasus, PersianGulf) d'apres son nom sans casse ni espaces ; None s'il est inconnu."""
+    """Nom DCS d'un theatre de NOMS_DCS d'apres son nom sans casse ni espaces ; None s'il est inconnu."""
     return NOMS_DCS.get(theatre.replace(' ', '').lower())
 
 
 def cle_theatre(theatre):
-    """Cle du theatre dans le Route Planner (Syria, GermanyCW, Caucasus) ; None s'il est inconnu."""
+    """Cle du theatre dans le Route Planner (tiles.CLES_ROUTE_PLANNER) ; None s'il est inconnu."""
     return T.CLES_ROUTE_PLANNER.get(theatre.replace(' ', '').lower())
 
 

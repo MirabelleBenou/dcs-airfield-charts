@@ -34,7 +34,9 @@ ZIP_DATE = (2026, 10, 30, 0, 0, 0)    # date fixe : le zip se refabrique a l'ide
 DARK_MAX, WHITE_MIN = 80, 200  # moyenne des gris : bande sombre < 80 ; page blanche > 200
 
 # Cle du Route Planner de chaque theatre d'Airfield Charts (insensible a la casse, comme les tables de render/geo.py).
-ROUTE_PLANNER_THEATRES = {'GermanyColdWar': 'GermanyCW', 'Syria': 'Syria', 'Caucasus': 'Caucasus'}
+ROUTE_PLANNER_THEATRES = {'GermanyColdWar': 'GermanyCW', 'Syria': 'Syria', 'Caucasus': 'Caucasus',
+                          'MarianaIslands': 'MarianaIslands', 'PersianGulf': 'PersianGulf', 'Nevada': 'Nevada',
+                          'Normandy': 'Normandy', 'Afghanistan': 'Afghanistan'}
 
 # Aerodromes du jeu sans piste ni radio de tour qui ne sont pas dans le repertoire publie (jamais captures).
 DIRECTORY_EXCLUSIONS = {'Syria': {'HMed22'}}

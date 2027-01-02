@@ -18,7 +18,7 @@ THEATRE_MODULES = {'GermanyColdWar': 'germany', 'SinaiMap': 'sinai'}
 
 # Lot « ac-germany » : nom affiche d'un theatre (en-tete de la chart, titre du repertoire des heliports) ;
 # hors table : le nom du theatre en majuscules.
-THEATRE_DISPLAY = {'GermanyColdWar': 'GERMANY COLD WAR'}
+THEATRE_DISPLAY = {'GermanyColdWar': 'GERMANY COLD WAR', 'MarianaIslands': 'MARIANA ISLANDS', 'PersianGulf': 'PERSIAN GULF'}
 
 # Lot « ac-heliports-germany » : cle d'un theatre dans `render/data/towns.json` quand elle differe du nom du theatre
 # (la liste allemande y est rangee sous `GermanyCW`) ; hors table : le nom du theatre (Syria -> Syria).

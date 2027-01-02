@@ -36,7 +36,8 @@ def test_germany_cold_war_loads_through_the_table():
 def test_display_name_table():
     assert geo.theatre_display('GermanyColdWar') == 'GERMANY COLD WAR'
     assert geo.theatre_display('Syria') == 'SYRIA'
-    assert geo.theatre_display('PersianGulf') == 'PERSIANGULF'         # hors table : theatre.upper()
+    assert geo.theatre_display('PersianGulf') == 'PERSIAN GULF'
+    assert geo.theatre_display('SinaiMap') == 'SINAIMAP'               # hors table : theatre.upper()
 
 
 def _header_texts(theatre):

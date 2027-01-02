@@ -446,4 +446,6 @@ def test_tu6_tuiler_ecrit_parts_manifeste_config_et_licence(passe, monkeypatch):
 
 
 def test_theatre_du_route_planner():
-    assert T.CLES_ROUTE_PLANNER == {'syria': 'Syria', 'germanycoldwar': 'GermanyCW', 'caucasus': 'Caucasus', 'persiangulf': 'PersianGulf'}
+    assert T.CLES_ROUTE_PLANNER == {'syria': 'Syria', 'germanycoldwar': 'GermanyCW', 'caucasus': 'Caucasus', 'persiangulf': 'PersianGulf',
+                                    'marianaislands': 'MarianaIslands', 'nevada': 'Nevada', 'normandy': 'Normandy',
+                                    'afghanistan': 'Afghanistan'}

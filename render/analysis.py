@@ -367,9 +367,9 @@ def analyze(cfg, theatre, base, year=1985.0, icao=None, osm_path=None, osm_dir=N
         raise ChartError(f'aucun aerodrome du jeu a moins de {dcsdata.MATCH_MAX_M:.0f} m de {base}')
     facts = dcsdata.airport_facts(ap)
     proj = geo.Projection.for_theatre(theatre)
-    beacons_lua = Path(cfg.terrains) / theatre / 'beacons.lua'
-    if not beacons_lua.is_file():
-        raise ChartError(f'beacons.lua introuvable : {beacons_lua}')
+    beacons_lua = dcsdata.find_beacons_lua(Path(cfg.terrains) / theatre)
+    if beacons_lua is None:
+        raise ChartError(f'beacons.lua introuvable : {Path(cfg.terrains) / theatre / "beacons.lua"}')
     all_beacons = dcsdata.parse_beacons_lua(beacons_lua)
     blist = dcsdata.airfield_beacons(all_beacons, facts.id)
     world = dcsdata.world_beacons_near(all_beacons, terrain.airports.values(), facts.id)      # lot balises, 4.3
@@ -387,7 +387,7 @@ def analyze(cfg, theatre, base, year=1985.0, icao=None, osm_path=None, osm_dir=N
     pydcs_facts = gamedata.from_pydcs(theatre)
     pav = vector.pavement_mask(img, g.mpp, theatre, colours)
     heli_mode = bool(facts.slots) and all(sl.heli_only for sl in facts.slots)
-    clear = vector.clear_marking_mask(img, colours)
+    clear = vector.clear_marking_mask(img, colours, theatre)
     lat, lon = proj.to_latlon(facts.x, facts.z)
     decl = geo.declination(lat, lon, year)
     conv = proj.convergence(facts.x, facts.z)

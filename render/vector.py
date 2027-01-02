@@ -12,6 +12,7 @@ BUILDING_RGB, BUILDING_TOL = (78, 74, 58), 14
 # casse et aux espaces. Hors table : PAVEMENT_RGB/TOL et BUILDING_RGB/TOL ci-dessus (Syria, GermanyColdWar), inchanges.
 PALETTES = {
     'Caucasus': {'pavement': ((214, 210, 182), 12), 'building': ((22, 24, 22), 10)},
+    'MarianaIslands': {'pavement': ((167, 171, 158), 12), 'building': ((66, 49, 66), 10)},
 }
 # Deux jeux de couleurs : 'reference' (les constantes et PALETTES ci-dessus, celles du prereglage ReShade des charts publiees) et
 # 'raw', les couleurs de DCS sans filtre. RAW_PALETTES : les theatres qui different de RAW_PAVEMENT / RAW_BUILDING.
@@ -21,7 +22,16 @@ RAW_PALETTES = {
     'Caucasus': {'pavement': ((197, 195, 172), 12), 'building': ((39, 39, 39), 10)},
     'MarianaIslands': {'pavement': ((157, 160, 151), 12), 'building': ((76, 65, 76), 14)},
 }
+PALETTES['Normandy'], RAW_PALETTES['Normandy'] = PALETTES['Caucasus'], RAW_PALETTES['Caucasus']   # memes couleurs
 RAW_MARKING_MIN = 215                  # marquage clair en 'raw' : le plus petit des trois canaux le depasse
+# Marquage des pistes en 'reference' quand le theatre n'a pas le jaune des charts publiees : {theatre: (plus bas, plus haut)},
+# bornes comprises, par canal. Hors table : la regle de `clear_marking_mask`.
+WHITE_MARKING = ((RAW_MARKING_MIN + 1,) * 3, (255,) * 3)
+MARKINGS = {
+    'PersianGulf': WHITE_MARKING,
+    'Nevada': WHITE_MARKING,
+    'MarianaIslands': ((177, 179, 111), (193, 195, 127)),          # (185, 187, 119) +- 8
+}
 # Reconnaissance du jeu : pixels a +- RECOGNISE_TOL par canal du revetement ou du batiment de chaque jeu. Le plus grand gagne s'il
 # fait RECOGNISE_MIN_M2 au moins et RECOGNISE_RATIO fois l'autre au moins.
 RECOGNISE_TOL, RECOGNISE_MIN_M2, RECOGNISE_RATIO = 2, 500.0, 5.0
@@ -38,14 +48,19 @@ BUILDING_SIMPLIFY_M, BUILDING_MIN_M2 = 0.5, 40.0
 RUNWAY_NEAR_M, PARKING_NEAR_M = 30.0, 60.0
 
 
+def _by_theatre(table, theatre):
+    """Entree de `table` du theatre `theatre`, sans egard a la casse ni aux espaces ; None hors de la table."""
+    key = (theatre or '').replace(' ', '').lower()
+    return next((v for name, v in table.items() if name.replace(' ', '').lower() == key), None)
+
+
 def palette(theatre=None, colours='reference'):
     """{'pavement': (rgb, tol), 'building': (rgb, tol)} de la F10 du theatre `theatre` (nom DCS), dans le jeu de couleurs
     `colours` ('raw', sinon 'reference') ; theatre hors de la table du jeu (ou sans nom) : les constantes du jeu."""
-    key = (theatre or '').replace(' ', '').lower()
     raw = colours == 'raw'
-    for name, pal in (RAW_PALETTES if raw else PALETTES).items():
-        if name.replace(' ', '').lower() == key:
-            return pal
+    pal = _by_theatre(RAW_PALETTES if raw else PALETTES, theatre)
+    if pal is not None:
+        return pal
     if raw:
         return {'pavement': RAW_PAVEMENT, 'building': RAW_BUILDING}
     return {'pavement': (PAVEMENT_RGB, PAVEMENT_TOL), 'building': (BUILDING_RGB, BUILDING_TOL)}
@@ -59,10 +74,18 @@ def near_color(img, rgb, tol):
     return m
 
 
-def clear_marking_mask(img, colours='reference'):
-    """Marquage clair : R > 200 et G > 200 et |R - G| < 8 et 130 < B < 178 ; en 'raw' (marquage blanc), les trois canaux > 215."""
+def clear_marking_mask(img, colours='reference', theatre=None):
+    """Marquage clair : R > 200 et G > 200 et |R - G| < 8 et 130 < B < 178 ; en 'reference', un theatre de MARKINGS a sa
+    couleur ; en 'raw' (marquage blanc), les trois canaux > 215."""
     if colours == 'raw':
         return (img[:, :, 0] > RAW_MARKING_MIN) & (img[:, :, 1] > RAW_MARKING_MIN) & (img[:, :, 2] > RAW_MARKING_MIN)
+    bounds = _by_theatre(MARKINGS, theatre)
+    if bounds is not None:
+        low, high = bounds
+        m = (img[:, :, 0] >= low[0]) & (img[:, :, 0] <= high[0])
+        for k in (1, 2):
+            m &= (img[:, :, k] >= low[k]) & (img[:, :, k] <= high[k])
+        return m
     r, g, b = (img[:, :, k].astype(np.int16) for k in range(3))
     return (r > 200) & (g > 200) & (np.abs(r - g) < 8) & (b > 130) & (b < 178)
 

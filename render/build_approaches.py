@@ -798,7 +798,7 @@ class _Parser(argparse.ArgumentParser):
 
 def parse_args(argv):
     ap = _Parser(prog='build_approaches.py', description=__doc__.split('\n')[0])
-    ap.add_argument('theatre', help='Syria, GermanyColdWar ou Caucasus')
+    ap.add_argument('theatre', help='Syria, GermanyColdWar, Caucasus, PersianGulf, MarianaIslands, Nevada, Normandy ou Afghanistan')
     ap.add_argument('--zips', nargs='+', required=True, metavar='ZIP', help='le zip airfields, puis le zip helicopters si le theatre en a un')
     ap.add_argument('--beacons', required=True, help='beacons.lua du theatre')
     ap.add_argument('--grille', required=True, metavar='RELIEF_NPY', help='relief_<cle>.npy (le .json est lu a cote)')

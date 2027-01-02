@@ -642,7 +642,7 @@ def test_zones_aerodromes_refuse_s_il_ne_reste_aucune_base(deux_bases, capsys):
 
 def test_point_controle_mode_syria_est_hmed16(cfg):
     cfg()
-    assert ft.POINTS_CONTROLE_MODE == {'syria': 'HMed16'} and ft.ZOOM_CONTROLE_MODE == 15
+    assert ft.POINTS_CONTROLE_MODE == {'syria': 'HMed16', 'afghanistan': 'Kabul'} and ft.ZOOM_CONTROLE_MODE == 15
     p = ft.point_controle_mode('Syria', 0.0, 0.0)                      # (x, z) ne compte pas : le point est fixe
     assert p['airfield'] == 'HMed16'
     assert p['x'] == pytest.approx(-35051.175781, abs=1e-6) and p['z'] == pytest.approx(74810.96875, abs=1e-6)

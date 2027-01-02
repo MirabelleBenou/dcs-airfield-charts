@@ -769,7 +769,7 @@ def detected_runways(theatre, img, pav, g, ap, log=None, colours=None):
     lat, lon = proj.to_latlon(facts.x, facts.z)
     decl = geo.declination(lat, lon, 1985.0)
     colours = colours or vector.recognise_colours(img, g.mpp, theatre) or 'reference'
-    clear = vector.clear_marking_mask(img, colours)
+    clear = vector.clear_marking_mask(img, colours, theatre)
 
     def mag_heading(ln):
         az = math.degrees(math.atan2(ln['d'][1], ln['d'][0]))

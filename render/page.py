@@ -227,13 +227,17 @@ def edge_ticks(view, frame, proj, data_conv=None):
                 if (a[idx] - v) * (b[idx] - v) <= 0 and a[idx] != b[idx]:
                     t = (v - a[idx]) / (b[idx] - a[idx])
                     pos = a[coord] + (b[coord] - a[coord]) * t
-                    deg, mi = divmod(m, 60)
-                    res.append((pos, fmt(deg, mi)))
+                    res.append((pos, fmt(m)))
                     break
         return res
 
-    lat_fmt = lambda d, m: f'{d:02d}-{m:02d}'
-    lon_fmt = lambda d, m: f'{d:03d}-{m:02d}'
+    def label(m, neg, width):
+        """`m` minutes d'arc signees : degres et minutes de la valeur absolue, precedes de `neg` au sud ou a l'ouest."""
+        deg, mi = divmod(abs(m), 60)
+        return f'{neg if m < 0 else ""}{deg:0{width}d}-{mi:02d}'
+
+    lat_fmt = lambda m: label(m, 'S', 2)
+    lon_fmt = lambda m: label(m, 'W', 3)
     left = crossings(samples((fx, fy), (fx, fy + fh)), 2, lat_fmt, 1)
     right = crossings(samples((fx + fw, fy), (fx + fw, fy + fh)), 2, lat_fmt, 1)
     top = crossings(samples((fx, fy), (fx + fw, fy)), 3, lon_fmt, 0)

@@ -308,7 +308,7 @@ _NAV_TEXT = re.compile(r'^<text x="([-\d.]+)" y="([-\d.]+)" [^>]*>(.*)</text>$')
 _CAP_G = re.compile(r'^<g transform="translate\(([-\d.]+) ([-\d.]+)\) rotate\(([-\d.]+)\)"><text [^>]*>(.*)</text></g>$')
 _RECT_WHITE = re.compile(r'<g inkscape:groupmode="layer" id="layer-inset-[^"]*" inkscape:label="[^"]*">\n(<rect [^>]*fill="#FFFFFF"/>)')
 _GRAD_TEXT = re.compile(r'^<text x="([-\d.]+)" y="([-\d.]+)" font-family="Barlow Condensed" font-size="([-\d.]+)" fill="#5A5A5A"'
-                        r'(?: text-anchor="(\w+)")?>(\d{2,3}-\d{2})</text>$')
+                        r'(?: text-anchor="(\w+)")?>([SW]?\d{2,3}-\d{2})</text>$')
 CAP_CHECK_MM = 0.01                # controle du cadrage 2.4 : place d'origine recalculee = place publiee, a 0,01 mm (et 0,01 deg) pres
 
 

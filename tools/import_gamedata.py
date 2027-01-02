@@ -16,7 +16,10 @@ Chaque aerodrome recoit alors `runway_geometry`, juste apres `runways`.
 
 A un aerodrome de plusieurs pistes, le jeu donne a la geometrie k la position et le cap de `runways[k]` mais le nom d'un autre
 bout et la longueur de `runways[k // 2]` : `--taxiways <dossier des .rn5>` (exige des qu'un aerodrome a plusieurs geometries)
-rend a chacune le numero du `start` de sa piste et sa longueur, controlee ou mesuree entre les noeuds `rwy_point_*` (les seuils).
+rend a chacune le numero du `start` de sa piste et sa longueur, controlee ou mesuree entre les noeuds de seuil : `rwy_point_*`,
+ou `stand_vpp_*` sur les cartes plus anciennes. Les noeuds portent le nom des bouts de la piste ; a defaut d'une telle paire,
+deux noeuds sans nom. Une piste dont un seul bout est un noeud, et dont l'autre touche le bout d'une autre piste du meme axe
+(piste que le jeu coupe en deux), mesure deux fois la distance du noeud a son centre.
 
 Sorties : `dcs-airfields-v1` (aerodromes, pistes, radios de tour, balises, parkings d'un theatre) et
 `dcs-aircraft-game-v1` (gabarits des appareils). Sortie deterministe ; rien n'est ecrit si une reponse est refusee
@@ -55,6 +58,8 @@ THRESHOLD_AXIS_M = 2.0       # ecart maximal d'un seuil a l'axe de la geometrie
 THRESHOLD_CENTRE_M = 0.5     # ecart maximal, le long de l'axe, du milieu des seuils au centre de la geometrie
 KNOWN_LENGTH_M = 0.5         # ecart maximal entre une longueur connue du jeu et la distance des seuils
 SAME_PAIR_M = 0.01           # deux paires de longueurs egales a cette tolerance pres n'en font qu'une
+JOINED_END_M = 1.0           # ecart maximal entre les bouts de deux pistes d'un meme axe qui se touchent
+THRESHOLD_TYPES = ('rwy_point_', 'stand_vpp_')      # types des noeuds de seuil (stand_vpp_ : cartes plus anciennes)
 
 _INT = re.compile(r'^-?\d+$')
 _FLOAT = re.compile(r'^-?(\d+\.?\d*|\.\d+)([eE][-+]?\d+)?$')
@@ -375,7 +380,8 @@ def _rn5_module():
 
 
 def read_thresholds(folder):
-    """Les noeuds `rwy_point_*` de chaque .rn5 du dossier : [(fichier, [(x, z, nom du bout)])] ; un nom `2#05R` donne `05R`."""
+    """Les noeuds de seuil (THRESHOLD_TYPES) de chaque .rn5 du dossier : [(fichier, [(x, z, nom du bout)])] ; un nom `2#05R`
+    donne `05R` ; un noeud sans nom, ''."""
     rn5 = _rn5_module()
     paths = sorted(Path(folder).glob('*.rn5'))
     if not paths:
@@ -387,37 +393,94 @@ def read_thresholds(folder):
         except (rn5.Rn5Error, OSError) as e:
             raise GameDataError(f'.rn5 illisible : {path.name} ({e})')
         out.append((path.name, [(n.x, n.z, re.sub(r'^\d+#', '', n.name)) for n in graph.nodes
-                                if n.type.startswith('rwy_point_')]))
+                                if n.type.startswith(THRESHOLD_TYPES)]))
     return out
+
+
+def _axis(geometry):
+    h = -geometry['course']
+    return math.cos(h), math.sin(h)
+
+
+def _along_across(geometry, x, z):
+    """Position de (x, z) le long de l'axe de la geometrie, depuis son centre, et ecart a cet axe."""
+    ux, uz = _axis(geometry)
+    dx, dz = x - geometry['x'], z - geometry['z']
+    return dx * ux + dz * uz, abs(dx * uz - dz * ux)
 
 
 def _pair_lengths(geometry, ends, thresholds):
     """Distances des paires de seuils d'une geometrie : deux noeuds d'un meme fichier, sur l'axe, un de chaque cote du centre,
-    centres sur lui, nommes comme les deux bouts `ends` de la piste."""
-    h = -geometry['course']
-    ux, uz = math.cos(h), math.sin(h)
-    lengths = []
+    centres sur lui, nommes comme les deux bouts `ends` de la piste ; sans une telle paire, deux noeuds sans nom."""
+    for names in (sorted(ends), ['', '']):
+        lengths = []
+        for _, nodes in thresholds:
+            before, after = [], []
+            for x, z, name in nodes:
+                along, across = _along_across(geometry, x, z)
+                if name in names and across < THRESHOLD_AXIS_M and along != 0:
+                    (before if along < 0 else after).append((along, x, z, name))
+            lengths += [math.hypot(b[1] - a[1], b[2] - a[2]) for a in before for b in after
+                        if sorted((a[3], b[3])) == names and abs((a[0] + b[0]) / 2) < THRESHOLD_CENTRE_M]
+        if lengths:
+            return lengths
+    return []
+
+
+def _one_end_candidates(geometry, ends, thresholds):
+    """[(longueur, position de l'autre bout le long de l'axe)] d'une piste sans paire : un noeud sur son axe en fait un bout,
+    et aucun noeud n'est a l'autre."""
+    on_axis = []
     for _, nodes in thresholds:
-        before, after = [], []
         for x, z, name in nodes:
-            dx, dz = x - geometry['x'], z - geometry['z']
-            along = dx * ux + dz * uz
-            if name in ends and abs(dx * uz - dz * ux) < THRESHOLD_AXIS_M and along != 0:
-                (before if along < 0 else after).append((along, x, z, name))
-        lengths += [math.hypot(b[1] - a[1], b[2] - a[2]) for a in before for b in after
-                    if sorted((a[3], b[3])) == sorted(ends) and abs((a[0] + b[0]) / 2) < THRESHOLD_CENTRE_M]
-    return lengths
+            along, across = _along_across(geometry, x, z)
+            if (name == '' or name in ends) and across < THRESHOLD_AXIS_M:
+                on_axis.append(along)
+    return [(2 * abs(a), -a) for a in on_axis if a != 0 and not any(abs(b + a) <= JOINED_END_M for b in on_axis)]
 
 
-def fix_runways(airfield, runways, geometry, thresholds):
-    """Les geometries d'un aerodrome de plusieurs pistes, chacune avec le `name` et la `length` de sa piste `runways[k]`."""
+def _touches(geometry, other_end, other, length):
+    """Vrai si la position `other_end` (le long de l'axe de `geometry`) est a JOINED_END_M au plus d'un bout de la piste
+    `other` de longueur `length`, elle-meme sur cet axe."""
+    ux, uz = _axis(other)
+    found = False
+    for sign in (-0.5, 0.5):
+        along, across = _along_across(geometry, other['x'] + sign * length * ux, other['z'] + sign * length * uz)
+        if across >= THRESHOLD_AXIS_M:
+            return False
+        found = found or abs(along - other_end) <= JOINED_END_M
+    return found
+
+
+def _joined_lengths(geometry, runways, paired, thresholds):
+    """{k: [longueurs]} des pistes sans paire : un seul bout est un noeud, l'autre touche le bout d'une autre piste du meme
+    axe (mesuree par sa paire, ou de la meme facon : deux morceaux d'une piste coupee se tiennent l'un l'autre)."""
+    found = {k: _one_end_candidates(geometry[k], (r['start'], r['end']), thresholds)
+             for k, r in enumerate(runways) if k not in paired}
+    while True:
+        kept = {k: [(length, end) for length, end in candidates
+                    if any(_touches(geometry[k], end, geometry[j], other)
+                           for j in range(len(runways)) if j != k
+                           for other in ([paired[j]] if j in paired else [c[0] for c in found[j]]))]
+                for k, candidates in found.items()}
+        if kept == found:
+            return {k: [length for length, _ in candidates] for k, candidates in found.items()}
+        found = kept
+
+
+def fix_runways(airfield, runways, geometry, thresholds, notes=None):
+    """Les geometries d'un aerodrome de plusieurs pistes, chacune avec le `name` et la `length` de sa piste `runways[k]`.
+    `notes` (liste) recoit une ligne par piste mesuree sur un seul de ses bouts."""
     n = len(geometry)
     if n != len(runways):
         raise GameDataError(f'{airfield} : {n} geometries de piste pour {len(runways)} pistes de l\'editeur')
+    pairs = [_pair_lengths(g, (r['start'], r['end']), thresholds) for g, r in zip(geometry, runways)]
+    paired = {k: lengths[0] for k, lengths in enumerate(pairs) if lengths}
+    joined = _joined_lengths(geometry, runways, paired, thresholds) if len(paired) < n else {}
     out = []
     for k, (g, runway) in enumerate(zip(geometry, runways)):
         where = f'{airfield}, piste {runway["name"]}'
-        lengths = _pair_lengths(g, (runway['start'], runway['end']), thresholds)
+        lengths = pairs[k] or joined.get(k, [])
         if not lengths:
             raise GameDataError(f'{where} : aucune paire de seuils dans les .rn5')
         if max(lengths) - min(lengths) > SAME_PAIR_M:
@@ -429,6 +492,9 @@ def fix_runways(airfield, runways, geometry, thresholds):
                 raise GameDataError(f'{where} : longueur du jeu {length} m, seuils a {lengths[0]:.3f} m')
         else:
             length = round(lengths[0], 3)
+        if not pairs[k] and notes is not None:
+            notes.append(f'{airfield}: runway {runway["name"]} has one end only in the .rn5 files, the other one touches '
+                         f'another runway: length {length:.1f} m')
         out.append({**g, 'name': str(int(re.match(r'\d+', runway['start']).group())), 'length': length})
     return out
 
@@ -500,7 +566,7 @@ def airfields_data(theatre, files, notes=None, taxiways=None):
             if len(a['runway_geometry']) > 1:
                 if thresholds is None:
                     raise GameDataError(f'{h["name"]} : plusieurs geometries de piste, --taxiways est exige')
-                a['runway_geometry'] = fix_runways(h['name'], h['runways'], a['runway_geometry'], thresholds)
+                a['runway_geometry'] = fix_runways(h['name'], h['runways'], a['runway_geometry'], thresholds, notes)
         airdromes.append({**a, 'beacons': h['beacons'], 'stands': st})
     return {'format': FORMAT_AIRFIELDS, 'theatre': theatre, 'dcs_version': version,
             'source': f'DCS World {version} mission editor (Eagle Dynamics): airfields, runways, tower radios, beacons '

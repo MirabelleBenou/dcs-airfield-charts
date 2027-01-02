@@ -51,6 +51,13 @@ NDB_TYPES = ('AIRPORT_HOMER', 'AIRPORT_HOMER_WITH_MARKER', 'HOMER')
 NDB_HZ_TROP_HAUT = 2_000_000       # une NDB lue a 2 MHz ou plus est mille fois trop haute dans beacons.lua (CKR : 320 000 000 Hz)
 
 
+def find_beacons_lua(folder):
+    """`beacons.lua` du dossier d'un theatre, nom sans egard a la casse (`Beacons.lua` au Nevada) ; None s'il manque."""
+    if not folder.is_dir():
+        return None
+    return next((p for p in sorted(folder.iterdir()) if p.is_file() and p.name.lower() == 'beacons.lua'), None)
+
+
 def parse_beacons_lua(path):
     """Blocs `beaconId = '...'` de beacons.lua (`airfield<id>_<n>` et `world_<n>`) ; retourne {beaconId: Beacon}."""
     text = Path(path).read_text(encoding='utf-8', errors='replace')

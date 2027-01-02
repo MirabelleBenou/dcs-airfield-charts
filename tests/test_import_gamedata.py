@@ -834,3 +834,81 @@ def test_loader_refuses_an_invalid_survey_of_a_pydcs_theatre(game_dir):
     (game_dir / 'Afghanistan.json').write_text(json.dumps(doc), encoding='utf-8')
     with pytest.raises(dcsdata.DataError, match='Afghanistan'):
         dcsdata.load_terrain('Afghanistan')
+
+
+# ------------------------------------------------------------------ cartes plus anciennes (stand_vpp_*, noeuds sans nom)
+
+def vpp(centre, length, start='', end=''):
+    return [('stand_vpp_through', start, *at(centre, -length / 2)), ('stand_vpp_through', end, *at(centre, length / 2, 1.5))]
+
+
+@pytest.mark.parametrize('names', [('05R', '23L'), ('', '')], ids=['named', 'unnamed'])
+def test_stand_vpp_nodes_are_runway_ends(tmp_path, capsys, names):
+    nodes = vpp(FIRST, LONG, '05L', '23R') + vpp(SECOND, SHORT, *names)
+    twin = imported(tmp_path, capsys, parallel_argv(tmp_path, {'Twin.rn5': nodes}))[0]
+    assert [g['length'] for g in twin['runway_geometry']] == [LONG, round(math.hypot(SHORT, 1.5), 3)]
+
+
+def test_a_named_pair_comes_before_an_unnamed_one(tmp_path, capsys):
+    nodes = parallels() + vpp(SECOND, SHORT + 100)
+    twin = imported(tmp_path, capsys, parallel_argv(tmp_path, {'Twin.rn5': nodes}))[0]
+    assert twin['runway_geometry'][1]['length'] == round(math.hypot(SHORT, 1.5), 3)
+
+
+def test_refuses_a_named_and_an_unnamed_node_as_a_pair(tmp_path, capsys):
+    nodes = vpp(FIRST, LONG, '05L', '23R') + vpp(SECOND, SHORT, '05R', '')
+    refused(tmp_path, capsys, parallel_argv(tmp_path, {'Twin.rn5': nodes}), 'Twin, piste 05R-23L : aucune paire de seuils')
+
+
+JUNCTION, PIECE, OTHER_PIECE = (1000.0, 2000.0), 2400.0, 700.0
+
+
+def cut_argv(tmp_path, nodes=None, gap=0.0, aside=0.0):
+    """Une piste que le jeu coupe en deux morceaux bout a bout, chacun avec un seul noeud, a son bout libre ; le second
+    morceau est decrit dans l'autre sens, a `gap` metres du premier le long de l'axe et `aside` metres a cote."""
+    centres = (at(JUNCTION, -PIECE / 2), at(JUNCTION, OTHER_PIECE / 2 + gap, aside))
+    ed = response(tmp_path, 'e.txt', [V, 'N;1', 'A;1;display_name=Cut;reference_point.x=1;reference_point.y=2' + TWO_RUNWAYS])
+    rows = [run_line(1, '23', COURSE, PIECE, *centres[0]), run_line(1, '5', COURSE + math.pi, PIECE, *centres[1])]
+    m = mission_response(tmp_path, 'm.txt', nom([b_line(1, 1, 'Cut')] + rows, n=1))
+    folder = tmp_path / 'rn5'
+    folder.mkdir(exist_ok=True)
+    if nodes is None:
+        nodes = [('stand_vpp_through', '', *at(JUNCTION, -PIECE)),
+                 ('stand_vpp_through', '', *at(JUNCTION, OTHER_PIECE + gap, aside))]
+    (folder / 'Cut.rn5').write_bytes(rn5_bytes(nodes))
+    return ['airfields', '--theatre', 'Syria', '--taxiways', str(folder), str(ed), str(m)]
+
+
+def test_a_runway_cut_in_two_is_measured_from_its_one_node(tmp_path, capsys):
+    argv = cut_argv(tmp_path)
+    out = tmp_path / 'o.json'
+    code, so, err = run(argv[:1] + ['--out', str(out)] + argv[1:], capsys)
+    assert code == 0, err
+    lengths = [g['length'] for g in json.loads(out.read_text(encoding='utf-8'))['airdromes'][0]['runway_geometry']]
+    assert lengths == [pytest.approx(PIECE, abs=1e-6), pytest.approx(OTHER_PIECE, abs=1e-6)]
+    assert 'Cut: runway 05L-23R has one end only in the .rn5 files' in so and 'length 700.0 m' in so
+
+
+CUT_REFUSED = {
+    'ends apart': {'gap': 1.5},
+    'another axis': {'aside': 5.0},
+    'one node only': {'nodes': [('stand_vpp_through', '', *at(JUNCTION, -PIECE))]},
+    'another name': {'nodes': [('stand_vpp_through', '18', *at(JUNCTION, -PIECE)),
+                               ('stand_vpp_through', '18', *at(JUNCTION, OTHER_PIECE))]},
+}
+
+
+@pytest.mark.parametrize('kw', CUT_REFUSED.values(), ids=CUT_REFUSED.keys())
+def test_refuses_a_cut_runway_that_does_not_hold(tmp_path, capsys, kw):
+    refused(tmp_path, capsys, cut_argv(tmp_path, **kw), 'Cut, piste 05L-23R : aucune paire de seuils')
+
+
+def test_committed_files_of_the_five_newer_surveys():
+    for t, n_ap, n_st in (('MarianaIslands', 8, 264), ('PersianGulf', 29, 1289), ('Nevada', 17, 632),
+                          ('Normandy', 89, 3434), ('Afghanistan', 26, 1381)):
+        raw = (gamedata.GAME_DIR / f'{t}.json').read_bytes()
+        d = json.loads(raw.decode('utf-8'))
+        assert d['format'] == 'dcs-airfields-v1' and d['theatre'] == t and d['dcs_version'] == '2.9.32.30490'
+        assert len(d['airdromes']) == n_ap and sum(len(a['stands']) for a in d['airdromes']) == n_st
+        assert ig.airfields_text(d).encode('utf-8') == raw
+        assert not gamedata.from_pydcs(t)

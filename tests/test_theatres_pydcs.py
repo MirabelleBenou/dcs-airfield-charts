@@ -1,4 +1,5 @@
-"""The nine theatres whose facts come from pydcs (`render/data/pydcs/`), and the refusal of unknown theatre names."""
+"""The nine theatres with facts from pydcs (`render/data/pydcs/`), read unless `render/data/game/` has a survey, and the
+refusal of unknown theatre names."""
 import json
 import subprocess
 import sys
@@ -107,12 +108,14 @@ def test_airfields_fall_where_they_are(theatre, airfield, lat, lon):
 @pytest.mark.parametrize('theatre', NINE)
 def test_the_nine_theatres_load(theatre):
     terrain = dcsdata.load_terrain(theatre)
-    assert terrain.name == theatre and terrain.dcs_version == 'pydcs 1.0.0' and terrain.airports
+    surveyed = not gamedata.from_pydcs(theatre)              # a survey in render/data/game/ takes the place of pydcs
+    assert surveyed == (theatre in ('Afghanistan', 'MarianaIslands', 'Nevada', 'Normandy', 'PersianGulf'))
+    assert terrain.name == theatre and terrain.dcs_version == ('2.9.32.30490' if surveyed else 'pydcs 1.0.0') and terrain.airports
     for ap in terrain.airports.values():
         dcsdata.airport_facts(ap)
     assert dcsdata.load_terrain(f' {theatre.upper()}').name == theatre
     base = next(iter(terrain.airports))
-    assert dcsdata.declared_runways(theatre, base) == []
+    assert bool(dcsdata.declared_runways(theatre, base)) == surveyed      # runway_geometry comes from a survey alone
 
 
 def test_sinai_is_sinaimap():
